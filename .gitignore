@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+frontend/dist/
+dist/
+
+# Go build & local env
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+*.exe
+.env
+.env.local
+.env.production
+uploads/
+
+# OS & Editor
+.DS_Store
+*.log

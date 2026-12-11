@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LuClock, LuNewspaper } from 'react-icons/lu';
 import { Article } from '../../types';
 import { formatArticleDateTime } from '../../utils/format';
 
@@ -8,37 +7,49 @@ interface LatestNewsBoxProps {
   articles: Article[];
 }
 
+/**
+ * Modern Timeline-style Latest News Feed (pure black headlines, chronological markers).
+ */
 export const LatestNewsBox: React.FC<LatestNewsBoxProps> = ({ articles }) => {
   return (
-    <section className="bg-card-bg border border-border-subtle/90 rounded-lg shadow-sm overflow-hidden flex-1 flex flex-col">
-      {/* Clean Modern Header */}
-      <div className="px-4 py-3.5 border-b border-border-subtle/80 flex items-center">
-        <LuNewspaper className="w-4 h-4 text-primary mr-2 flex-shrink-0" />
-        <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink">
-          Tin mới nhất
-        </h2>
+    <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3.5 border-b border-border-subtle/80 flex items-center justify-between bg-page-bg/60">
+        <div className="flex items-center">
+          <span className="inline-block w-2 h-2 rounded-full bg-primary mr-2.5 flex-shrink-0" />
+          <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-black">
+            Tin mới nhất
+          </h2>
+        </div>
+        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-primary-dark">
+          Cập nhật
+        </span>
       </div>
 
-      {/* News List */}
-      <ul className="divide-y divide-border-subtle/60 flex-1">
-        {articles.map((article) => (
-          <li
-            key={article.id}
-            className="px-4 py-2.5 hover:bg-page-bg/80 transition-colors"
-          >
-            <Link
-              to={`/bai-viet/${article.slug}`}
-              className="block text-[13px] font-medium text-ink hover:text-primary-dark leading-snug clamp-2 transition-colors"
+      {/* Vertical Timeline List */}
+      <div className="p-4">
+        <ul className="relative border-l-2 border-primary/25 pl-4">
+          {articles.map((article) => (
+            <li
+              key={article.id}
+              className="relative pb-4 last:pb-0"
             >
-              {article.title}
-            </Link>
-            <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
-              <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-              <span>{formatArticleDateTime(article.published_at)}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
+              {/* Timeline dot */}
+              <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-primary" />
+
+              <div className="text-[11px] font-semibold text-primary-dark tabular-nums mb-1">
+                {formatArticleDateTime(article.published_at)}
+              </div>
+              <Link
+                to={`/bai-viet/${article.slug}`}
+                className="block text-[13.5px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
+              >
+                {article.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 };

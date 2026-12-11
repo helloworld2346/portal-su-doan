@@ -15,17 +15,9 @@ export const CommanderBox: React.FC<CommanderBoxProps> = ({ settings }) => {
     fallbackIds[profile.id] ? COMMANDER_PORTRAIT_URI : profile.avatar_url;
 
   return (
-    <section aria-label="Thủ trưởng Sư đoàn">
-      {/* Clean Section Heading (no redundant icons) */}
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-ink">
-          Thủ trưởng {settings.unit_name}
-        </h2>
-        <span className="h-[2px] flex-1 ml-3 bg-border-subtle/80 rounded-full" />
-      </div>
-
-      {/* 2 Separate Vertical Executive Profile Cards (Crimson & Dong Son Bronze Drum) */}
-      <div className="flex flex-col">
+    <section aria-label="Thủ trưởng Sư đoàn" className="h-full flex flex-col">
+      {/* 2 Separate Vertical Executive Profile Cards (flush top, no heading text) */}
+      <div className="flex flex-col flex-1">
         {commanders.map((profile) => (
           <Link
             key={profile.id}

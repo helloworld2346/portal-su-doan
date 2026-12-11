@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { SiteSettings } from '../types';
-import { COMMANDER_PORTRAIT_URI } from '../assets/placeholders';
+import React, { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { SiteSettings } from "../types";
+import { COMMANDER_PORTRAIT_URI } from "../assets/placeholders";
 
 interface CommanderDetailPageProps {
   settings: SiteSettings;
@@ -49,8 +49,8 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
                   to={`/thu-truong/${item.slug}`}
                   className={`px-4 py-1.5 rounded-md text-xs font-bold tracking-wide transition-all ${
                     active
-                      ? 'bg-[#8B1A1A] text-[#FFF9EE] shadow-sm'
-                      : 'text-[#6B441F] hover:text-[#8B1A1A]'
+                      ? "bg-[#8B1A1A] text-[#FFF9EE] shadow-sm"
+                      : "text-[#6B441F] hover:text-[#8B1A1A]"
                   }`}
                 >
                   {item.title}
@@ -66,7 +66,7 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
         className="relative rounded-2xl overflow-hidden shadow-md border border-[#E8D5B7]"
         style={{
           background:
-            'linear-gradient(145deg, #FFFDF9 0%, #FDF6EA 52%, #F9ECD6 100%)',
+            "linear-gradient(145deg, #FFFDF9 0%, #FDF6EA 52%, #F9ECD6 100%)",
         }}
       >
         {/* Subtle Dong Son Drum Watermark */}
@@ -87,7 +87,10 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
                   <img
                     src={avatarSrc}
                     onError={() =>
-                      setFallbackIds((prev) => ({ ...prev, [profile.id]: true }))
+                      setFallbackIds((prev) => ({
+                        ...prev,
+                        [profile.id]: true,
+                      }))
                     }
                     alt={profile.full_name}
                     className="ratio-inner object-top"

@@ -8,6 +8,11 @@ import {
   SiteSettings,
 } from "../types";
 import { COMMANDER_PORTRAIT_URI, NEWS_IMAGES } from "../assets/placeholders";
+import {
+  MOCK_HOME_CATEGORIES_PHASE2,
+  MOCK_MEDIA_ITEMS_PHASE2,
+  MOCK_NOTICES_PHASE2,
+} from "./mockPortalPages";
 
 export const MOCK_SITE_SETTINGS: SiteSettings = {
   site_title: "CỔNG THÔNG TIN ĐIỆN TỬ SƯ ĐOÀN 5",
@@ -300,6 +305,15 @@ export const MOCK_INTERNAL_LINKS: InternalLink[] = [
     url: "http://10.10.1.30",
     unit_group: "Hồ sơ - Văn bản",
     sort_order: 4,
+    is_active: true,
+  },
+  {
+    id: 5,
+    title: "Thi trắc nghiệm",
+    ip_address: "10.10.1.35",
+    url: "http://10.10.1.35",
+    unit_group: "Huấn luyện - Học tập",
+    sort_order: 5,
     is_active: true,
   },
 ];
@@ -689,7 +703,32 @@ export const MOCK_LATEST_ARTICLES: Article[] = [
   },
 ];
 
-export const MOCK_MEDIA_ITEMS: MediaItem[] = [];
+export const MOCK_MEDIA_ITEMS: MediaItem[] = MOCK_MEDIA_ITEMS_PHASE2;
+
+export const MOCK_ALL_ARTICLES: Article[] = [
+  ...MOCK_FEATURED_ARTICLES,
+  ...MOCK_LATEST_ARTICLES,
+  ...MOCK_HOME_CATEGORIES_PHASE2.reduce<Article[]>(
+    (acc, group) => acc.concat(group.articles),
+    []
+  ),
+  ...MOCK_NOTICES_PHASE2,
+  ...MOCK_COMMANDER_ARTICLES,
+].map((article) => ({
+  ...article,
+  sapo:
+    article.sapo ||
+    "Cán bộ, chiến sĩ Sư đoàn 5 tích cực triển khai đồng bộ các giải pháp nâng cao chất lượng thực hiện nhiệm vụ chính trị trọng tâm năm 2026.",
+  content:
+    article.content ||
+    `<p><strong>${
+      article.sapo || article.title
+    }</strong></p><p>Quán triệt sâu sắc mệnh lệnh công tác năm 2026 của Đảng ủy, Bộ Tư lệnh Quân khu 7 và Đảng ủy, Chỉ huy Sư đoàn 5, các cơ quan, đơn vị đã triển khai đồng bộ nhiều giải pháp thiết thực, sát với đặc điểm tình hình nhiệm vụ của từng đơn vị.</p><h2>Nâng cao chất lượng thực chất, giữ vững nền nếp chính quy</h2><p>Cấp ủy, chỉ huy các cấp bám sát cơ sở, kịp thời kiểm tra, hướng dẫn, tháo gỡ khó khăn, phát huy tinh thần chủ động sáng tạo của đội ngũ cán bộ, đảng viên và quần chúng. Qua đó tạo khí thế thi đua sôi nổi hướng tới kỷ niệm 61 năm Ngày truyền thống Sư đoàn 5 (23/11/1965 – 23/11/2026).</p><blockquote>"Đoàn kết - Trung dũng - Cơ động - Linh hoạt - Tự lực - Tự cường - Đánh thắng mọi kẻ thù."</blockquote><p>Trong thời gian tới, các đơn vị tiếp tục đẩy mạnh cải cách hành chính quân sự, chuyển đổi số nội bộ và duy trì nghiêm chế độ trực sẵn sàng chiến đấu, bảo đảm an toàn tuyệt đối về mọi mặt.</p>`,
+}));
+
+const MOCK_MOST_VIEWED: Article[] = MOCK_ALL_ARTICLES.slice()
+  .sort((a, b) => b.view_count - a.view_count)
+  .slice(0, 5);
 
 export const MOCK_HOME_DATA: HomeData = {
   settings: MOCK_SITE_SETTINGS,
@@ -699,7 +738,7 @@ export const MOCK_HOME_DATA: HomeData = {
   commander_articles: MOCK_COMMANDER_ARTICLES,
   latest_articles: MOCK_LATEST_ARTICLES,
   media_items: MOCK_MEDIA_ITEMS,
-  home_categories: [],
-  notices: [],
-  most_viewed: [],
+  home_categories: MOCK_HOME_CATEGORIES_PHASE2,
+  notices: MOCK_NOTICES_PHASE2,
+  most_viewed: MOCK_MOST_VIEWED,
 };

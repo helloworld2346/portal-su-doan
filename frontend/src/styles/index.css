@@ -214,13 +214,13 @@ body {
   transform: translateY(0);
 }
 
-/* Multimedia dark pattern background */
+/* Multimedia military army green + tech circuit background (100% offline inline SVG) */
 .media-section-bg {
-  background-color: #134E63;
+  background-color: #1F4429;
   background-image:
-    radial-gradient(rgba(255, 255, 255, 0.06) 1.5px, transparent 1.5px),
-    linear-gradient(135deg, rgba(24, 104, 133, 0.45) 0%, rgba(19, 78, 99, 0.95) 100%);
-  background-size: 26px 26px, 100% 100%;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 40 H64 L88 64 H156 L180 40 H260'/%3E%3Cpath d='M0 132 H44 L72 104 H146 L176 134 H260'/%3E%3Cpath d='M0 216 H86 L112 190 H194 L220 216 H260'/%3E%3Cpath d='M52 0 V40 M130 64 V104 M202 0 V40 M104 132 V190 M210 134 V216 M38 216 V260'/%3E%3Ccircle cx='64' cy='40' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='156' cy='64' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='72' cy='104' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='176' cy='134' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='112' cy='190' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='194' cy='190' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #1A3A22 0%, #245030 52%, #183620 100%);
+  background-size: 260px 260px, 100% 100%;
 }
 
 /* Smooth slogan marquee */
@@ -245,6 +245,31 @@ body {
 }
 
 .marquee-wrapper:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Continuous smooth right-to-left scrolling track for Multimedia cards */
+@keyframes media-rail-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.media-rail-wrapper {
+  overflow: hidden;
+  width: 100%;
+}
+
+.media-rail-track {
+  display: flex;
+  width: max-content;
+  animation: media-rail-scroll 38s linear infinite;
+}
+
+.media-rail-wrapper:hover .media-rail-track {
   animation-play-state: paused;
 }
 

@@ -6,7 +6,15 @@ import { portalApi } from './api';
 import { PortalLayout } from './components/portal/PortalLayout';
 import { HomePage } from './pages/HomePage';
 import { CommanderDetailPage } from './pages/CommanderDetailPage';
+import { ArticleDetailPage } from './pages/ArticleDetailPage';
+import { CategoryPage } from './pages/CategoryPage';
+import { UnitIntroPage } from './pages/UnitIntroPage';
+import { SearchPage } from './pages/SearchPage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
+
+const SubpageContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="max-w-[1180px] mx-auto px-4 py-6">{children}</div>
+);
 
 export const App: React.FC = () => {
   const [homeData, setHomeData] = useState<HomeData>(MOCK_HOME_DATA);
@@ -33,87 +41,94 @@ export const App: React.FC = () => {
           <Route path="/" element={<HomePage data={homeData} />} />
           <Route
             path="/thu-truong/:slug"
-            element={<CommanderDetailPage settings={homeData.settings} />}
+            element={
+              <SubpageContainer>
+                <CommanderDetailPage settings={homeData.settings} />
+              </SubpageContainer>
+            }
           />
           <Route
             path="/bai-viet/:slug"
             element={
-              <PlaceholderPage
-                sectionTitle="Trang chi tiết bài viết"
-                phaseNote="Giao diện chi tiết bài viết (nội dung đầy đủ, tác giả, lượt xem, bài viết liên quan) sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <ArticleDetailPage homeData={homeData} />
+              </SubpageContainer>
             }
           />
           <Route
             path="/chuyen-muc/:slug"
             element={
-              <PlaceholderPage
-                sectionTitle="Trang danh sách chuyên mục"
-                phaseNote="Giao diện danh sách bài viết theo chuyên mục kèm phân trang sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <CategoryPage homeData={homeData} />
+              </SubpageContainer>
             }
           />
           <Route
             path="/gioi-thieu"
             element={
-              <PlaceholderPage
-                sectionTitle="Giới thiệu Sư đoàn 5"
-                phaseNote="Trang giới thiệu tổng quan và lịch sử các đơn vị sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <UnitIntroPage settings={homeData.settings} />
+              </SubpageContainer>
             }
           />
           <Route
             path="/gioi-thieu/:slug"
             element={
-              <PlaceholderPage
-                sectionTitle="Trang giới thiệu đơn vị"
-                phaseNote="Nội dung giới thiệu chi tiết Sư đoàn và các Trung đoàn sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <UnitIntroPage settings={homeData.settings} />
+              </SubpageContainer>
             }
           />
           <Route
             path="/tin-tuc-su-kien"
             element={
-              <PlaceholderPage
-                sectionTitle="Tin tức - Sự kiện"
-                phaseNote="Trang tổng hợp chuyên mục Tin tức - Sự kiện sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <CategoryPage
+                  homeData={homeData}
+                  forcedTitle="Tin tức - Sự kiện"
+                />
+              </SubpageContainer>
             }
           />
           <Route
             path="/huan-luyen-chien-dau"
             element={
-              <PlaceholderPage
-                sectionTitle="Huấn luyện chiến đấu"
-                phaseNote="Trang tổng hợp chuyên mục Huấn luyện chiến đấu sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <CategoryPage
+                  homeData={homeData}
+                  forcedTitle="Huấn luyện chiến đấu"
+                />
+              </SubpageContainer>
             }
           />
           <Route
             path="/chuyen-doi-so"
             element={
-              <PlaceholderPage
-                sectionTitle="Chuyển đổi số"
-                phaseNote="Trang tổng hợp chuyên mục Chuyển đổi số sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <CategoryPage
+                  homeData={homeData}
+                  forcedTitle="Chuyển đổi số"
+                />
+              </SubpageContainer>
             }
           />
           <Route
             path="/tim-kiem"
             element={
-              <PlaceholderPage
-                sectionTitle="Tìm kiếm bài viết"
-                phaseNote="Trang tìm kiếm bài viết theo từ khóa sẽ được hoàn thiện trong FE Phase 2."
-              />
+              <SubpageContainer>
+                <SearchPage homeData={homeData} />
+              </SubpageContainer>
             }
           />
           <Route
             path="/cms/*"
             element={
-              <PlaceholderPage
-                sectionTitle="Hệ thống quản trị nội dung (CMS)"
-                phaseNote="Trang đăng nhập CMS và phân quyền 3 vai trò (Admin, Biên tập viên, Cộng tác viên) sẽ được hoàn thiện trong FE Phase 3."
-              />
+              <SubpageContainer>
+                <PlaceholderPage
+                  sectionTitle="Hệ thống quản trị nội dung (CMS)"
+                  phaseNote="Trang đăng nhập CMS và phân quyền 3 vai trò (Admin, Biên tập viên, Cộng tác viên) sẽ được hoàn thiện trong FE Phase 3."
+                />
+              </SubpageContainer>
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -3,9 +3,9 @@ import {
   LuArchive,
   LuBookOpen,
   LuBuilding2,
+  LuClipboardCheck,
   LuClipboardList,
   LuGlobe,
-  LuLink2,
   LuMail,
   LuQrCode,
   LuServer,
@@ -18,6 +18,9 @@ interface InternalDirectoryCardProps {
 
 function renderLinkIcon(title: string) {
   const lower = title.toLowerCase();
+  if (lower.includes('trắc nghiệm') || lower.includes('thi')) {
+    return <LuClipboardCheck className="w-[18px] h-[18px]" />;
+  }
   if (lower.includes('báo ban') || lower.includes('báo cáo')) {
     return <LuClipboardList className="w-[18px] h-[18px]" />;
   }
@@ -50,15 +53,7 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({ li
 
   return (
     <section aria-label="Trang liên kết" className="h-full flex flex-col">
-      {/* Compact Section Title */}
-      <div className="mb-3 flex items-center">
-        <LuLink2 className="w-4 h-4 text-primary mr-2 flex-shrink-0" />
-        <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-ink">
-          Trang liên kết
-        </h2>
-      </div>
-
-      {/* Individual Compact Tech-Circuit Primary Tabs */}
+      {/* Individual Tech-Circuit Primary Tabs (clean, flush top, no section title/icon) */}
       <ul className="flex flex-col">
         {activeLinks.map((link) => (
           <li key={link.id} className="mb-2.5 last:mb-0">

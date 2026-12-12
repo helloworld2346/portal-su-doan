@@ -4,8 +4,12 @@ export interface User {
   id: number;
   username: string;
   full_name: string;
-  role: UserRole;
+  rank: string;
+  position: string;
   unit: string;
+  phone: string;
+  avatar_url: string;
+  role: UserRole;
   is_active: boolean;
   created_at: string;
 }
@@ -109,6 +113,7 @@ export interface DeputyCommander {
   rank: string;
   full_name: string;
   unit_note: string;
+  avatar_url?: string;
 }
 
 export interface OrgUnitItem {
@@ -116,6 +121,7 @@ export interface OrgUnitItem {
   code: string;
   name: string;
   specialty: string;
+  logo_url?: string;
 }
 
 export interface OrgAgencyItem {
@@ -129,6 +135,7 @@ export interface OrgRegimentItem {
   name: string;
   slug: string;
   note: string;
+  logo_url?: string;
 }
 
 export interface DivisionOrgStructure {
@@ -138,6 +145,27 @@ export interface DivisionOrgStructure {
   regiments: OrgRegimentItem[];
   battalions: OrgUnitItem[];
   companies: OrgUnitItem[];
+}
+
+export interface EventBannerItem {
+  id: number;
+  tag: string;
+  title: string;
+  description: string;
+  link: string;
+  image_url: string;
+  theme: 'crimson' | 'tech';
+}
+
+export interface BannerSettings {
+  hero_banner_url: string;
+  anniversary_bg_url: string;
+  anniversary_logo_url: string;
+  anniversary_dates: string;
+  anniversary_title: string;
+  anniversary_quote: string;
+  anniversary_link: string;
+  event_banners: EventBannerItem[];
 }
 
 export interface SiteSettings {
@@ -150,6 +178,7 @@ export interface SiteSettings {
   commander_avatar: string;
   commanders: CommanderProfile[];
   org_structure: DivisionOrgStructure;
+  banners: BannerSettings;
   footer_address: string;
   footer_phone: string;
   footer_editor: string;
@@ -169,6 +198,29 @@ export interface HomeData {
   }>;
   notices: Article[];
   most_viewed: Article[];
+}
+
+export interface HistoryMilestone {
+  period: string;
+  title: string;
+  description: string;
+  image_url: string;
+  caption: string;
+}
+
+export interface UnitHistoryProfile {
+  slug: string;
+  short_label: string;
+  name: string;
+  founded_date: string;
+  honor_badge: string;
+  tradition: string;
+  summary: string;
+  hero_image: string;
+  stats: Array<{ value: string; label: string }>;
+  timeline: HistoryMilestone[];
+  gallery: Array<{ image_url: string; caption: string }>;
+  highlights: string[];
 }
 
 export interface AuthSession {

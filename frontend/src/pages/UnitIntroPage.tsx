@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { LuArrowRight } from 'react-icons/lu';
 import { SiteSettings } from '../types';
 import { COMMANDER_PORTRAIT_URI, QUAN_HIEU_DATA_URI } from '../assets/placeholders';
-import { UNIT_HISTORY_PROFILES } from '../data/mockUnitIntroData';
+import { useAppStore } from '../context/AppStoreContext';
 
 interface UnitIntroPageProps {
   settings: SiteSettings;
@@ -19,6 +19,7 @@ const INTRO_TABS = [
 
 export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
   const { slug } = useParams();
+  const { unitHistories } = useAppStore();
   const activeSlug = slug || 'lich-su-su-doan-5';
   const [logoSrc, setLogoSrc] = useState('/logo-su-doan-5.png');
   const [fallbackIds, setFallbackIds] = useState<Record<number, boolean>>({});
@@ -26,8 +27,7 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
   const isOrgChart = activeSlug === 'co-cau-to-chuc';
   const org = settings.org_structure;
   const unit =
-    UNIT_HISTORY_PROFILES.find((u) => u.slug === activeSlug) ||
-    UNIT_HISTORY_PROFILES[0];
+    unitHistories.find((u) => u.slug === activeSlug) || unitHistories[0];
 
   const activeTabLabel =
     INTRO_TABS.find((t) => t.slug === activeSlug)?.label || unit.short_label;
@@ -172,7 +172,18 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                     key={dep.id}
                     className="w-full md:w-1/3 px-2.5 mb-3 md:mb-0"
                   >
-                    <div className="h-full rounded-md bg-white border border-[#E5D3B8] hover:border-[#C98A3A] p-4 text-center shadow-sm transition-colors">
+                    <div className="h-full rounded-md bg-white border border-[#E5D3B8] hover:border-[#C98A3A] p-4 text-center shadow-sm transition-colors flex flex-col items-center">
+                      {dep.avatar_url ? (
+                        <img
+                          src={dep.avatar_url}
+                          alt={dep.full_name}
+                          className="w-20 h-24 object-cover object-top rounded border border-[#E5D3B8] mb-3 shadow-sm"
+                        />
+                      ) : (
+                        <div className="w-20 h-24 rounded bg-[#FDF6EC] border border-[#E5D3B8] mb-3 flex items-center justify-center font-serif text-lg font-black text-[#8B1A1A]">
+                          {dep.full_name.split(/\s+/).slice(-1)[0]?.[0] || 'T'}
+                        </div>
+                      )}
                       <div className="text-[11px] font-bold uppercase tracking-wide text-[#8B1A1A]">
                         {dep.title}
                       </div>
@@ -234,10 +245,21 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                     to={`/gioi-thieu/${reg.slug}`}
                     className="group block h-full rounded-md bg-white border border-border-subtle hover:border-primary shadow-sm p-5 transition-all"
                   >
-                    <div className="font-serif text-[16px] font-bold text-black group-hover:text-primary-dark transition-colors">
-                      {reg.name}
+                    <div className="flex items-start">
+                      {reg.logo_url && (
+                        <img
+                          src={reg.logo_url}
+                          alt={reg.name}
+                          className="w-11 h-11 object-contain mr-3.5 flex-shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-serif text-[16px] font-bold text-black group-hover:text-primary-dark transition-colors">
+                          {reg.name}
+                        </div>
+                        <p className="mt-1.5 text-xs text-ink-muted">{reg.note}</p>
+                      </div>
                     </div>
-                    <p className="mt-1.5 text-xs text-ink-muted">{reg.note}</p>
                     <div className="mt-3 inline-flex items-center text-xs font-semibold text-primary-dark group-hover:text-primary">
                       <span>Xem truyền thống đơn vị</span>
                       <LuArrowRight className="w-3.5 h-3.5 ml-1" />
@@ -266,9 +288,17 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                       {org.battalions.map((bn) => (
                         <div key={bn.id} className="w-full sm:w-1/2 px-2 mb-3">
                           <div className="h-full flex items-center p-3 rounded bg-white border border-border-subtle/90 hover:border-primary shadow-sm transition-colors">
-                            <span className="w-10 h-10 rounded bg-primary text-white font-mono text-xs font-extrabold uppercase flex items-center justify-center mr-3 flex-shrink-0">
-                              {bn.code}
-                            </span>
+                            {bn.logo_url ? (
+                              <img
+                                src={bn.logo_url}
+                                alt={bn.name}
+                                className="w-10 h-10 object-contain rounded border border-border-subtle/70 bg-page-bg p-0.5 mr-3 flex-shrink-0"
+                              />
+                            ) : (
+                              <span className="w-10 h-10 rounded bg-primary text-white font-mono text-xs font-extrabold uppercase flex items-center justify-center mr-3 flex-shrink-0">
+                                {bn.code}
+                              </span>
+                            )}
                             <div className="min-w-0">
                               <div className="text-[13px] font-bold text-black leading-snug">
                                 {bn.name}
@@ -308,9 +338,17 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                         key={co.id}
                         className="flex items-center p-3 rounded bg-white border border-border-subtle/90 hover:border-[#1F5B37] shadow-sm transition-colors"
                       >
-                        <span className="w-10 h-10 rounded bg-[#1F5B37] text-accent font-mono text-xs font-extrabold uppercase flex items-center justify-center mr-3 flex-shrink-0">
-                          {co.code}
-                        </span>
+                        {co.logo_url ? (
+                          <img
+                            src={co.logo_url}
+                            alt={co.name}
+                            className="w-10 h-10 object-contain rounded border border-border-subtle/70 bg-page-bg p-0.5 mr-3 flex-shrink-0"
+                          />
+                        ) : (
+                          <span className="w-10 h-10 rounded bg-[#1F5B37] text-accent font-mono text-xs font-extrabold uppercase flex items-center justify-center mr-3 flex-shrink-0">
+                            {co.code}
+                          </span>
+                        )}
                         <div className="min-w-0">
                           <div className="text-[13px] font-bold text-black leading-snug">
                             {co.name}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { LuArrowRight, LuClock } from 'react-icons/lu';
-import { Article, Category } from '../../types';
+import { Article, Category, SiteSettings } from '../../types';
 import { formatArticleDateTime } from '../../utils/format';
 import { LatestNewsBox } from './LatestNewsBox';
 import { NoticesBox } from './NoticesBox';
@@ -18,6 +18,7 @@ interface CategoryBlocksSectionProps {
   latestArticles: Article[];
   notices: Article[];
   mostViewed: Article[];
+  settings: SiteSettings;
 }
 
 export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
@@ -26,6 +27,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
   latestArticles,
   notices,
   mostViewed,
+  settings,
 }) => {
   const cat0 = homeCategories[0]; // Tin tức Quân khu & Sư đoàn (70% : 30% with Thông báo nội bộ)
   const cat1 = homeCategories[1]; // Tin tức Quân đội (Full-width 100% — 4-column editorial strip)
@@ -167,7 +169,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
       </div>
 
       {/* FULL-WIDTH TALL 61ST ANNIVERSARY SHOWCASE BANNER */}
-      <AnniversaryFullBanner />
+      <AnniversaryFullBanner banners={settings.banners} />
 
       {/* LOWER DYNAMIC MAGAZINE BANDS (1180px centered — breaking out of repetitive 7/3 split) */}
       <div className="max-w-[1180px] mx-auto px-4 pb-6">
@@ -370,7 +372,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
 
             <aside className="w-full lg:w-[28%] px-2.5 flex flex-col justify-between">
               <div className="-mt-5 flex-1 flex flex-col justify-between">
-                <EventBannersStrip />
+                <EventBannersStrip banners={settings.banners?.event_banners} />
               </div>
             </aside>
           </div>

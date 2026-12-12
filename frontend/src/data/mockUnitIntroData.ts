@@ -1,27 +1,7 @@
 import { NEWS_IMAGES } from '../assets/placeholders';
+import { HistoryMilestone, UnitHistoryProfile } from '../types';
 
-export interface HistoryMilestone {
-  period: string;
-  title: string;
-  description: string;
-  image_url: string;
-  caption: string;
-}
-
-export interface UnitHistoryProfile {
-  slug: string;
-  short_label: string;
-  name: string;
-  founded_date: string;
-  honor_badge: string;
-  tradition: string;
-  summary: string;
-  hero_image: string;
-  stats: Array<{ value: string; label: string }>;
-  timeline: HistoryMilestone[];
-  gallery: Array<{ image_url: string; caption: string }>;
-  highlights: string[];
-}
+export type { HistoryMilestone, UnitHistoryProfile };
 
 export const UNIT_HISTORY_PROFILES: UnitHistoryProfile[] = [
   {

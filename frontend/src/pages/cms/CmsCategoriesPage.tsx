@@ -1,0 +1,258 @@
+import React, { useState } from 'react';
+import { LuPencil, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
+import { useAppStore } from '../../context/AppStoreContext';
+import { Category } from '../../types';
+
+function toVietnameseSlug(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+export const CmsCategoriesPage: React.FC = () => {
+  const { categories, setCategories, articles } = useAppStore();
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [description, setDescription] = useState('');
+  const [showOnHome, setShowOnHome] = useState(true);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setName('');
+    setSlug('');
+    setDescription('');
+    setShowOnHome(true);
+  };
+
+  const handleNameChange = (val: string) => {
+    setName(val);
+    if (editingId === null) {
+      setSlug(toVietnameseSlug(val));
+    }
+  };
+
+  const startEdit = (cat: Category) => {
+    setEditingId(cat.id);
+    setName(cat.name);
+    setSlug(cat.slug);
+    setDescription(cat.description);
+    setShowOnHome(cat.show_on_home);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const finalSlug = slug.trim() || toVietnameseSlug(name);
+
+    if (editingId !== null) {
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === editingId
+            ? {
+                ...c,
+                name: name.trim(),
+                slug: finalSlug,
+                description: description.trim(),
+                show_on_home: showOnHome,
+              }
+            : c
+        )
+      );
+    } else {
+      const next: Category = {
+        id: Date.now(),
+        name: name.trim(),
+        slug: finalSlug,
+        description: description.trim(),
+        parent_id: null,
+        sort_order: categories.length + 1,
+        show_on_home: showOnHome,
+      };
+      setCategories((prev) => [...prev, next]);
+    }
+    resetForm();
+  };
+
+  const toggleShowOnHome = (id: number) => {
+    setCategories((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, show_on_home: !c.show_on_home } : c
+      )
+    );
+  };
+
+  const handleDelete = (id: number) => {
+    setCategories((prev) => prev.filter((c) => c.id !== id));
+    if (editingId === id) resetForm();
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-serif text-2xl font-bold text-ink">
+          Quản lý Chuyên mục bài viết
+        </h1>
+        <p className="mt-1 text-xs text-ink-muted">
+          Tổ chức danh mục tin tức của Cổng thông tin điện tử Sư đoàn. Danh sách chuyên mục dùng khi đăng bài và hiển thị trên Trang chủ.
+        </p>
+      </div>
+
+      {/* Form */}
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white rounded-md border border-border-subtle p-5 shadow-sm text-xs"
+      >
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-bold uppercase tracking-wider text-primary-dark">
+            {editingId !== null ? 'Chỉnh sửa chuyên mục' : 'Tạo chuyên mục mới'}
+          </div>
+          {editingId !== null && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="inline-flex items-center text-ink-muted hover:text-ink font-semibold"
+            >
+              <LuX className="w-3.5 h-3.5 mr-1" />
+              Hủy
+            </button>
+          )}
+        </div>
+
+        <div className="-mx-2 flex flex-wrap items-end">
+          <div className="w-full sm:w-4/12 px-2 mb-3 sm:mb-0">
+            <label className="block font-semibold mb-1">Tên chuyên mục *</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              placeholder="VD: Gương người tốt việc tốt"
+              className="w-full h-9 px-3 bg-page-bg border border-border-subtle rounded"
+            />
+          </div>
+          <div className="w-full sm:w-3/12 px-2 mb-3 sm:mb-0">
+            <label className="block font-semibold mb-1">Đường dẫn (Slug)</label>
+            <input
+              type="text"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="guong-nguoi-tot-viec-tot"
+              className="w-full h-9 px-3 bg-page-bg border border-border-subtle rounded font-mono"
+            />
+          </div>
+          <div className="w-full sm:w-3/12 px-2 mb-3 sm:mb-0">
+            <label className="block font-semibold mb-1">Mô tả ngắn</label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Tin bài phản ánh..."
+              className="w-full h-9 px-3 bg-page-bg border border-border-subtle rounded"
+            />
+          </div>
+          <div className="w-full sm:w-2/12 px-2">
+            <button
+              type="submit"
+              className="w-full h-9 inline-flex items-center justify-center rounded bg-primary hover:bg-primary-dark text-white font-bold transition-colors"
+            >
+              <LuPlus className="w-4 h-4 mr-1" />
+              {editingId !== null ? 'Lưu' : 'Thêm'}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3">
+          <label className="inline-flex items-center cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={showOnHome}
+              onChange={(e) => setShowOnHome(e.target.checked)}
+              className="mr-2"
+            />
+            <span className="font-semibold text-ink">
+              Hiển thị khối chuyên mục này trên Trang chủ
+            </span>
+          </label>
+        </div>
+      </form>
+
+      {/* Table */}
+      <div className="bg-white rounded-md border border-border-subtle shadow-sm overflow-x-auto">
+        <table className="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr className="bg-page-bg border-b border-border-subtle text-ink-muted uppercase text-[11px] font-bold">
+              <th className="py-3 px-4 w-12">#</th>
+              <th className="py-3 px-4">Tên chuyên mục</th>
+              <th className="py-3 px-4">Slug</th>
+              <th className="py-3 px-4 text-center">Số bài viết</th>
+              <th className="py-3 px-4 text-center">Hiện Trang chủ</th>
+              <th className="py-3 px-4 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border-subtle">
+            {categories.map((cat, idx) => {
+              const count = articles.filter(
+                (a) => a.category_slug === cat.slug || a.category_id === cat.id
+              ).length;
+              return (
+                <tr key={cat.id} className="hover:bg-page-bg/60">
+                  <td className="py-3 px-4 text-ink-muted font-bold">{idx + 1}</td>
+                  <td className="py-3 px-4">
+                    <div className="font-bold text-ink">{cat.name}</div>
+                    {cat.description && (
+                      <div className="text-[11px] text-ink-muted mt-0.5">
+                        {cat.description}
+                      </div>
+                    )}
+                  </td>
+                  <td className="py-3 px-4 font-mono text-ink-muted">/chuyen-muc/{cat.slug}</td>
+                  <td className="py-3 px-4 text-center font-bold text-primary-dark">
+                    {count}
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    <button
+                      type="button"
+                      onClick={() => toggleShowOnHome(cat.id)}
+                      className={`px-2.5 py-0.5 rounded text-[11px] font-bold ${
+                        cat.show_on_home
+                          ? 'bg-[#E6F4EA] text-[#1F5B37]'
+                          : 'bg-gray-200 text-gray-600'
+                      }`}
+                    >
+                      {cat.show_on_home ? 'Hiển thị' : 'Ẩn'}
+                    </button>
+                  </td>
+                  <td className="py-3 px-4 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(cat)}
+                      className="inline-flex items-center px-2 py-1 rounded bg-page-bg hover:bg-primary hover:text-white text-ink font-semibold mr-1.5 transition-colors"
+                      title="Chỉnh sửa"
+                    >
+                      <LuPencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cat.id)}
+                      className="inline-flex items-center px-2 py-1 rounded bg-page-bg hover:bg-[#8B1A1A] hover:text-white text-[#8B1A1A] font-semibold transition-colors"
+                      title="Xóa"
+                    >
+                      <LuTrash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};

@@ -45,6 +45,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         latestArticles={data.latest_articles}
         notices={data.notices}
         mostViewed={data.most_viewed}
+        settings={data.settings}
       />
     </div>
   );

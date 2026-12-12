@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { HomeData } from './types';
-import { MOCK_HOME_DATA } from './data/mockData';
-import { portalApi } from './api';
+import { AppStoreProvider, useAppStore } from './context/AppStoreContext';
+import { UserRole } from './types';
 import { PortalLayout } from './components/portal/PortalLayout';
 import { HomePage } from './pages/HomePage';
 import { CommanderDetailPage } from './pages/CommanderDetailPage';
@@ -10,7 +9,21 @@ import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { UnitIntroPage } from './pages/UnitIntroPage';
 import { SearchPage } from './pages/SearchPage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
+import { CmsLayout } from './components/cms/CmsLayout';
+import { CmsLoginPage } from './pages/cms/CmsLoginPage';
+import { CmsDashboardPage } from './pages/cms/CmsDashboardPage';
+import { CmsArticlesPage } from './pages/cms/CmsArticlesPage';
+import { CmsNoticesPage } from './pages/cms/CmsNoticesPage';
+import { CmsMediaPage } from './pages/cms/CmsMediaPage';
+import { CmsMenusPage } from './pages/cms/CmsMenusPage';
+import { CmsLinksPage } from './pages/cms/CmsLinksPage';
+import { CmsCategoriesPage } from './pages/cms/CmsCategoriesPage';
+import { CmsLeadershipPage } from './pages/cms/CmsLeadershipPage';
+import { CmsHistoryPage } from './pages/cms/CmsHistoryPage';
+import { CmsBannersPage } from './pages/cms/CmsBannersPage';
+import { CmsUsersPage } from './pages/cms/CmsUsersPage';
+import { CmsSettingsPage } from './pages/cms/CmsSettingsPage';
+import { CmsProfilePage } from './pages/cms/CmsProfilePage';
 
 const SubpageContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="max-w-[1180px] mx-auto px-4 py-6">{children}</div>
@@ -24,126 +37,214 @@ const ScrollToTop: React.FC = () => {
   return null;
 };
 
-export const App: React.FC = () => {
-  const [homeData, setHomeData] = useState<HomeData>(MOCK_HOME_DATA);
+const RoleGuard: React.FC<{
+  allowed: UserRole[];
+  children: React.ReactNode;
+}> = ({ allowed, children }) => {
+  const { currentUser } = useAppStore();
+  if (!currentUser) {
+    return <Navigate to="/cms/login" replace />;
+  }
+  if (!allowed.includes(currentUser.role)) {
+    return <Navigate to="/cms" replace />;
+  }
+  return <>{children}</>;
+};
 
-  useEffect(() => {
-    let active = true;
-    portalApi
-      .getHomeData()
-      .then((data) => {
-        if (active) setHomeData(data);
-      })
-      .catch(() => {
-        // Fallback safely to mock data during offline UI preview
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+const PortalShell: React.FC = () => {
+  const { homeData } = useAppStore();
 
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <PortalLayout settings={homeData.settings} menus={homeData.menus}>
+    <PortalLayout settings={homeData.settings} menus={homeData.menus}>
+      <Routes>
+        <Route path="/" element={<HomePage data={homeData} />} />
+        <Route
+          path="/thu-truong/:slug"
+          element={
+            <SubpageContainer>
+              <CommanderDetailPage settings={homeData.settings} />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/bai-viet/:slug"
+          element={
+            <SubpageContainer>
+              <ArticleDetailPage homeData={homeData} />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/chuyen-muc/:slug"
+          element={
+            <SubpageContainer>
+              <CategoryPage homeData={homeData} />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/gioi-thieu"
+          element={
+            <SubpageContainer>
+              <UnitIntroPage settings={homeData.settings} />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/gioi-thieu/:slug"
+          element={
+            <SubpageContainer>
+              <UnitIntroPage settings={homeData.settings} />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/tin-tuc-su-kien"
+          element={
+            <SubpageContainer>
+              <CategoryPage
+                homeData={homeData}
+                forcedTitle="Tin tức - Sự kiện"
+              />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/huan-luyen-chien-dau"
+          element={
+            <SubpageContainer>
+              <CategoryPage
+                homeData={homeData}
+                forcedTitle="Huấn luyện chiến đấu"
+              />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/chuyen-doi-so"
+          element={
+            <SubpageContainer>
+              <CategoryPage
+                homeData={homeData}
+                forcedTitle="Chuyển đổi số"
+              />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/tim-kiem"
+          element={
+            <SubpageContainer>
+              <SearchPage homeData={homeData} />
+            </SubpageContainer>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </PortalLayout>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <AppStoreProvider>
+      <BrowserRouter>
+        <ScrollToTop />
         <Routes>
-          <Route path="/" element={<HomePage data={homeData} />} />
-          <Route
-            path="/thu-truong/:slug"
-            element={
-              <SubpageContainer>
-                <CommanderDetailPage settings={homeData.settings} />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/bai-viet/:slug"
-            element={
-              <SubpageContainer>
-                <ArticleDetailPage homeData={homeData} />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/chuyen-muc/:slug"
-            element={
-              <SubpageContainer>
-                <CategoryPage homeData={homeData} />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/gioi-thieu"
-            element={
-              <SubpageContainer>
-                <UnitIntroPage settings={homeData.settings} />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/gioi-thieu/:slug"
-            element={
-              <SubpageContainer>
-                <UnitIntroPage settings={homeData.settings} />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/tin-tuc-su-kien"
-            element={
-              <SubpageContainer>
-                <CategoryPage
-                  homeData={homeData}
-                  forcedTitle="Tin tức - Sự kiện"
-                />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/huan-luyen-chien-dau"
-            element={
-              <SubpageContainer>
-                <CategoryPage
-                  homeData={homeData}
-                  forcedTitle="Huấn luyện chiến đấu"
-                />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/chuyen-doi-so"
-            element={
-              <SubpageContainer>
-                <CategoryPage
-                  homeData={homeData}
-                  forcedTitle="Chuyển đổi số"
-                />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/tim-kiem"
-            element={
-              <SubpageContainer>
-                <SearchPage homeData={homeData} />
-              </SubpageContainer>
-            }
-          />
-          <Route
-            path="/cms/*"
-            element={
-              <SubpageContainer>
-                <PlaceholderPage
-                  sectionTitle="Hệ thống quản trị nội dung (CMS)"
-                  phaseNote="Trang đăng nhập CMS và phân quyền 3 vai trò (Admin, Biên tập viên, Cộng tác viên) sẽ được hoàn thiện trong FE Phase 3."
-                />
-              </SubpageContainer>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* CMS Auth & Protected Workspace (3 Roles RBAC) */}
+          <Route path="/cms/login" element={<CmsLoginPage />} />
+          <Route path="/cms" element={<CmsLayout />}>
+            <Route index element={<CmsDashboardPage />} />
+            <Route path="articles" element={<CmsArticlesPage />} />
+            <Route
+              path="notices"
+              element={
+                <RoleGuard allowed={['admin', 'editor']}>
+                  <CmsNoticesPage />
+                </RoleGuard>
+              }
+            />
+            <Route path="profile" element={<CmsProfilePage />} />
+            <Route
+              path="media"
+              element={
+                <RoleGuard allowed={['admin', 'editor']}>
+                  <CmsMediaPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="menus"
+              element={
+                <RoleGuard allowed={['admin']}>
+                  <CmsMenusPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="links"
+              element={
+                <RoleGuard allowed={['admin']}>
+                  <CmsLinksPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="categories"
+              element={
+                <RoleGuard allowed={['admin']}>
+                  <CmsCategoriesPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="leadership"
+              element={
+                <RoleGuard allowed={['admin', 'editor']}>
+                  <CmsLeadershipPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="history"
+              element={
+                <RoleGuard allowed={['admin', 'editor']}>
+                  <CmsHistoryPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="banners"
+              element={
+                <RoleGuard allowed={['admin', 'editor']}>
+                  <CmsBannersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="users"
+              element={
+                <RoleGuard allowed={['admin']}>
+                  <CmsUsersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="settings"
+              element={
+                <RoleGuard allowed={['admin', 'editor']}>
+                  <CmsSettingsPage />
+                </RoleGuard>
+              }
+            />
+            <Route path="*" element={<Navigate to="/cms" replace />} />
+          </Route>
+
+          {/* Public Portal */}
+          <Route path="/*" element={<PortalShell />} />
         </Routes>
-      </PortalLayout>
-    </BrowserRouter>
+      </BrowserRouter>
+    </AppStoreProvider>
   );
 };
 

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LuClock, LuEye, LuRotateCcw, LuSearch } from 'react-icons/lu';
-import { HomeData } from '../types';
+import { Article, HomeData } from '../types';
 import { MOCK_ALL_ARTICLES } from '../data/mockData';
+import { USE_MOCK_API, portalApi } from '../api';
 import { formatArticleDateTime } from '../utils/format';
 
 interface SearchPageProps {
@@ -16,12 +17,37 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [fromDate, setFromDate] = useState(searchParams.get('from') || '');
   const [toDate, setToDate] = useState(searchParams.get('to') || '');
+  const [remoteResults, setRemoteResults] = useState<Article[] | null>(null);
 
   useEffect(() => {
     setKeyword(searchParams.get('q') || '');
     setCategory(searchParams.get('category') || '');
     setFromDate(searchParams.get('from') || '');
     setToDate(searchParams.get('to') || '');
+
+    if (USE_MOCK_API) {
+      setRemoteResults(null);
+      return;
+    }
+    let active = true;
+    portalApi
+      .searchArticles({
+        q: searchParams.get('q') || undefined,
+        category: searchParams.get('category') || undefined,
+        from: searchParams.get('from') || undefined,
+        to: searchParams.get('to') || undefined,
+        page: 1,
+        pageSize: 30,
+      })
+      .then((res) => {
+        if (active) setRemoteResults(res.items || []);
+      })
+      .catch(() => {
+        if (active) setRemoteResults(null);
+      });
+    return () => {
+      active = false;
+    };
   }, [searchParams]);
 
   const categoryOptions = useMemo(() => {
@@ -55,6 +81,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
   };
 
   const results = useMemo(() => {
+    if (!USE_MOCK_API && remoteResults !== null) return remoteResults;
     const q = (searchParams.get('q') || '').trim().toLowerCase();
     const cat = searchParams.get('category') || '';
     const from = searchParams.get('from') || '';

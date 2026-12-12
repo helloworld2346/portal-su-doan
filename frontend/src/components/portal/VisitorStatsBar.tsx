@@ -1,4 +1,5 @@
 import React from 'react';
+import { useAppStore } from '../../context/AppStoreContext';
 
 interface VisitorStats {
   total: number;
@@ -7,25 +8,20 @@ interface VisitorStats {
   today: number;
 }
 
-const DEFAULT_STATS: VisitorStats = {
-  total: 1284560,
-  last30Days: 34920,
-  last7Days: 8640,
-  today: 1286,
-};
-
 /**
  * Clean, understated full-width editorial ribbon for Visitor Statistics
  * (replaces boxed cards with a sleek horizontal metrics strip right above the footer).
  */
 export const VisitorStatsBar: React.FC<{ stats?: VisitorStats }> = ({
-  stats = DEFAULT_STATS,
+  stats,
 }) => {
+  const { visitorStats } = useAppStore();
+  const activeStats = stats || visitorStats;
   const items = [
-    { label: 'Tổng truy cập', value: stats.total, accent: true },
-    { label: '30 ngày', value: stats.last30Days, accent: false },
-    { label: '7 ngày gần nhất', value: stats.last7Days, accent: false },
-    { label: 'Trong ngày', value: stats.today, accent: false },
+    { label: 'Tổng truy cập', value: activeStats.total, accent: true },
+    { label: '30 ngày', value: activeStats.last30Days, accent: false },
+    { label: '7 ngày gần nhất', value: activeStats.last7Days, accent: false },
+    { label: 'Trong ngày', value: activeStats.today, accent: false },
   ];
 
   return (

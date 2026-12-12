@@ -73,10 +73,28 @@ func main() {
 	// Serve uploaded media files directly from local disk (/uploads/<category>/YYYY/MM/<uuid>.<ext>)
 	r.Static("/uploads", cfg.UploadDir)
 
-	// API routes (BE Phase 1: Health check)
+	// API routes
 	api := r.Group("/api")
 	healthHandler := handlers.NewHealthHandler(db)
 	api.GET("/health", healthHandler.Health)
+
+	// Public Portal API (BE Phase 2)
+	publicHandler := handlers.NewPublicHandler(db)
+	pub := api.Group("/public")
+	{
+		pub.GET("/home", publicHandler.GetHome)
+		pub.GET("/menus", publicHandler.GetMenus)
+		pub.GET("/settings", publicHandler.GetSettings)
+		pub.GET("/internal-links", publicHandler.GetInternalLinks)
+		pub.GET("/categories", publicHandler.GetCategories)
+		pub.GET("/categories/:slug", publicHandler.GetCategoryArticles)
+		pub.GET("/articles/:slug", publicHandler.GetArticleBySlug)
+		pub.GET("/search", publicHandler.SearchArticles)
+		pub.GET("/unit-histories", publicHandler.GetUnitHistories)
+		pub.GET("/unit-histories/:slug", publicHandler.GetUnitHistoryBySlug)
+		pub.POST("/stats/hit", publicHandler.RecordVisitHit)
+		pub.GET("/stats/summary", publicHandler.GetStatsSummary)
+	}
 
 	addr := ":" + cfg.Port
 	log.Printf("[SERVER] Portal Su Doan 5 Backend listening on http://localhost%s (env=%s)\n", addr, cfg.AppEnv)

@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { LuArrowLeft, LuClock, LuEye, LuUser } from 'react-icons/lu';
-import { HomeData } from '../types';
+import { Article, HomeData } from '../types';
 import { MOCK_ALL_ARTICLES } from '../data/mockData';
+import { USE_MOCK_API, portalApi } from '../api';
 import { formatArticleDateTime } from '../utils/format';
 import { NoticesBox } from '../components/portal/NoticesBox';
 import { MostViewedBox } from '../components/portal/MostViewedBox';
@@ -13,23 +14,48 @@ interface ArticleDetailPageProps {
 
 export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }) => {
   const { slug } = useParams();
+  const [remoteArticle, setRemoteArticle] = useState<Article | null>(null);
+
+  useEffect(() => {
+    if (USE_MOCK_API || !slug) {
+      setRemoteArticle(null);
+      return;
+    }
+    let active = true;
+    portalApi
+      .getArticleBySlug(slug)
+      .then((data) => {
+        if (active) setRemoteArticle(data);
+      })
+      .catch(() => {
+        if (active) setRemoteArticle(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   const article = useMemo(() => {
+    if (!USE_MOCK_API && remoteArticle) return remoteArticle;
     return (
-      MOCK_ALL_ARTICLES.find((a) => a.slug === slug) || MOCK_ALL_ARTICLES[0]
+      MOCK_ALL_ARTICLES.find((a) => a.slug === slug) ||
+      homeData.latest_articles.find((a) => a.slug === slug) ||
+      homeData.featured_articles[0] ||
+      MOCK_ALL_ARTICLES[0]
     );
-  }, [slug]);
+  }, [slug, remoteArticle, homeData.latest_articles, homeData.featured_articles]);
 
   const relatedArticles = useMemo(() => {
     if (!article) return [];
-    const sameCat = MOCK_ALL_ARTICLES.filter(
+    const pool = !USE_MOCK_API ? homeData.latest_articles : MOCK_ALL_ARTICLES;
+    const sameCat = pool.filter(
       (a) => a.id !== article.id && a.category_slug === article.category_slug
     );
-    const others = MOCK_ALL_ARTICLES.filter(
+    const others = pool.filter(
       (a) => a.id !== article.id && a.category_slug !== article.category_slug
     );
     return [...sameCat, ...others].slice(0, 4);
-  }, [article]);
+  }, [article, homeData.latest_articles]);
 
   if (!article) return null;
 

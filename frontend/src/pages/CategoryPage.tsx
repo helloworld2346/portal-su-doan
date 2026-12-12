@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { LuChevronLeft, LuChevronRight, LuClock, LuEye } from 'react-icons/lu';
-import { HomeData } from '../types';
+import { Article, HomeData } from '../types';
 import { MOCK_ALL_ARTICLES } from '../data/mockData';
+import { USE_MOCK_API, portalApi } from '../api';
 import { formatArticleDateTime } from '../utils/format';
 import { NoticesBox } from '../components/portal/NoticesBox';
 import { MostViewedBox } from '../components/portal/MostViewedBox';
@@ -21,10 +22,36 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
   const { slug } = useParams();
   const location = useLocation();
   const [page, setPage] = useState(1);
+  const [remoteItems, setRemoteItems] = useState<Article[] | null>(null);
+  const [remoteTotal, setRemoteTotal] = useState<number>(0);
+
+  const effectiveSlug =
+    slug || location.pathname.replace(/^\//, '') || 'tin-tuc-su-kien';
 
   useEffect(() => {
     setPage(1);
   }, [slug, location.pathname]);
+
+  useEffect(() => {
+    if (USE_MOCK_API) {
+      setRemoteItems(null);
+      return;
+    }
+    let active = true;
+    portalApi
+      .getCategoryArticles(effectiveSlug, page, PAGE_SIZE)
+      .then((res) => {
+        if (!active) return;
+        setRemoteItems(res.items || []);
+        setRemoteTotal(res.total || 0);
+      })
+      .catch(() => {
+        if (active) setRemoteItems(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [effectiveSlug, page]);
 
   // Resolve category title from dynamic 2-level menus or home categories
   const categoryTitle = useMemo(() => {
@@ -49,12 +76,13 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
     return exact.length > 0 ? exact : MOCK_ALL_ARTICLES;
   }, [slug]);
 
-  const totalPages = Math.max(1, Math.ceil(articles.length / PAGE_SIZE));
+  const useRemote = !USE_MOCK_API && remoteItems !== null;
+  const totalCount = useRemote ? remoteTotal : articles.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const pageItems = articles.slice(
-    (safePage - 1) * PAGE_SIZE,
-    safePage * PAGE_SIZE
-  );
+  const pageItems = useRemote
+    ? remoteItems
+    : articles.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div>

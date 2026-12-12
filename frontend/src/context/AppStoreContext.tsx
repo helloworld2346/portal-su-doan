@@ -17,7 +17,7 @@ import {
   MOCK_HOME_DATA,
 } from '../data/mockData';
 import { UNIT_HISTORY_PROFILES } from '../data/mockUnitIntroData';
-import { AUTH_TOKEN_STORAGE_KEY, USE_MOCK_API, portalApi } from '../api';
+import { AUTH_TOKEN_STORAGE_KEY, USE_MOCK_API, VisitorStatsSummary, portalApi } from '../api';
 
 const SESSION_STORAGE_KEY = 'portal_su_doan_cms_user';
 
@@ -180,8 +180,9 @@ interface AppStoreValue {
   users: User[];
   setUsers: React.Dispatch<React.SetStateAction<User[]>>;
 
-  // Computed HomeData for Portal
+  // Computed HomeData & VisitorStats for Portal
   homeData: HomeData;
+  visitorStats: VisitorStatsSummary;
 }
 
 const AppStoreContext = createContext<AppStoreValue | null>(null);
@@ -215,15 +216,24 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     UNIT_HISTORY_PROFILES
   );
   const [users, setUsers] = useState<User[]>(MOCK_CMS_USERS);
+  const [remoteHomeData, setRemoteHomeData] = useState<HomeData | null>(null);
+  const [visitorStats, setVisitorStats] = useState<VisitorStatsSummary>({
+    total: 1284560,
+    last30Days: 34920,
+    last7Days: 8640,
+    today: 1286,
+  });
 
-  // When running against real Go backend (VITE_USE_MOCK_API=false), hydrate from API
+  // When running against real Go backend (VITE_USE_MOCK_API=false), hydrate from Public API
   useEffect(() => {
     if (USE_MOCK_API) return;
     let active = true;
+
     portalApi
       .getHomeData()
       .then((data) => {
         if (!active) return;
+        setRemoteHomeData(data);
         setSettings(data.settings);
         setMenus(data.menus);
         setInternalLinks(data.internal_links);
@@ -232,6 +242,36 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       .catch(() => {
         // Keep fallback state if backend is offline
       });
+
+    portalApi
+      .getCategories()
+      .then((cats) => {
+        if (active && cats.length > 0) setCategories(cats);
+      })
+      .catch(() => {});
+
+    portalApi
+      .getUnitHistories()
+      .then((histories) => {
+        if (active && histories.length > 0) setUnitHistories(histories);
+      })
+      .catch(() => {});
+
+    const hitKey = 'portal_su_doan_visit_hit_recorded';
+    const recordAndLoadStats = async () => {
+      try {
+        if (!window.sessionStorage.getItem(hitKey)) {
+          await portalApi.recordVisitHit();
+          window.sessionStorage.setItem(hitKey, '1');
+        }
+        const summary = await portalApi.getStatsSummary();
+        if (active) setVisitorStats(summary);
+      } catch {
+        // Ignore if backend is offline
+      }
+    };
+    recordAndLoadStats();
+
     return () => {
       active = false;
     };
@@ -292,28 +332,42 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     .sort((a, b) => b.view_count - a.view_count)
     .slice(0, 5);
 
-  const homeData: HomeData = {
-    settings,
-    menus,
-    internal_links: internalLinks,
-    featured_articles:
-      featuredArticles.length > 0 ? featuredArticles : MOCK_HOME_DATA.featured_articles,
-    commander_articles: MOCK_HOME_DATA.commander_articles,
-    latest_articles:
-      latestArticles.length > 0 ? latestArticles : MOCK_HOME_DATA.latest_articles,
-    media_items: mediaItems,
-    home_categories: MOCK_HOME_DATA.home_categories.map((group) => {
-      const dynamicInCat = publishedArticles.filter(
-        (a) => a.category_slug === group.category.slug && !a.is_notice
-      );
-      return {
-        category: group.category,
-        articles: dynamicInCat.length > 0 ? dynamicInCat : group.articles,
-      };
-    }),
-    notices: notices.length > 0 ? notices : MOCK_HOME_DATA.notices,
-    most_viewed: mostViewed.length > 0 ? mostViewed : MOCK_HOME_DATA.most_viewed,
-  };
+  const homeData: HomeData =
+    !USE_MOCK_API && remoteHomeData
+      ? {
+          ...remoteHomeData,
+          settings,
+          menus,
+          internal_links: internalLinks,
+          media_items: mediaItems,
+        }
+      : {
+          settings,
+          menus,
+          internal_links: internalLinks,
+          featured_articles:
+            featuredArticles.length > 0
+              ? featuredArticles
+              : MOCK_HOME_DATA.featured_articles,
+          commander_articles: MOCK_HOME_DATA.commander_articles,
+          latest_articles:
+            latestArticles.length > 0
+              ? latestArticles
+              : MOCK_HOME_DATA.latest_articles,
+          media_items: mediaItems,
+          home_categories: MOCK_HOME_DATA.home_categories.map((group) => {
+            const dynamicInCat = publishedArticles.filter(
+              (a) => a.category_slug === group.category.slug && !a.is_notice
+            );
+            return {
+              category: group.category,
+              articles: dynamicInCat.length > 0 ? dynamicInCat : group.articles,
+            };
+          }),
+          notices: notices.length > 0 ? notices : MOCK_HOME_DATA.notices,
+          most_viewed:
+            mostViewed.length > 0 ? mostViewed : MOCK_HOME_DATA.most_viewed,
+        };
 
   return (
     <AppStoreContext.Provider
@@ -340,6 +394,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
         users,
         setUsers,
         homeData,
+        visitorStats,
       }}
     >
       {children}

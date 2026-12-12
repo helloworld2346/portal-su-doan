@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LuLock, LuMapPin, LuPhone } from 'react-icons/lu';
-import { MenuItem, SiteSettings } from '../../types';
+import { LuLayoutDashboard, LuLock, LuLogOut, LuMapPin, LuPhone } from 'react-icons/lu';
+import { useAppStore } from '../../context/AppStoreContext';
+import { MenuItem, SiteSettings, UserRole } from '../../types';
 import { QUAN_HIEU_DATA_URI } from '../../assets/placeholders';
 import { Banner } from './Banner';
 import { StickyNavbar } from './StickyNavbar';
@@ -15,11 +16,18 @@ interface PortalLayoutProps {
   children: React.ReactNode;
 }
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Quản trị viên',
+  editor: 'Biên tập viên',
+  contributor: 'Cộng tác viên',
+};
+
 export const PortalLayout: React.FC<PortalLayoutProps> = ({
   settings,
   menus,
   children,
 }) => {
+  const { currentUser, logout } = useAppStore();
   const [logoSrc, setLogoSrc] = useState('/logo-su-doan-5.png');
 
   return (
@@ -142,23 +150,76 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
               </div>
             </div>
 
-            {/* Right (3/12): Frosted Glass CMS Access Card */}
+            {/* Right (3/12): Logged-in User Info Card OR Guest CMS Login Card */}
             <div className="w-full sm:w-6/12 lg:w-3/12 px-4">
-              <div className="rounded-md bg-white/10 border border-white/15 p-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-white">
-                  Quản trị nội dung
+              {currentUser ? (
+                <div className="rounded-md bg-white/10 border border-white/15 p-4">
+                  <div className="text-[10.5px] font-bold uppercase tracking-wider text-accent">
+                    Đang đăng nhập
+                  </div>
+                  <div className="mt-2.5 flex items-center">
+                    {currentUser.avatar_url ? (
+                      <img
+                        src={currentUser.avatar_url}
+                        alt={currentUser.full_name}
+                        className="w-10 h-10 rounded-full object-cover border border-accent/60 mr-3 flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-accent text-ink font-serif text-sm font-black flex items-center justify-center mr-3 flex-shrink-0">
+                        {currentUser.full_name.trim().charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-bold text-white leading-snug truncate">
+                        {currentUser.rank ? `${currentUser.rank} ` : ''}
+                        {currentUser.full_name}
+                      </div>
+                      <div className="text-[11px] text-white/75 truncate">
+                        @{currentUser.username} • {ROLE_LABELS[currentUser.role]}
+                      </div>
+                    </div>
+                  </div>
+                  {currentUser.unit && (
+                    <div className="mt-2 text-[11px] text-white/70 truncate">
+                      {currentUser.position ? `${currentUser.position} — ` : ''}
+                      {currentUser.unit}
+                    </div>
+                  )}
+                  <div className="mt-3.5 flex items-center">
+                    <Link
+                      to="/cms"
+                      className="flex-1 inline-flex items-center justify-center h-8 px-3 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm mr-2"
+                    >
+                      <LuLayoutDashboard className="w-3.5 h-3.5 mr-1.5" />
+                      <span>Vào CMS</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="inline-flex items-center justify-center h-8 px-3 rounded bg-white/15 hover:bg-[#B91C1C] text-white text-xs font-semibold transition-colors"
+                      title="Đăng xuất"
+                    >
+                      <LuLogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <p className="mt-1.5 text-[11.5px] text-white/75 leading-relaxed">
-                  Dành cho Ban Biên tập, Cộng tác viên và Quản trị viên hệ thống trên mạng nội bộ.
-                </p>
-                <Link
-                  to="/cms/login"
-                  className="mt-4 w-full inline-flex items-center justify-center h-9 px-4 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm"
-                >
-                  <LuLock className="w-3.5 h-3.5 mr-1.5" />
-                  <span>Đăng nhập CMS</span>
-                </Link>
-              </div>
+              ) : (
+                <div className="rounded-md bg-white/10 border border-white/15 p-4">
+                  <div className="text-xs font-bold uppercase tracking-wider text-white">
+                    Quản trị nội dung
+                  </div>
+                  <p className="mt-1.5 text-[11.5px] text-white/75 leading-relaxed">
+                    Dành cho Ban Biên tập, Cộng tác viên và Quản trị viên hệ thống trên mạng nội bộ.
+                  </p>
+                  <Link
+                    to="/cms/login"
+                    className="mt-4 w-full inline-flex items-center justify-center h-9 px-4 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm"
+                  >
+                    <LuLock className="w-3.5 h-3.5 mr-1.5" />
+                    <span>Đăng nhập CMS</span>
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </div>

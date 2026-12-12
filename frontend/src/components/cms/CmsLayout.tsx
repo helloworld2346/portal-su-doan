@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import {
+  LuArchive,
   LuBell,
   LuBookOpen,
   LuChevronRight,
@@ -112,6 +113,13 @@ export const CmsLayout: React.FC = () => {
       to: "/cms/media",
       label: "Đa phương tiện",
       icon: <LuVideo className="w-4 h-4" />,
+      roles: ["admin", "editor"],
+      group: "editorial",
+    },
+    {
+      to: "/kho-luu-tru",
+      label: "Kho lưu trữ trực tuyến",
+      icon: <LuArchive className="w-4 h-4" />,
       roles: ["admin", "editor"],
       group: "editorial",
     },

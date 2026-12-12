@@ -9,6 +9,7 @@ import { ArticleDetailPage } from './pages/ArticleDetailPage';
 import { CategoryPage } from './pages/CategoryPage';
 import { UnitIntroPage } from './pages/UnitIntroPage';
 import { SearchPage } from './pages/SearchPage';
+import { ArchivePage } from './pages/ArchivePage';
 import { CmsLayout } from './components/cms/CmsLayout';
 import { CmsLoginPage } from './pages/cms/CmsLoginPage';
 import { CmsDashboardPage } from './pages/cms/CmsDashboardPage';
@@ -59,6 +60,14 @@ const PortalShell: React.FC = () => {
     <PortalLayout settings={homeData.settings} menus={homeData.menus}>
       <Routes>
         <Route path="/" element={<HomePage data={homeData} />} />
+        <Route
+          path="/kho-luu-tru"
+          element={
+            <SubpageContainer>
+              <ArchivePage />
+            </SubpageContainer>
+          }
+        />
         <Route
           path="/thu-truong/:slug"
           element={

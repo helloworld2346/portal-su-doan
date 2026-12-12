@@ -40,6 +40,9 @@ func SeedAll(db *gorm.DB) error {
 	if err := seedUnitHistories(db); err != nil {
 		return err
 	}
+	if err := seedArchiveItems(db); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -199,7 +202,7 @@ func seedSettings(db *gorm.DB) error {
 		},
 		"agencies": []map[string]any{
 			{"id": 1, "name": "Phòng Tham mưu", "role": "Tham mưu tác chiến, huấn luyện, sẵn sàng chiến đấu, xây dựng lực lượng và công nghệ thông tin."},
-			{"id": 2, "name": "Phòng Chính trị", "role": "Đảm nhiệm công tác Đảng, công tác chính trị, tuyên huấn, tổ chức, cán bộ, dân vận và Cổng thông tin điện tử."},
+			{"id": 2, "name": "Phòng Chính trị", "role": "Đảm nhiệm công tác Đảng, công tác chính trị, tuyên huấn, tổ chức, cán bộ, dân vận."},
 			{"id": 3, "name": "Phòng Hậu cần - Kỹ thuật", "role": "Bảo đảm quân nhu, quân y, doanh trại, vận tải và quản lý, bảo dưỡng vũ khí trang bị kỹ thuật toàn Sư đoàn."},
 		},
 		"regiments": []map[string]any{
@@ -393,7 +396,7 @@ func seedInternalLinks(db *gorm.DB) error {
 		{Title: "Báo ban ngày", IPAddress: "10.10.1.10", URL: "http://10.10.1.10", UnitGroup: "Hệ thống nội bộ", SortOrder: 3, IsActive: true},
 		{Title: "Thư viện số", IPAddress: "10.10.1.20", URL: "http://10.10.1.20", UnitGroup: "Tài nguyên & Học liệu", SortOrder: 4, IsActive: true},
 		{Title: "Mã QR", IPAddress: "10.10.1.30", URL: "http://10.10.1.30", UnitGroup: "Hệ thống nội bộ", SortOrder: 5, IsActive: true},
-		{Title: "Kho lưu trữ", IPAddress: "10.10.1.40", URL: "http://10.10.1.40", UnitGroup: "Tài nguyên & Học liệu", SortOrder: 6, IsActive: true},
+		{Title: "Kho lưu trữ", IPAddress: "Nội bộ", URL: "/kho-luu-tru", UnitGroup: "Tài nguyên & Học liệu", SortOrder: 6, IsActive: true},
 		{Title: "Thi trắc nghiệm", IPAddress: "10.10.1.50", URL: "http://10.10.1.50", UnitGroup: "Tài nguyên & Học liệu", SortOrder: 7, IsActive: true},
 	}
 
@@ -496,5 +499,45 @@ func seedUnitHistories(db *gorm.DB) error {
 		return err
 	}
 	log.Println("[SEED] Seeded 4 UnitHistory profiles.")
+	return nil
+}
+
+func seedArchiveItems(db *gorm.DB) error {
+	var count int64
+	if err := db.Model(&models.ArchiveItem{}).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	roots := []models.ArchiveItem{
+		{Name: "Giáo án huấn luyện", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{Name: "I. Văn bản chỉ đạo - Điều hành", IsFolder: true, UploadedByName: "Ban Biên tập"},
+		{Name: "II. Đơn vị trực thuộc", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{Name: "III. Tài liệu Chuyển đổi số", IsFolder: true, UploadedByName: "Ban CNTT"},
+		{Name: "Tư liệu & Phim truyền thống", IsFolder: true, UploadedByName: "Phòng Chính trị"},
+		{Name: "Hồ sơ & Scan", IsFolder: true, UploadedByName: "Văn phòng Sư đoàn"},
+	}
+	if err := db.Create(&roots).Error; err != nil {
+		return err
+	}
+
+	// Add sub-folders under "II. Đơn vị trực thuộc" and "Giáo án huấn luyện"
+	unitsRootID := roots[2].ID
+	trainingRootID := roots[0].ID
+	children := []models.ArchiveItem{
+		{ParentID: &trainingRootID, Name: "Huấn luyện chiến sĩ mới", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{ParentID: &trainingRootID, Name: "Diễn tập & Bắn đạn thật", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{ParentID: &unitsRootID, Name: "Trung đoàn Bộ binh 4", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{ParentID: &unitsRootID, Name: "Trung đoàn Bộ binh 5", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{ParentID: &unitsRootID, Name: "Trung đoàn Bộ binh 271", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+		{ParentID: &unitsRootID, Name: "Khối Cơ quan Sư đoàn", IsFolder: true, UploadedByName: "Phòng Tham mưu"},
+	}
+	if err := db.Create(&children).Error; err != nil {
+		return err
+	}
+
+	log.Println("[SEED] Seeded initial Online Archive folder structure.")
 	return nil
 }

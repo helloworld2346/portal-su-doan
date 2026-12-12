@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   LuArchive,
   LuBookOpen,
@@ -65,23 +66,40 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({
     <section aria-label="Trang liên kết" className="h-full flex flex-col">
       {/* Individual Tech-Circuit Primary Tabs (crisp subtle corners rounded-md) */}
       <ul className="flex flex-col">
-        {activeLinks.map((link) => (
-          <li key={link.id} className="mb-2 last:mb-0">
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group internal-link-tab flex items-center px-3.5 py-3.5 min-h-[54px] rounded-md shadow-sm hover:shadow-md text-white"
-            >
+        {activeLinks.map((link) => {
+          const isInternalRoute = link.url.startsWith("/");
+          const innerContent = (
+            <>
               <span className="mr-3 w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white group-hover:text-accent flex-shrink-0 transition-colors">
                 {renderLinkIcon(link.title)}
               </span>
               <span className="text-[13px] font-semibold text-white group-hover:text-accent leading-snug transition-colors">
                 {link.title}
               </span>
-            </a>
-          </li>
-        ))}
+            </>
+          );
+          const tabClass =
+            "group internal-link-tab flex items-center px-3.5 py-3.5 min-h-[54px] rounded-md shadow-sm hover:shadow-md text-white";
+
+          return (
+            <li key={link.id} className="mb-2 last:mb-0">
+              {isInternalRoute ? (
+                <Link to={link.url} className={tabClass}>
+                  {innerContent}
+                </Link>
+              ) : (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={tabClass}
+                >
+                  {innerContent}
+                </a>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

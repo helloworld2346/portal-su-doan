@@ -82,6 +82,7 @@ func main() {
 
 	// Public Portal API (BE Phase 2)
 	publicHandler := handlers.NewPublicHandler(db)
+	archiveHandler := handlers.NewArchiveHandler(db, cfg)
 	pub := api.Group("/public")
 	{
 		pub.GET("/home", publicHandler.GetHome)
@@ -96,6 +97,12 @@ func main() {
 		pub.GET("/unit-histories/:slug", publicHandler.GetUnitHistoryBySlug)
 		pub.POST("/stats/hit", publicHandler.RecordVisitHit)
 		pub.GET("/stats/summary", publicHandler.GetStatsSummary)
+
+		// Online Archive Explorer (Public browse, preview & download)
+		pub.GET("/archive/tree", archiveHandler.GetTree)
+		pub.GET("/archive/items", archiveHandler.ListItems)
+		pub.GET("/archive/items/:id/download", archiveHandler.DownloadItem)
+		pub.GET("/archive/items/:id/preview", archiveHandler.PreviewItem)
 	}
 
 	// Auth & Personal Profile API (BE Phase 3)
@@ -148,6 +155,14 @@ func main() {
 
 			editorGroup.GET("/unit-histories", resHandler.ListUnitHistories)
 			editorGroup.PUT("/unit-histories/:slug", resHandler.UpdateUnitHistory)
+
+			// Online Archive Management (Admin + Editor)
+			editorGroup.POST("/archive/folders", archiveHandler.CreateFolder)
+			editorGroup.POST("/archive/upload", archiveHandler.UploadFiles)
+			editorGroup.PUT("/archive/items/:id", archiveHandler.RenameItem)
+			editorGroup.POST("/archive/items/:id/move", archiveHandler.MoveItem)
+			editorGroup.POST("/archive/items/:id/copy", archiveHandler.CopyItem)
+			editorGroup.DELETE("/archive/items/:id", archiveHandler.DeleteItem)
 		}
 
 		// Admin-only: Users, Menus 2-level, Internal Links, Categories

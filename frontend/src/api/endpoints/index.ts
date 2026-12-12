@@ -12,3 +12,4 @@ export type {
   UpdateProfilePayload,
 } from './auth';
 export { CMS_ENDPOINTS, cmsApi } from './cms';
+export { ARCHIVE_ENDPOINTS, archiveApi } from './archive';

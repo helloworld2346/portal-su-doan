@@ -241,3 +241,41 @@ export interface AuthSession {
   token: string;
   user: User;
 }
+
+export interface ArchiveItem {
+  id: number;
+  parent_id: number | null;
+  name: string;
+  is_folder: boolean;
+  file_url: string;
+  mime_type: string;
+  file_size: number;
+  download_count: number;
+  uploaded_by_id: number;
+  uploaded_by_name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ArchiveBreadcrumb {
+  id: number;
+  name: string;
+}
+
+export interface ArchiveStats {
+  total_folders: number;
+  total_files: number;
+  total_size: number;
+  total_downloads: number;
+}
+
+export interface ArchiveTreeResponse {
+  folders: ArchiveItem[];
+  stats: ArchiveStats;
+}
+
+export interface ArchiveListResponse {
+  items: ArchiveItem[];
+  current_folder: ArchiveItem | null;
+  breadcrumbs: ArchiveBreadcrumb[];
+}

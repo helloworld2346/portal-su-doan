@@ -94,7 +94,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
       {/* Search & Filter Panel */}
       <form
         onSubmit={handleFilterSubmit}
-        className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5 mb-6"
+        className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 mb-6"
       >
         <div className="-mx-2 flex flex-wrap items-end">
           <div className="w-full md:w-4/12 px-2 mb-3 md:mb-0">
@@ -110,7 +110,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Nhập từ khóa cần tìm..."
-              className="w-full h-9 px-3 text-xs text-ink bg-page-bg border border-border-subtle rounded-lg focus:bg-white focus:border-primary focus:outline-none"
+              className="w-full h-9 px-3 text-xs text-ink bg-page-bg border border-border-subtle rounded focus:bg-white focus:border-primary focus:outline-none"
             />
           </div>
 
@@ -125,7 +125,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
               id="search-page-cat"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-9 px-2.5 text-xs text-ink bg-page-bg border border-border-subtle rounded-lg focus:bg-white focus:border-primary focus:outline-none"
+              className="w-full h-9 px-2.5 text-xs text-ink bg-page-bg border border-border-subtle rounded focus:bg-white focus:border-primary focus:outline-none"
             >
               <option value="">Tất cả chuyên mục</option>
               {categoryOptions.map((opt) => (
@@ -148,7 +148,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-full h-9 px-2 text-xs text-ink bg-page-bg border border-border-subtle rounded-lg focus:bg-white focus:border-primary focus:outline-none tabular-nums"
+              className="w-full h-9 px-2 text-xs text-ink bg-page-bg border border-border-subtle rounded focus:bg-white focus:border-primary focus:outline-none tabular-nums"
             />
           </div>
 
@@ -164,7 +164,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full h-9 px-2 text-xs text-ink bg-page-bg border border-border-subtle rounded-lg focus:bg-white focus:border-primary focus:outline-none tabular-nums"
+              className="w-full h-9 px-2 text-xs text-ink bg-page-bg border border-border-subtle rounded focus:bg-white focus:border-primary focus:outline-none tabular-nums"
             />
           </div>
 
@@ -172,7 +172,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
             <button
               type="submit"
               aria-label="Tìm kiếm"
-              className="w-full md:w-9 h-9 rounded-lg bg-primary hover:bg-primary-dark text-white flex items-center justify-center transition-colors shadow-sm"
+              className="w-full md:w-9 h-9 rounded bg-primary hover:bg-primary-dark text-white flex items-center justify-center transition-colors shadow-sm"
             >
               <LuSearch className="w-4 h-4" />
             </button>
@@ -194,7 +194,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
       </form>
 
       {/* Results List */}
-      <div className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-6">
+      <div className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-6">
         <div className="pb-4 mb-5 border-b border-border-subtle/80 flex items-center justify-between">
           <h1 className="font-serif text-lg font-bold text-ink">
             Kết quả tìm kiếm
@@ -219,7 +219,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
                   to={`/bai-viet/${article.slug}`}
                   className="w-full sm:w-52 flex-shrink-0 sm:mr-5 mb-3 sm:mb-0 block group"
                 >
-                  <div className="ratio-16-9 rounded-lg overflow-hidden">
+                  <div className="ratio-16-9 rounded overflow-hidden">
                     <img
                       src={article.thumbnail_url}
                       alt={article.title}

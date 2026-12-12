@@ -7,6 +7,7 @@ import { Banner } from './Banner';
 import { StickyNavbar } from './StickyNavbar';
 import { SloganMarquee } from './SloganMarquee';
 import { VisitorStatsBar } from './VisitorStatsBar';
+import { BackToTopButton } from './BackToTopButton';
 
 interface PortalLayoutProps {
   settings: SiteSettings;
@@ -143,7 +144,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
             {/* Right (3/12): Frosted Glass CMS Access Card */}
             <div className="w-full sm:w-6/12 lg:w-3/12 px-4">
-              <div className="rounded-xl bg-white/10 border border-white/15 p-4">
+              <div className="rounded-md bg-white/10 border border-white/15 p-4">
                 <div className="text-xs font-bold uppercase tracking-wider text-white">
                   Quản trị nội dung
                 </div>
@@ -152,7 +153,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                 </p>
                 <Link
                   to="/cms/login"
-                  className="mt-4 w-full inline-flex items-center justify-center h-9 px-4 rounded-lg bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm"
+                  className="mt-4 w-full inline-flex items-center justify-center h-9 px-4 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm"
                 >
                   <LuLock className="w-3.5 h-3.5 mr-1.5" />
                   <span>Đăng nhập CMS</span>
@@ -174,6 +175,9 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
           </div>
         </div>
       </footer>
+
+      {/* Floating Back-to-Top Button */}
+      <BackToTopButton />
     </div>
   );
 };

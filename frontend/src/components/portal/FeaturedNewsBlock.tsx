@@ -23,10 +23,10 @@ export const FeaturedNewsBlock: React.FC<FeaturedNewsBlockProps> = ({ articles }
   }
 
   return (
-    <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5 h-full flex flex-col justify-between text-black">
+    <section className="bg-card-bg rounded-md p-5 h-full flex flex-col justify-between text-black">
       <article>
         <Link to={`/bai-viet/${mainArticle.slug}`} className="block group">
-          <div className="ratio-16-9 rounded-lg overflow-hidden">
+          <div className="ratio-16-9 rounded overflow-hidden">
             <img
               src={mainArticle.thumbnail_url}
               alt={mainArticle.title}

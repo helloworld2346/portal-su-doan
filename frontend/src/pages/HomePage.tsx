@@ -35,19 +35,17 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </div>
       </div>
 
-      {/* 2. Khối Đa phương tiện (Full-width 100% edge-to-edge, không bo góc, màu xanh quân đội + nền công nghệ) */}
+      {/* 2. Khối Đa phương tiện (Full-width 100%, màu xanh quân đội + nền công nghệ, nhấn kéo xem nhanh) */}
       <MultimediaSection items={data.media_items} />
 
-      {/* 3. Khối Tin nổi bật phụ + Chuyên mục 8:4 (cột phải gồm Tin mới, Thông báo, Đọc nhiều & Banner sự kiện) */}
-      <div className="max-w-[1180px] mx-auto px-4 pb-6">
-        <CategoryBlocksSection
-          secondaryFeatured={secondaryFeatured}
-          homeCategories={data.home_categories}
-          latestArticles={data.latest_articles}
-          notices={data.notices}
-          mostViewed={data.most_viewed}
-        />
-      </div>
+      {/* 3. Các khối 8:4 (hàng 1 & 2 bằng chiều cao) + Banner full-width Kỷ niệm 61 năm + Chuyên mục dưới */}
+      <CategoryBlocksSection
+        secondaryFeatured={secondaryFeatured}
+        homeCategories={data.home_categories}
+        latestArticles={data.latest_articles}
+        notices={data.notices}
+        mostViewed={data.most_viewed}
+      />
     </div>
   );
 };

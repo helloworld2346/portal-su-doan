@@ -8,36 +8,29 @@ interface LatestNewsBoxProps {
 }
 
 /**
- * Modern Timeline-style Latest News Feed (pure black headlines, chronological markers).
+ * Borderless Editorial Timeline Latest News Feed (no outer box border or shadow).
  */
 export const LatestNewsBox: React.FC<LatestNewsBoxProps> = ({ articles }) => {
   return (
-    <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="px-4 py-3.5 border-b border-border-subtle/80 flex items-center justify-between bg-page-bg/60">
-        <div className="flex items-center">
-          <span className="inline-block w-2 h-2 rounded-full bg-primary mr-2.5 flex-shrink-0" />
-          <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-black">
-            Tin mới nhất
-          </h2>
-        </div>
-        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-primary-dark">
+    <section className="h-full flex flex-col pt-1">
+      {/* Bold Press Header */}
+      <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
+        <h2 className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
+          Tin mới nhất
+        </h2>
+        <span className="pb-2.5 text-[10.5px] font-bold uppercase tracking-wider text-ink-muted">
           Cập nhật
         </span>
       </div>
 
-      {/* Vertical Timeline List */}
-      <div className="p-4">
-        <ul className="relative border-l-2 border-primary/25 pl-4">
+      {/* Vertical Timeline List directly on page canvas */}
+      <div className="flex-1 pl-1">
+        <ul className="relative border-l-2 border-primary/30 pl-4 h-full flex flex-col justify-between">
           {articles.map((article) => (
-            <li
-              key={article.id}
-              className="relative pb-4 last:pb-0"
-            >
-              {/* Timeline dot */}
-              <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-primary" />
+            <li key={article.id} className="relative pb-3.5 last:pb-0">
+              <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-page-bg border-2 border-primary" />
 
-              <div className="text-[11px] font-semibold text-primary-dark tabular-nums mb-1">
+              <div className="text-[11px] font-bold text-primary-dark tabular-nums mb-0.5">
                 {formatArticleDateTime(article.published_at)}
               </div>
               <Link

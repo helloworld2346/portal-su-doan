@@ -17,13 +17,13 @@ export const MostViewedBox: React.FC<MostViewedBoxProps> = ({ articles }) => {
   const rest = articles.slice(1, 5);
 
   return (
-    <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm overflow-hidden">
+    <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm overflow-hidden h-full flex flex-col">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-border-subtle/80 flex items-center justify-between">
-        <h2 className="text-[13.5px] font-bold uppercase tracking-wider text-primary-dark">
+      <div className="px-4 pt-3.5 border-b-2 border-border-subtle flex items-end justify-between">
+        <h2 className="font-serif text-[16px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
           Tin đọc nhiều
         </h2>
-        <span className="text-[11px] font-bold text-ink-muted uppercase tracking-wider">
+        <span className="pb-2.5 text-[11px] font-bold text-ink-muted uppercase tracking-wider">
           Top 5
         </span>
       </div>
@@ -31,7 +31,7 @@ export const MostViewedBox: React.FC<MostViewedBoxProps> = ({ articles }) => {
       {/* #1 Featured Visual Card */}
       <div className="p-4 border-b border-border-subtle/70">
         <Link to={`/bai-viet/${topOne.slug}`} className="block group">
-          <div className="ratio-16-9 rounded-lg overflow-hidden mb-3">
+          <div className="ratio-16-9 rounded overflow-hidden mb-3">
             <img
               src={topOne.thumbnail_url}
               alt={topOne.title}

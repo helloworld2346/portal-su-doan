@@ -24,7 +24,7 @@ export const NoticesBox: React.FC<NoticesBoxProps> = ({ notices }) => {
   if (notices.length === 0) return null;
 
   return (
-    <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm overflow-hidden mb-5">
+    <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm overflow-hidden h-full flex flex-col">
       {/* Official Crimson Header */}
       <div
         className="px-4 py-3 flex items-center justify-between text-white"
@@ -54,7 +54,7 @@ export const NoticesBox: React.FC<NoticesBoxProps> = ({ notices }) => {
             >
               <Link to={`/bai-viet/${notice.slug}`} className="group flex items-start">
                 {/* Date Calendar Tile */}
-                <div className="w-11 flex-shrink-0 mr-3 rounded-lg overflow-hidden border border-[#E8C5C5] text-center bg-white">
+                <div className="w-11 flex-shrink-0 mr-3 rounded overflow-hidden border border-[#E8C5C5] text-center bg-white">
                   <div className="bg-[#FDF2F2] text-[#8B1A1A] text-[10px] font-bold uppercase py-0.5">
                     {month}
                   </div>

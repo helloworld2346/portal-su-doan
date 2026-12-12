@@ -15,7 +15,7 @@ export const EventBannersStrip: React.FC = () => {
           background:
             'linear-gradient(145deg, #8F1D1D 0%, #6D1212 58%, #4A0A0A 100%)',
         }}
-        className="group relative block rounded-xl overflow-hidden shadow-sm hover:shadow-md border border-[#C99A49]/40 p-5 mb-4 text-white transition-all hover:-translate-y-0.5"
+        className="group relative block rounded-md overflow-hidden shadow-sm hover:shadow-md border border-[#C99A49]/40 p-5 mb-4 text-white transition-all hover:-translate-y-0.5"
       >
         <img
           src="/login-bg-dongson.png"
@@ -43,7 +43,7 @@ export const EventBannersStrip: React.FC = () => {
       {/* Banner 2: Phong trào Bình dân học vụ số & Chuyển đổi số */}
       <Link
         to="/chuyen-muc/binh-dan-hoc-vu-so"
-        className="group tech-circuit-bg relative block rounded-xl overflow-hidden shadow-sm hover:shadow-md border border-white/15 p-5 text-white transition-all hover:-translate-y-0.5"
+        className="group tech-circuit-bg relative block rounded-md overflow-hidden shadow-sm hover:shadow-md border border-white/15 p-5 text-white transition-all hover:-translate-y-0.5"
       >
         <div className="relative z-10">
           <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-accent">

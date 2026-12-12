@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { HomeData } from './types';
 import { MOCK_HOME_DATA } from './data/mockData';
 import { portalApi } from './api';
@@ -15,6 +15,14 @@ import { PlaceholderPage } from './pages/PlaceholderPage';
 const SubpageContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="max-w-[1180px] mx-auto px-4 py-6">{children}</div>
 );
+
+const ScrollToTop: React.FC = () => {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+  return null;
+};
 
 export const App: React.FC = () => {
   const [homeData, setHomeData] = useState<HomeData>(MOCK_HOME_DATA);
@@ -36,6 +44,7 @@ export const App: React.FC = () => {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <PortalLayout settings={homeData.settings} menus={homeData.menus}>
         <Routes>
           <Route path="/" element={<HomePage data={homeData} />} />

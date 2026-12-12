@@ -52,7 +52,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
       <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-start">
         {/* Main Article Content (8/12) */}
         <div className="w-full lg:w-8/12 px-2.5 mb-6 lg:mb-0">
-          <article className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-6 sm:p-8">
+          <article className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-6 sm:p-8">
             <Link
               to={`/chuyen-muc/${article.category_slug}`}
               className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary hover:text-primary-dark"
@@ -81,7 +81,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
             </div>
 
             {/* Lead Image */}
-            <div className="mt-6 mb-6 rounded-lg overflow-hidden border border-border-subtle/60">
+            <div className="mt-6 mb-6 rounded overflow-hidden border border-border-subtle/60">
               <div className="ratio-16-9">
                 <img
                   src={article.thumbnail_url}
@@ -104,7 +104,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
             <div className="mt-8 pt-5 border-t border-border-subtle/80 flex items-center justify-between">
               <Link
                 to="/"
-                className="inline-flex items-center px-4 py-2 rounded-lg text-xs font-semibold bg-page-bg text-primary-dark hover:bg-primary hover:text-white transition-colors"
+                className="inline-flex items-center px-4 py-2 rounded text-xs font-semibold bg-page-bg text-primary-dark hover:bg-primary hover:text-white transition-colors"
               >
                 <LuArrowLeft className="w-3.5 h-3.5 mr-1.5" />
                 <span>Quay lại Trang chủ</span>
@@ -117,7 +117,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
 
           {/* Related Articles */}
           {relatedArticles.length > 0 && (
-            <section className="mt-6 bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-6">
+            <section className="mt-6 bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-6">
               <div className="pb-3 mb-4 border-b border-border-subtle/80">
                 <h2 className="text-[14px] font-bold uppercase tracking-wider text-primary-dark">
                   Bài viết liên quan
@@ -128,7 +128,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
                 {relatedArticles.map((item) => (
                   <article key={item.id} className="w-full sm:w-1/2 px-2.5 mb-4">
                     <Link to={`/bai-viet/${item.slug}`} className="block group">
-                      <div className="ratio-16-9 rounded-lg overflow-hidden">
+                      <div className="ratio-16-9 rounded overflow-hidden">
                         <img
                           src={item.thumbnail_url}
                           alt={item.title}
@@ -152,7 +152,9 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
 
         {/* Right Sidebar (4/12) */}
         <aside className="w-full lg:w-4/12 px-2.5">
-          <NoticesBox notices={homeData.notices} />
+          <div className="mb-5">
+            <NoticesBox notices={homeData.notices} />
+          </div>
           <MostViewedBox articles={homeData.most_viewed} />
         </aside>
       </div>

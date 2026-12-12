@@ -7,6 +7,7 @@ import { LatestNewsBox } from './LatestNewsBox';
 import { NoticesBox } from './NoticesBox';
 import { MostViewedBox } from './MostViewedBox';
 import { EventBannersStrip } from './EventBannersStrip';
+import { AnniversaryFullBanner } from './AnniversaryFullBanner';
 
 interface CategoryBlocksSectionProps {
   secondaryFeatured: Article[];
@@ -26,160 +27,184 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
   notices,
   mostViewed,
 }) => {
-  const cat0 = homeCategories[0]; // Tin tức Quân khu & Sư đoàn -> Layout 1: Lead Left + 4 List Right
-  const cat1 = homeCategories[1]; // Tin tức Quân đội -> Layout 2: 3-Column Photo Grid + 2 Compact Headlines
-  const cat2 = homeCategories[2]; // Tin thế giới -> Layout 3A: Side-by-side 2-column pair
-  const cat3 = homeCategories[3]; // Tin tức trong nước -> Layout 3B: Side-by-side 2-column pair
-  const cat4 = homeCategories[4]; // Chuyển đổi số -> Layout 4: Horizontal Hero + 3 Mini Photo Cards
+  const cat0 = homeCategories[0]; // Tin tức Quân khu & Sư đoàn (70% : 30% with Thông báo nội bộ)
+  const cat1 = homeCategories[1]; // Tin tức Quân đội (Full-width 100% — 4-column editorial strip)
+  const cat2 = homeCategories[2]; // Tin thế giới (3-column equal band: 1/3)
+  const cat3 = homeCategories[3]; // Tin tức trong nước (3-column equal band: 1/3)
+  const cat4 = homeCategories[4]; // Chuyển đổi số (72% : 28% with Event Banners)
 
   return (
-    <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-start">
-      {/* Left Column (8/12): Secondary Featured + Varied Editorial Category Blocks */}
-      <div className="w-full lg:w-8/12 px-2.5 mb-6 lg:mb-0">
-        {/* Separated Secondary Featured News */}
-        {secondaryFeatured.length > 0 && (
-          <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5 mb-6">
-            <div className="pb-3 mb-4 border-b border-border-subtle/80 flex items-center justify-between">
-              <h2 className="text-[14px] font-bold uppercase tracking-wider text-primary-dark">
-                Tin nổi bật
-              </h2>
-              <Link
-                to="/chuyen-muc/tin-tuc-quan-khu-su-doan"
-                className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
-              >
-                <span>Xem thêm</span>
-                <LuArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
-
-            <div className="-mx-2.5 flex flex-wrap">
-              {secondaryFeatured.map((article) => (
-                <article
-                  key={article.id}
-                  className="w-full sm:w-1/2 px-2.5 mb-4 sm:mb-0"
+    <div>
+      {/* UPPER VARIED-RATIO BANDS (1180px centered) */}
+      <div className="max-w-[1180px] mx-auto px-4">
+        {/* BAND 1 (65% : 35%): Tin nổi bật === Tin mới nhất (borderless) */}
+        <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-stretch mb-7">
+          <div className="w-full lg:w-[65%] px-3 mb-5 lg:mb-0 flex flex-col">
+            <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
+              <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
+                <h2 className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
+                  Tin nổi bật
+                </h2>
+                <Link
+                  to="/chuyen-muc/tin-tuc-quan-khu-su-doan"
+                  className="inline-flex items-center pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
                 >
-                  <Link to={`/bai-viet/${article.slug}`} className="block group">
-                    <div className="ratio-16-9 rounded-lg overflow-hidden">
-                      <img
-                        src={article.thumbnail_url}
-                        alt={article.title}
-                        className="ratio-inner transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="mt-3 text-[11px] font-bold uppercase tracking-wide text-primary">
-                      {article.category_name}
-                    </div>
-                    <h3 className="mt-1 font-serif text-[15px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
-                      {article.title}
-                    </h3>
-                  </Link>
-                  <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
-                    <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-                    <span>{formatArticleDateTime(article.published_at)}</span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* LAYOUT 1: Tin tức Quân khu & Sư đoàn (Lead Left 52% + 4 Headlines Right 48%) */}
-        {cat0 && cat0.articles[0] && (
-          <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5 mb-6">
-            <div className="pb-3 mb-4 border-b border-border-subtle/80 flex items-center justify-between">
-              <Link
-                to={`/chuyen-muc/${cat0.category.slug}`}
-                className="text-[14px] font-bold uppercase tracking-wider text-primary-dark hover:text-primary transition-colors"
-              >
-                {cat0.category.name}
-              </Link>
-              <Link
-                to={`/chuyen-muc/${cat0.category.slug}`}
-                className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
-              >
-                <span>Xem tất cả</span>
-                <LuArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
-
-            <div className="-mx-3 flex flex-wrap md:flex-nowrap">
-              <article className="w-full md:w-[52%] px-3 mb-5 md:mb-0">
-                <Link to={`/bai-viet/${cat0.articles[0].slug}`} className="block group">
-                  <div className="ratio-16-9 rounded-lg overflow-hidden">
-                    <img
-                      src={cat0.articles[0].thumbnail_url}
-                      alt={cat0.articles[0].title}
-                      className="ratio-inner transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                  <h3 className="mt-3 font-serif text-[16px] font-bold text-black group-hover:text-primary-dark leading-snug transition-colors">
-                    {cat0.articles[0].title}
-                  </h3>
+                  <span>Xem thêm</span>
+                  <LuArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Link>
-                <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
-                  <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-                  <span>{formatArticleDateTime(cat0.articles[0].published_at)}</span>
-                </div>
-                <p className="mt-2 text-[13px] text-ink-muted leading-relaxed clamp-3">
-                  {cat0.articles[0].sapo}
-                </p>
-              </article>
+              </div>
 
-              <ul className="w-full md:w-[48%] px-3 divide-y divide-border-subtle/70 md:border-l md:border-border-subtle/60">
-                {cat0.articles.slice(1, 5).map((item) => (
-                  <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
-                    <Link
-                      to={`/bai-viet/${item.slug}`}
-                      className="block text-[13.5px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
-                    >
-                      {item.title}
+              <div className="-mx-2.5 flex flex-wrap flex-1">
+                {secondaryFeatured.map((article) => (
+                  <article
+                    key={article.id}
+                    className="w-full sm:w-1/2 px-2.5 mb-4 sm:mb-0 flex flex-col"
+                  >
+                    <Link to={`/bai-viet/${article.slug}`} className="block group">
+                      <div className="ratio-16-9 rounded overflow-hidden">
+                        <img
+                          src={article.thumbnail_url}
+                          alt={article.title}
+                          className="ratio-inner transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="mt-3 text-[11px] font-bold uppercase tracking-wide text-primary">
+                        {article.category_name}
+                      </div>
+                      <h3 className="mt-1 font-serif text-[15.5px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
+                        {article.title}
+                      </h3>
                     </Link>
-                    <div className="mt-1 flex items-center text-[11px] text-ink-muted tabular-nums">
+                    {article.sapo && (
+                      <p className="mt-2 text-[13px] text-ink-muted leading-relaxed clamp-3">
+                        {article.sapo}
+                      </p>
+                    )}
+                    <div className="mt-auto pt-2.5 flex items-center text-[11px] text-ink-muted tabular-nums">
                       <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-                      <span>{formatArticleDateTime(item.published_at)}</span>
+                      <span>{formatArticleDateTime(article.published_at)}</span>
                     </div>
-                  </li>
+                  </article>
                 ))}
-              </ul>
-            </div>
-          </section>
-        )}
+              </div>
+            </section>
+          </div>
 
-        {/* LAYOUT 2: Tin tức Quân đội (3-Column Photo Grid + 2 Compact Headlines Below) */}
+          <div className="w-full lg:w-[35%] px-3 flex flex-col">
+            <LatestNewsBox articles={latestArticles} />
+          </div>
+        </div>
+
+        {/* BAND 2 (70% : 30%): Tin tức Quân khu & Sư đoàn === Thông báo nội bộ */}
+        {cat0 && cat0.articles[0] && (
+          <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-stretch">
+            <div className="w-full lg:w-[70%] px-3 mb-5 lg:mb-0 flex flex-col">
+              <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
+                <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
+                  <Link
+                    to={`/chuyen-muc/${cat0.category.slug}`}
+                    className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+                  >
+                    {cat0.category.name}
+                  </Link>
+                  <Link
+                    to={`/chuyen-muc/${cat0.category.slug}`}
+                    className="inline-flex items-center pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
+                  >
+                    <span>Xem tất cả</span>
+                    <LuArrowRight className="w-3.5 h-3.5 ml-1" />
+                  </Link>
+                </div>
+
+                <div className="-mx-3 flex flex-wrap md:flex-nowrap flex-1">
+                  <article className="w-full md:w-[52%] px-3 mb-5 md:mb-0 flex flex-col">
+                    <Link to={`/bai-viet/${cat0.articles[0].slug}`} className="block group">
+                      <div className="ratio-16-9 rounded overflow-hidden">
+                        <img
+                          src={cat0.articles[0].thumbnail_url}
+                          alt={cat0.articles[0].title}
+                          className="ratio-inner transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                      <h3 className="mt-3 font-serif text-[16px] font-bold text-black group-hover:text-primary-dark leading-snug transition-colors">
+                        {cat0.articles[0].title}
+                      </h3>
+                    </Link>
+                    <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
+                      <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
+                      <span>{formatArticleDateTime(cat0.articles[0].published_at)}</span>
+                    </div>
+                    <p className="mt-2 text-[13px] text-ink-muted leading-relaxed clamp-3">
+                      {cat0.articles[0].sapo}
+                    </p>
+                  </article>
+
+                  <ul className="w-full md:w-[48%] px-3 divide-y divide-border-subtle/70 md:border-l md:border-border-subtle/60 flex flex-col justify-between">
+                    {cat0.articles.slice(1, 5).map((item) => (
+                      <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                        <Link
+                          to={`/bai-viet/${item.slug}`}
+                          className="block text-[13.5px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
+                        >
+                          {item.title}
+                        </Link>
+                        <div className="mt-1 flex items-center text-[11px] text-ink-muted tabular-nums">
+                          <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
+                          <span>{formatArticleDateTime(item.published_at)}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </section>
+            </div>
+
+            <div className="w-full lg:w-[30%] px-3 flex flex-col">
+              <NoticesBox notices={notices} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* FULL-WIDTH TALL 61ST ANNIVERSARY SHOWCASE BANNER */}
+      <AnniversaryFullBanner />
+
+      {/* LOWER DYNAMIC MAGAZINE BANDS (1180px centered — breaking out of repetitive 7/3 split) */}
+      <div className="max-w-[1180px] mx-auto px-4 pb-6">
+        {/* BAND 3 (FULL-WIDTH 100% — 4-Column Horizontal Strip): Tin tức Quân đội */}
         {cat1 && cat1.articles.length > 0 && (
-          <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5 mb-6">
-            <div className="pb-3 mb-4 border-b border-border-subtle/80 flex items-center justify-between">
+          <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 mb-7">
+            <div className="mb-5 border-b-2 border-border-subtle flex items-end justify-between">
               <Link
                 to={`/chuyen-muc/${cat1.category.slug}`}
-                className="text-[14px] font-bold uppercase tracking-wider text-primary-dark hover:text-primary transition-colors"
+                className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
               >
                 {cat1.category.name}
               </Link>
               <Link
                 to={`/chuyen-muc/${cat1.category.slug}`}
-                className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
+                className="inline-flex items-center pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
               >
                 <span>Xem tất cả</span>
                 <LuArrowRight className="w-3.5 h-3.5 ml-1" />
               </Link>
             </div>
 
-            {/* Top 3 Photo Cards */}
-            <div className="-mx-2.5 flex flex-wrap pb-4 border-b border-border-subtle/70">
-              {cat1.articles.slice(0, 3).map((item) => (
+            <div className="-mx-2.5 flex flex-wrap">
+              {cat1.articles.slice(0, 4).map((item) => (
                 <article
                   key={item.id}
-                  className="w-full sm:w-1/3 px-2.5 mb-4 sm:mb-0"
+                  className="w-full sm:w-1/2 lg:w-1/4 px-2.5 mb-5 lg:mb-0"
                 >
                   <Link to={`/bai-viet/${item.slug}`} className="block group">
-                    <div className="ratio-16-9 rounded-lg overflow-hidden">
+                    <div className="ratio-16-9 rounded overflow-hidden">
                       <img
                         src={item.thumbnail_url}
                         alt={item.title}
                         className="ratio-inner transition-transform duration-500 group-hover:scale-105"
                       />
                     </div>
-                    <h3 className="mt-2.5 font-serif text-[14px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-3 transition-colors">
+                    <h3 className="mt-2.5 font-serif text-[14.5px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-3 transition-colors">
                       {item.title}
                     </h3>
                   </Link>
@@ -190,188 +215,167 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                 </article>
               ))}
             </div>
+          </section>
+        )}
 
-            {/* Bottom 2 Compact Headlines */}
-            {cat1.articles.length > 3 && (
-              <div className="-mx-2.5 flex flex-wrap pt-3.5">
-                {cat1.articles.slice(3, 5).map((item) => (
-                  <div
-                    key={item.id}
-                    className="w-full sm:w-1/2 px-2.5 mb-2.5 sm:mb-0"
+        {/* BAND 4 (3 EQUAL COLUMNS 33.3% : 33.3% : 33.3%): Tin thế giới | Tin tức trong nước | Tin đọc nhiều */}
+        <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-stretch mb-7">
+          {[cat2, cat3].map(
+            (group) =>
+              group &&
+              group.articles[0] && (
+                <div
+                  key={group.category.id}
+                  className="w-full lg:w-1/3 px-2.5 mb-5 lg:mb-0 flex flex-col"
+                >
+                  <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
+                    <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
+                      <Link
+                        to={`/chuyen-muc/${group.category.slug}`}
+                        className="font-serif text-[16px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+                      >
+                        {group.category.name}
+                      </Link>
+                      <Link
+                        to={`/chuyen-muc/${group.category.slug}`}
+                        className="pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary"
+                      >
+                        Xem &rarr;
+                      </Link>
+                    </div>
+
+                    <article className="pb-3.5 mb-3.5 border-b border-border-subtle/70">
+                      <Link
+                        to={`/bai-viet/${group.articles[0].slug}`}
+                        className="block group"
+                      >
+                        <div className="ratio-16-9 rounded overflow-hidden">
+                          <img
+                            src={group.articles[0].thumbnail_url}
+                            alt={group.articles[0].title}
+                            className="ratio-inner transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </div>
+                        <h3 className="mt-3 font-serif text-[15px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
+                          {group.articles[0].title}
+                        </h3>
+                      </Link>
+                      <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
+                        <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
+                        <span>
+                          {formatArticleDateTime(group.articles[0].published_at)}
+                        </span>
+                      </div>
+                    </article>
+
+                    <ul className="divide-y divide-border-subtle/60 flex-1 flex flex-col justify-between">
+                      {group.articles.slice(1, 4).map((item) => (
+                        <li
+                          key={item.id}
+                          className="py-2.5 first:pt-0 last:pb-0"
+                        >
+                          <Link
+                            to={`/bai-viet/${item.slug}`}
+                            className="block text-[13px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
+                          >
+                            {item.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                </div>
+              )
+          )}
+
+          {/* Column 3: Tin đọc nhiều */}
+          <div className="w-full lg:w-1/3 px-2.5 flex flex-col">
+            <MostViewedBox articles={mostViewed} />
+          </div>
+        </div>
+
+        {/* BAND 5 (72% : 28%): Chuyển đổi số & Bình dân học vụ số | Banner chuyên đề */}
+        {cat4 && cat4.articles[0] && (
+          <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-stretch">
+            <div className="w-full lg:w-[72%] px-2.5 mb-5 lg:mb-0 flex flex-col">
+              <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
+                <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
+                  <Link
+                    to={`/chuyen-muc/${cat4.category.slug}`}
+                    className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
                   >
-                    <Link
-                      to={`/bai-viet/${item.slug}`}
-                      className="flex items-start text-[13px] font-semibold text-black hover:text-primary-dark leading-snug transition-colors"
-                    >
-                      <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary mt-1.5 mr-2 flex-shrink-0" />
-                      <span className="clamp-2">{item.title}</span>
+                    {cat4.category.name}
+                  </Link>
+                  <Link
+                    to={`/chuyen-muc/${cat4.category.slug}`}
+                    className="inline-flex items-center pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
+                  >
+                    <span>Xem tất cả</span>
+                    <LuArrowRight className="w-3.5 h-3.5 ml-1" />
+                  </Link>
+                </div>
+
+                <article className="-mx-3 flex flex-wrap md:flex-nowrap pb-4 mb-4 border-b border-border-subtle/70">
+                  <div className="w-full md:w-[46%] px-3 mb-3 md:mb-0">
+                    <Link to={`/bai-viet/${cat4.articles[0].slug}`} className="block group">
+                      <div className="ratio-16-9 rounded overflow-hidden">
+                        <img
+                          src={cat4.articles[0].thumbnail_url}
+                          alt={cat4.articles[0].title}
+                          className="ratio-inner transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
                     </Link>
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* LAYOUT 3: Side-by-side 2-Column Pair (Tin thế giới | Tin tức trong nước) */}
-        {(cat2 || cat3) && (
-          <div className="-mx-2.5 flex flex-wrap mb-6">
-            {[cat2, cat3].map(
-              (group) =>
-                group &&
-                group.articles[0] && (
-                  <div
-                    key={group.category.id}
-                    className="w-full md:w-1/2 px-2.5 mb-5 md:mb-0 flex flex-col"
-                  >
-                    <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5 h-full flex flex-col">
-                      <div className="pb-3 mb-4 border-b border-border-subtle/80 flex items-center justify-between">
-                        <Link
-                          to={`/chuyen-muc/${group.category.slug}`}
-                          className="text-[14px] font-bold uppercase tracking-wider text-primary-dark hover:text-primary transition-colors"
-                        >
-                          {group.category.name}
-                        </Link>
-                        <Link
-                          to={`/chuyen-muc/${group.category.slug}`}
-                          className="text-xs font-semibold text-primary-dark hover:text-primary"
-                        >
-                          Xem &rarr;
-                        </Link>
-                      </div>
-
-                      {/* Lead Photo Card */}
-                      <article className="pb-3.5 mb-3.5 border-b border-border-subtle/70">
-                        <Link
-                          to={`/bai-viet/${group.articles[0].slug}`}
-                          className="block group"
-                        >
-                          <div className="ratio-16-9 rounded-lg overflow-hidden">
-                            <img
-                              src={group.articles[0].thumbnail_url}
-                              alt={group.articles[0].title}
-                              className="ratio-inner transition-transform duration-500 group-hover:scale-105"
-                            />
-                          </div>
-                          <h3 className="mt-3 font-serif text-[15px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
-                            {group.articles[0].title}
-                          </h3>
-                        </Link>
-                        <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
-                          <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-                          <span>
-                            {formatArticleDateTime(group.articles[0].published_at)}
-                          </span>
-                        </div>
-                      </article>
-
-                      {/* 3 Compact Headlines */}
-                      <ul className="divide-y divide-border-subtle/60 flex-1">
-                        {group.articles.slice(1, 4).map((item) => (
-                          <li
-                            key={item.id}
-                            className="py-2.5 first:pt-0 last:pb-0"
-                          >
-                            <Link
-                              to={`/bai-viet/${item.slug}`}
-                              className="block text-[13px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
-                            >
-                              {item.title}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
+                  <div className="w-full md:w-[54%] px-3 flex flex-col justify-center">
+                    <Link
+                      to={`/bai-viet/${cat4.articles[0].slug}`}
+                      className="font-serif text-[17px] font-bold text-black hover:text-primary-dark leading-snug transition-colors"
+                    >
+                      {cat4.articles[0].title}
+                    </Link>
+                    <p className="mt-2 text-[13px] text-ink-muted leading-relaxed clamp-3">
+                      {cat4.articles[0].sapo}
+                    </p>
+                    <div className="mt-2.5 flex items-center text-[11px] text-ink-muted tabular-nums">
+                      <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
+                      <span>{formatArticleDateTime(cat4.articles[0].published_at)}</span>
+                    </div>
                   </div>
-                )
-            )}
+                </article>
+
+                <div className="-mx-2.5 flex flex-wrap">
+                  {cat4.articles.slice(1, 4).map((item) => (
+                    <article
+                      key={item.id}
+                      className="w-full sm:w-1/3 px-2.5 mb-3 sm:mb-0"
+                    >
+                      <Link to={`/bai-viet/${item.slug}`} className="block group">
+                        <div className="ratio-16-9 rounded overflow-hidden">
+                          <img
+                            src={item.thumbnail_url}
+                            alt={item.title}
+                            className="ratio-inner transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </div>
+                        <h3 className="mt-2 text-[13px] font-semibold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
+                          {item.title}
+                        </h3>
+                      </Link>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            </div>
+
+            <aside className="w-full lg:w-[28%] px-2.5 flex flex-col justify-between">
+              <div className="-mt-5 flex-1 flex flex-col justify-between">
+                <EventBannersStrip />
+              </div>
+            </aside>
           </div>
         )}
-
-        {/* LAYOUT 4: Chuyển đổi số & Bình dân học vụ số (Horizontal Feature + 3 Small Photo Cards) */}
-        {cat4 && cat4.articles[0] && (
-          <section className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-5">
-            <div className="pb-3 mb-4 border-b border-border-subtle/80 flex items-center justify-between">
-              <Link
-                to={`/chuyen-muc/${cat4.category.slug}`}
-                className="text-[14px] font-bold uppercase tracking-wider text-primary-dark hover:text-primary transition-colors"
-              >
-                {cat4.category.name}
-              </Link>
-              <Link
-                to={`/chuyen-muc/${cat4.category.slug}`}
-                className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
-              >
-                <span>Xem tất cả</span>
-                <LuArrowRight className="w-3.5 h-3.5 ml-1" />
-              </Link>
-            </div>
-
-            {/* Horizontal Spotlight Row */}
-            <article className="-mx-3 flex flex-wrap md:flex-nowrap pb-4 mb-4 border-b border-border-subtle/70">
-              <div className="w-full md:w-[46%] px-3 mb-3 md:mb-0">
-                <Link to={`/bai-viet/${cat4.articles[0].slug}`} className="block group">
-                  <div className="ratio-16-9 rounded-lg overflow-hidden">
-                    <img
-                      src={cat4.articles[0].thumbnail_url}
-                      alt={cat4.articles[0].title}
-                      className="ratio-inner transition-transform duration-500 group-hover:scale-105"
-                    />
-                  </div>
-                </Link>
-              </div>
-              <div className="w-full md:w-[54%] px-3 flex flex-col justify-center">
-                <Link
-                  to={`/bai-viet/${cat4.articles[0].slug}`}
-                  className="font-serif text-[17px] font-bold text-black hover:text-primary-dark leading-snug transition-colors"
-                >
-                  {cat4.articles[0].title}
-                </Link>
-                <p className="mt-2 text-[13px] text-ink-muted leading-relaxed clamp-3">
-                  {cat4.articles[0].sapo}
-                </p>
-                <div className="mt-2.5 flex items-center text-[11px] text-ink-muted tabular-nums">
-                  <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-                  <span>{formatArticleDateTime(cat4.articles[0].published_at)}</span>
-                </div>
-              </div>
-            </article>
-
-            {/* Bottom 3 Small Photo Cards */}
-            <div className="-mx-2.5 flex flex-wrap">
-              {cat4.articles.slice(1, 4).map((item) => (
-                <article
-                  key={item.id}
-                  className="w-full sm:w-1/3 px-2.5 mb-3 sm:mb-0"
-                >
-                  <Link to={`/bai-viet/${item.slug}`} className="block group">
-                    <div className="ratio-16-9 rounded-lg overflow-hidden">
-                      <img
-                        src={item.thumbnail_url}
-                        alt={item.title}
-                        className="ratio-inner transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                    <h3 className="mt-2 text-[13px] font-semibold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
-                      {item.title}
-                    </h3>
-                  </Link>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
-
-      {/* Right Column (4/12): Latest News + Internal Notices + Most Viewed + Event Banners */}
-      <aside className="w-full lg:w-4/12 px-2.5">
-        <div className="mb-5">
-          <LatestNewsBox articles={latestArticles} />
-        </div>
-        <NoticesBox notices={notices} />
-        <MostViewedBox articles={mostViewed} />
-        <EventBannersStrip />
-      </aside>
     </div>
   );
 };

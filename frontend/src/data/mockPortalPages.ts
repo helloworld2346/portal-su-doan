@@ -1,71 +1,76 @@
 import { Article, Category, MediaItem } from '../types';
-import { NEWS_IMAGES } from '../assets/placeholders';
 
 export const MOCK_MEDIA_ITEMS_PHASE2: MediaItem[] = [
   {
     id: 1,
-    title: 'Phóng sự: Khí thế ra quân huấn luyện năm 2026 tại Sư đoàn 5',
+    title:
+      'Phóng sự: Bộ Quốc phòng kiểm tra công tác chuẩn bị diễn tập có bắn đạn thật cho Trung đoàn 271 (Sư đoàn 5)',
     media_type: 'video',
-    thumbnail_url: NEWS_IMAGES.media1,
+    thumbnail_url:
+      'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/30/thumb/BQK_7799_20261130215423226_1e90330a.jpg.webp',
     media_url: '#',
     description:
-      'Ghi nhận không khí thi đua sôi nổi trên các thao trường, bãi tập của toàn Sư đoàn 5 ngay từ những ngày đầu ra quân huấn luyện năm 2026.',
+      'Ghi nhận khí thế huấn luyện, chuẩn bị thao trường và thực hành diễn tập bắn đạn thật tại Trung đoàn 271, Sư đoàn 5.',
     duration: '06:45',
     sort_order: 1,
     is_active: true,
-    created_at: '2026-12-11T09:00:00+07:00',
+    created_at: '2026-11-30T21:54:00+07:00',
   },
   {
     id: 2,
-    title: 'Phóng sự ảnh: Những khoảnh khắc ấn tượng trên thao trường Trung đoàn 271',
+    title: 'Phóng sự ảnh: Tuổi trẻ Quân khu rèn chí, luyện tài trên thao trường',
     media_type: 'photo',
-    thumbnail_url: NEWS_IMAGES.media2,
+    thumbnail_url:
+      'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/BeautyPlus_Collage_2026_12_10T05_43_43_20261210124344679_955c259e.png.webp',
     media_url: '#',
     description:
-      'Bộ ảnh ghi lại sự chính quy, hiệp đồng chặt chẽ và bản lĩnh vững vàng của cán bộ, chiến sĩ Trung đoàn 271 trong diễn tập thực binh.',
+      'Những khoảnh khắc ấn tượng về tinh thần xung kích, bản lĩnh và sức trẻ của cán bộ, chiến sĩ LLVT Quân khu 7 trên thao trường.',
     duration: '18 ảnh',
     sort_order: 2,
     is_active: true,
-    created_at: '2026-12-10T15:30:00+07:00',
+    created_at: '2026-12-10T12:43:00+07:00',
   },
   {
     id: 3,
-    title: 'Infographic: 5 mục tiêu trọng tâm chuyển đổi số nội bộ Sư đoàn 5 năm 2026',
-    media_type: 'infographic',
-    thumbnail_url: NEWS_IMAGES.media3,
+    title: 'Video: Sôi nổi giao lưu văn nghệ chào mừng kỷ niệm 81 năm Ngày truyền thống LLVT Quân khu 7',
+    media_type: 'video',
+    thumbnail_url:
+      'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_7211_20261210081448092_ca13a253.JPG.webp',
     media_url: '#',
     description:
-      'Tổng quan lộ trình số hóa văn bản, phổ cập kỹ năng số và bảo đảm tuyệt đối an toàn thông tin trên mạng truyền số liệu quân sự.',
-    duration: 'Infographic',
+      'Chương trình giao lưu nghệ thuật đặc sắc ca ngợi Đảng, Bác Hồ và truyền thống hào hùng của Lực lượng vũ trang Quân khu 7.',
+    duration: '08:15',
     sort_order: 3,
     is_active: true,
-    created_at: '2026-12-09T11:00:00+07:00',
+    created_at: '2026-12-10T08:14:00+07:00',
   },
   {
     id: 4,
-    title: 'Podcast: Truyền thống 61 năm Đoàn kết - Trung dũng - Cơ động - Linh hoạt của Sư đoàn 5',
-    media_type: 'podcast',
-    thumbnail_url: NEWS_IMAGES.party,
+    title: 'Infographic: Phát huy truyền thống anh hùng, xây dựng LLVT Quân khu 7 vững mạnh toàn diện',
+    media_type: 'infographic',
+    thumbnail_url:
+      'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_9606_20261205133515705_b44abf5e_20261210085549477_592dd788.JPG.webp',
     media_url: '#',
     description:
-      'Chuyên mục phát thanh nội bộ ôn lại những chiến công hiển hách và bài học kinh nghiệm quý báu qua 61 năm xây dựng, chiến đấu, trưởng thành.',
-    duration: '12:20',
+      'Tổng hợp các mục tiêu trọng tâm xây dựng đơn vị vững mạnh toàn diện "Mẫu mực, tiêu biểu" năm 2026–2027.',
+    duration: 'Infographic',
     sort_order: 4,
     is_active: true,
-    created_at: '2026-12-08T17:15:00+07:00',
+    created_at: '2026-12-10T08:55:00+07:00',
   },
   {
     id: 5,
-    title: 'Video: Trung đoàn 4 thực hành vượt vật cản và bắn mục tiêu ẩn hiện ban đêm',
-    media_type: 'video',
-    thumbnail_url: NEWS_IMAGES.featuredSub1,
+    title: 'Podcast: Sáng mãi phẩm chất “Bộ đội Cụ Hồ” trên hành trình quy tập hài cốt liệt sĩ tại Campuchia',
+    media_type: 'podcast',
+    thumbnail_url:
+      'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/9/thumb/anh_2_20261209211727333_9e114d7a.jpg.webp',
     media_url: '#',
     description:
-      'Huấn luyện đêm sát thực tế chiến đấu, nâng cao khả năng làm chủ vũ khí trang bị trong điều kiện địa hình phức tạp.',
-    duration: '04:50',
+      'Câu chuyện xúc động về tinh thần trách nhiệm, nghĩa tình đồng đội của các đội tìm kiếm, quy tập hài cốt liệt sĩ Quân khu 7.',
+    duration: '12:20',
     sort_order: 5,
     is_active: true,
-    created_at: '2026-12-07T14:00:00+07:00',
+    created_at: '2026-12-09T21:17:00+07:00',
   },
 ];
 
@@ -80,22 +85,21 @@ function makeArticle(
   thumbnail_url: string,
   published_at: string,
   view_count: number,
-  author_name = 'Ban Biên tập Sư đoàn 5',
+  author_name = 'Báo Quân khu 7',
   is_notice = false
 ): Article {
   const defaultContent = `
     <p><strong>${sapo}</strong></p>
-    <p>Quán triệt sâu sắc nghị quyết của Đảng ủy Quân khu 7 và mệnh lệnh huấn luyện chiến đấu năm 2026, cấp ủy, chỉ huy các cơ quan, đơn vị trong toàn Sư đoàn 5 đã chủ động xây dựng kế hoạch cụ thể, phân công trách nhiệm rõ ràng, bảo đảm triển khai đồng bộ từ cơ quan Sư đoàn đến từng phân đội.</p>
-    <h2>Đổi mới phương pháp, bám sát thực tiễn đơn vị</h2>
-    <p>Trong quá trình tổ chức thực hiện, các đơn vị luôn coi trọng chất lượng thực chất, kết hợp chặt chẽ giữa huấn luyện quân sự với giáo dục chính trị, rèn luyện kỷ luật và xây dựng nền nếp chính quy. Cán bộ các cấp tăng cường bám thao trường, bám bộ đội, kịp thời uốn nắn từng động tác kỹ thuật, chiến thuật.</p>
-    <blockquote>"Mỗi cán bộ, chiến sĩ Sư đoàn 5 phải không ngừng rèn luyện bản lĩnh chính trị vững vàng, làm chủ vũ khí trang bị, sẵn sàng nhận và hoàn thành xuất sắc mọi nhiệm vụ được giao."</blockquote>
-    <h3>Kết quả nổi bật và phương hướng thời gian tới</h3>
+    <p>Quán triệt sâu sắc nghị quyết của Đảng ủy, Bộ Tư lệnh Quân khu 7 và mệnh lệnh công tác năm 2026, cấp ủy, chỉ huy các cơ quan, đơn vị đã chủ động xây dựng kế hoạch cụ thể, phân công trách nhiệm rõ ràng, bảo đảm triển khai đồng bộ và đạt hiệu quả thiết thực.</p>
+    <h2>Bám sát thực tiễn, nâng cao chất lượng thực chất</h2>
+    <p>Trong quá trình tổ chức thực hiện, các đơn vị luôn coi trọng chất lượng huấn luyện thực chất, kết hợp chặt chẽ giữa huấn luyện quân sự với giáo dục chính trị, rèn luyện kỷ luật và xây dựng nền nếp chính quy. Cán bộ các cấp tăng cường bám thao trường, bám bộ đội, kịp thời rút kinh nghiệm sau từng nội dung.</p>
+    <blockquote>"Mỗi cán bộ, chiến sĩ không ngừng phát huy truyền thống anh hùng, nêu cao tinh thần đoàn kết, chủ động, sáng tạo, sẵn sàng nhận và hoàn thành xuất sắc mọi nhiệm vụ được giao."</blockquote>
+    <h3>Phương hướng trọng tâm thời gian tới</h3>
     <ul>
-      <li>100% nội dung, chương trình đạt yêu cầu, trong đó tỷ lệ khá, giỏi tăng so với cùng kỳ năm trước.</li>
-      <li>Duy trì nghiêm chế độ trực ban, trực chiến, bảo đảm an toàn tuyệt đối về người và vũ khí trang bị.</li>
-      <li>Đẩy mạnh ứng dụng công nghệ thông tin và chuyển đổi số trong quản lý, điều hành trên mạng LAN nội bộ.</li>
+      <li>Duy trì nghiêm chế độ trực ban, trực chiến, sẵn sàng cơ động xử lý thắng lợi mọi tình huống.</li>
+      <li>Tiếp tục đổi mới phương pháp huấn luyện, diễn tập sát thực tế chiến đấu, bảo đảm an toàn tuyệt đối.</li>
+      <li>Đẩy mạnh phong trào "Bình dân học vụ số" và chuyển đổi số trên mạng truyền số liệu quân sự nội bộ.</li>
     </ul>
-    <p>Thời gian tới, Sư đoàn tiếp tục nhân rộng các mô hình hay, cách làm sáng tạo, phát huy tinh thần đoàn kết, tự lực, tự cường, quyết tâm xây dựng đơn vị vững mạnh toàn diện "Mẫu mực, tiêu biểu".</p>
   `;
 
   return {
@@ -141,63 +145,63 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
     articles: [
       makeArticle(
         401,
-        'Nâng cao chất lượng huấn luyện làm chủ vũ khí trang bị mới, sát thực tế chiến đấu tại Sư đoàn 5',
-        'nang-cao-chat-luong-huan-luyen-lam-chu-vu-khi-trang-bi-moi',
-        'Các phân đội binh chủng và bộ binh Sư đoàn 5 tập trung huấn luyện chuyên sâu, tăng cường luyện tập ban đêm và cơ động đường dài.',
+        'Quân khu 7 kiểm tra công tác chuẩn bị diễn tập của Sư đoàn 5',
+        'quan-khu-7-kiem-tra-cong-tac-chuan-bi-dien-tap-cua-su-doan-5',
+        'Đoàn kiểm tra Quân khu 7 đánh giá cao công tác chuẩn bị văn kiện, thao trường và tinh thần sẵn sàng chiến đấu của cán bộ, chiến sĩ Sư đoàn 5.',
         1,
         'Tin tức Quân khu & Sư đoàn',
         'tin-tuc-quan-khu-su-doan',
-        NEWS_IMAGES.training,
-        '2026-12-11T14:20:00+07:00',
-        842
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/27/thumb/IMG_7709_20261127154207670_8fc37584.jpg.webp',
+        '2026-11-27T15:42:00+07:00',
+        1240
       ),
       makeArticle(
         402,
-        'Trung đoàn 271 tổ chức kiểm tra bắn đạn thật súng tiểu liên STV-380 đạt kết quả giỏi',
-        'trung-doan-271-kiem-tra-ban-dan-that-stv-380-dat-gioi',
-        '100% chiến sĩ nắm chắc yếu lĩnh động tác, bình tĩnh tự tin tiêu diệt mục tiêu ngay loạt bắn đầu tiên.',
+        'Hội đồng thi đua khen thưởng Quân khu 7 xét tặng các danh hiệu thi đua năm 2026',
+        'hoi-dong-thi-dua-khen-thuong-quan-khu-7-xet-tang-2026',
+        'Đánh giá khách quan, công tâm kết quả phong trào Thi đua Quyết thắng của các cơ quan, đơn vị trong toàn Quân khu.',
         1,
         'Tin tức Quân khu & Sư đoàn',
         'tin-tuc-quan-khu-su-doan',
-        NEWS_IMAGES.featuredSub1,
-        '2026-12-10T16:10:00+07:00',
-        615
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/30/thumb/IMG_8842_20261130093736263_7dea3742.JPG.webp',
+        '2026-11-30T09:37:00+07:00',
+        715
       ),
       makeArticle(
         403,
-        'Quân khu 7 kiểm tra toàn diện công tác xây dựng chính quy, quản lý kỷ luật tại Sư đoàn 5',
-        'quan-khu-7-kiem-tra-xay-dung-chinh-quy-su-doan-5',
-        'Đoàn công tác đánh giá cao tinh thần chủ động, nền nếp chính quy và cảnh quan doanh trại xanh - sạch - đẹp của các đơn vị.',
+        'Ban Thường vụ Đảng ủy Quân khu 7 kiểm điểm, đánh giá tổ chức Đảng, cán bộ, đảng viên năm 2026',
+        'ban-thuong-vu-dang-uy-quan-khu-7-kiem-diem-2026',
+        'Hội nghị diễn ra nghiêm túc, thẳng thắn, nêu cao tinh thần tự phê bình và phê bình gắn với trách nhiệm nêu gương.',
         1,
         'Tin tức Quân khu & Sư đoàn',
         'tin-tuc-quan-khu-su-doan',
-        NEWS_IMAGES.featuredMain,
-        '2026-12-09T11:30:00+07:00',
-        530
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/1/thumb/1_20261201143315430_54fbf230.JPG.webp',
+        '2026-12-01T14:33:00+07:00',
+        640
       ),
       makeArticle(
         404,
-        'Hội thao thể dục thể thao quốc phòng cấp Sư đoàn: Nhiều kỷ lục mới được xác lập',
-        'hoi-thao-the-duc-the-thao-quoc-phong-cap-su-doan',
-        'Các đoàn vận động viên thi đấu sôi nổi ở nội dung 4 môn quân sự phối hợp, bơi vũ trang và vượt vật cản K91.',
+        'Cục Chính trị Quân khu 7 tổ chức hội nghị quân chính năm 2026',
+        'cuc-chinh-tri-quan-khu-7-hoi-nghi-quan-chinh-2026',
+        'Tổng kết toàn diện công tác Đảng, công tác chính trị năm 2026 và xác định các giải pháp đột phá trong năm 2027.',
         1,
         'Tin tức Quân khu & Sư đoàn',
         'tin-tuc-quan-khu-su-doan',
-        NEWS_IMAGES.training,
-        '2026-12-08T09:45:00+07:00',
-        489
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/9/thumb/8_20261209182640785_f600812d.JPG.webp',
+        '2026-12-09T18:26:00+07:00',
+        589
       ),
       makeArticle(
         405,
-        'Đảng ủy Sư đoàn 5 tổ chức sinh hoạt chuyên đề nâng cao chất lượng xây dựng "Chi bộ bốn tốt"',
-        'dang-uy-su-doan-5-sinh-hoat-chuyen-de-chi-bo-bon-tot',
-        'Hội nghị đánh giá toàn diện năng lực lãnh đạo, sức chiến đấu của các tổ chức cơ sở đảng.',
+        'Họp mặt kỷ niệm 62 năm Ngày truyền thống Cục Hậu cần Miền (B2) Quân khu 7',
+        'hop-mat-ky-niem-62-nam-cuc-hau-can-mien-b2',
+        'Ôn lại truyền thống vẻ vang của ngành Hậu cần Quân khu 7 qua các thời kỳ kháng chiến và xây dựng Quân đội.',
         1,
         'Tin tức Quân khu & Sư đoàn',
         'tin-tuc-quan-khu-su-doan',
-        NEWS_IMAGES.party,
-        '2026-12-07T08:15:00+07:00',
-        412
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/6/thumb/IMG_6606_20261206143756537_162af7f4.JPG.webp',
+        '2026-12-06T14:37:00+07:00',
+        512
       ),
     ],
   },
@@ -214,63 +218,63 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
     articles: [
       makeArticle(
         501,
-        'Toàn quân đẩy mạnh xây dựng Quân đội tinh, gọn, mạnh, tiến lên hiện đại đáp ứng yêu cầu bảo vệ Tổ quốc',
-        'toan-quan-xay-dung-quan-doi-tinh-gon-manh-hien-dai',
-        'Các cơ quan, đơn vị toàn quân tập trung đột phá nâng cao chất lượng huấn luyện, làm chủ trang bị kỹ thuật công nghệ cao.',
+        'Đại tướng Nguyễn Trọng Nghĩa dâng hương các anh hùng liệt sĩ tại Nghĩa trang liệt sĩ Đồi 82, tỉnh Tây Ninh',
+        'dai-tuong-nguyen-trong-nghia-dang-huong-doi-82-tay-ninh',
+        'Đoàn công tác thành kính dâng hoa, dâng hương tưởng nhớ công lao to lớn của các anh hùng liệt sĩ tại tỉnh Tây Ninh.',
         22,
         'Tin tức Quân đội',
         'tin-tuc-quan-doi',
-        NEWS_IMAGES.party,
-        '2026-12-11T10:30:00+07:00',
-        790
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/28/thumb/16_20261128091832275_4b8fed05.JPG.webp',
+        '2026-11-28T09:18:00+07:00',
+        1120
       ),
       makeArticle(
         502,
-        'Bộ Quốc phòng tổng kết phong trào thi đua Quyết thắng và biểu dương các điển hình tiên tiến',
-        'bo-quoc-phong-tong-ket-phong-trao-thi-dua-quyet-thang',
-        'Nhiều mô hình sáng tạo trong huấn luyện, nghiên cứu khoa học quân sự và công tác dân vận được nhân rộng toàn quân.',
+        'Quân khu 7 tham quan Triển lãm Quốc phòng quốc tế Việt Nam 2026',
+        'quan-khu-7-tham-quan-trien-lam-quoc-phong-quoc-te-viet-nam-2026',
+        'Cán bộ, sĩ quan Quân khu 7 tiếp cận các thành tựu công nghiệp quốc phòng hiện đại trong nước và quốc tế.',
         22,
         'Tin tức Quân đội',
         'tin-tuc-quan-doi',
-        NEWS_IMAGES.featuredMain,
-        '2026-12-10T14:00:00+07:00',
-        618
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_0067_20261210170723885_d203db6d.JPG.webp',
+        '2026-12-10T17:07:00+07:00',
+        945
       ),
       makeArticle(
         503,
-        'Phát huy vai trò lực lượng công nghiệp quốc phòng tự chủ nghiên cứu, sản xuất trang bị mới',
-        'cong-nghiep-quoc-phong-tu-chu-nghien-cuu-trang-bi-moi',
-        'Nhiều sản phẩm khí tài, thông tin liên lạc quân sự do Việt Nam chế tạo đạt tiêu chuẩn kỹ thuật cao.',
+        'Vùng 2 Hải quân bàn giao nhà tình nghĩa tặng thương binh',
+        'vung-2-hai-quan-ban-giao-nha-tinh-nghia-tang-thuong-binh',
+        'Công trình thể hiện sâu sắc đạo lý "Uống nước nhớ nguồn", tri ân người có công với cách mạng của cán bộ, chiến sĩ Hải quân.',
         22,
         'Tin tức Quân đội',
         'tin-tuc-quan-doi',
-        NEWS_IMAGES.logistics,
-        '2026-12-09T09:15:00+07:00',
-        540
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/hinh_hai_quan_20261210232640886_a1facaaf.jpg.webp',
+        '2026-12-10T23:26:00+07:00',
+        780
       ),
       makeArticle(
         504,
-        'Tăng cường công tác đối ngoại quốc phòng, góp phần giữ vững môi trường hòa bình, ổn định',
-        'tang-cuong-cong-tac-doi-ngoai-quoc-phong-hoa-binh',
-        'Hoạt động hợp tác quốc phòng song phương và đa phương tiếp tục đi vào chiều sâu, thực chất và hiệu quả.',
+        'Bộ Tư lệnh Quân khu 7 gặp mặt cán bộ, học viên đang học tập tại các học viện, nhà trường khu vực phía Bắc',
+        'bo-tu-lenh-quan-khu-7-tiep-hoc-vien-phia-bac',
+        'Động viên đội ngũ cán bộ, học viên ra sức học tập, rèn luyện, nâng cao trình độ đáp ứng yêu cầu xây dựng Quân đội hiện đại.',
         22,
         'Tin tức Quân đội',
         'tin-tuc-quan-doi',
-        NEWS_IMAGES.training,
-        '2026-12-08T15:40:00+07:00',
-        466
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/2/thumb/IMG_9114_20261202190603448_d96d934b.JPG.webp',
+        '2026-12-02T19:06:00+07:00',
+        662
       ),
       makeArticle(
         505,
-        'Các học viện, nhà trường Quân đội đổi mới chương trình đào tạo gắn với thực tiễn đơn vị cơ sở',
-        'hoc-vien-nha-truong-quan-doi-doi-moi-dao-tao',
-        'Thực hiện phương châm "Chất lượng đào tạo của nhà trường là khả năng sẵn sàng chiến đấu của đơn vị".',
+        'Bộ Quốc phòng tổ chức Lễ phát động hưởng ứng Tháng hành động Quốc gia về dân số và Ngày Dân số Việt Nam trong Quân đội năm 2026',
+        'bo-quoc-phong-phat-dong-thang-hanh-dong-dan-so-2026',
+        'Nâng cao chất lượng công tác dân số, gia đình và trẻ em trong toàn quân, góp phần xây dựng hậu phương Quân đội vững chắc.',
         22,
         'Tin tức Quân đội',
         'tin-tuc-quan-doi',
-        NEWS_IMAGES.featuredSub2,
-        '2026-12-06T10:00:00+07:00',
-        432
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/27/thumb/6_20261127111709159_2c289dce.JPG.webp',
+        '2026-11-27T11:17:00+07:00',
+        532
       ),
     ],
   },
@@ -279,7 +283,7 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
       id: 23,
       name: 'Tin thế giới',
       slug: 'tin-the-gioi',
-      description: 'Tình hình an ninh, quốc phòng và thời sự quốc tế nổi bật.',
+      description: 'Tình hình an ninh, quốc phòng và đối ngoại quốc tế nổi bật.',
       parent_id: null,
       sort_order: 3,
       show_on_home: true,
@@ -287,51 +291,51 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
     articles: [
       makeArticle(
         601,
-        'Xu hướng ứng dụng trí tuệ nhân tạo và hệ thống không người lái trong tác chiến hiện đại',
-        'xu-huong-ung-dung-ai-he-thong-khong-nguoi-lai-tac-chien',
-        'Nhiều quốc gia đẩy mạnh đầu tư công nghệ trinh sát tự động, tác chiến điện tử và phòng thủ không gian mạng.',
+        'Sáng mãi phẩm chất “Bộ đội Cụ Hồ” trên hành trình quy tập hài cốt liệt sĩ tại Campuchia',
+        'sang-mai-pham-chat-bo-doi-cu-ho-quy-tap-hai-cot-liet-si-campuchia',
+        'Các đội chuyên trách Quân khu 7 phối hợp chặt chẽ cùng chính quyền và nhân dân Campuchia thực hiện nhiệm vụ thiêng liêng.',
         23,
         'Tin thế giới',
         'tin-the-gioi',
-        NEWS_IMAGES.media3,
-        '2026-12-11T08:40:00+07:00',
-        672
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/9/thumb/anh_2_20261209211727333_9e114d7a.jpg.webp',
+        '2026-12-09T21:17:00+07:00',
+        792
       ),
       makeArticle(
         602,
-        'Hội nghị Bộ trưởng Quốc phòng ASEAN tăng cường hợp tác bảo đảm an ninh hàng hải khu vực',
-        'hoi-nghi-bo-truong-quoc-phong-asean-an-ninh-hang-hai',
-        'Các nước nhấn mạnh vai trò trung tâm của ASEAN trong duy trì hòa bình, ổn định và hợp tác thực chất.',
+        'Hoàn thành vượt tiến độ các mục tiêu Chiến dịch 500 ngày đêm tìm kiếm, quy tập và xác định danh tính hài cốt liệt sĩ',
+        'chien-dich-500-ngay-dem-tim-kiem-quy-tap-hai-cot-liet-si',
+        'Nhiều địa bàn trọng điểm được rà soát kỹ lưỡng, ứng dụng dữ liệu số trong công tác đối chiếu, xác minh thông tin liệt sĩ.',
         23,
         'Tin thế giới',
         'tin-the-gioi',
-        NEWS_IMAGES.featuredMain,
-        '2026-12-09T16:20:00+07:00',
-        503
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/9/thumb/2aoborifhmez5rpcywu3p2bya8jmcpkebjobylkc5_20261209122412928_629efb24.jpg.webp',
+        '2026-12-09T12:24:00+07:00',
+        603
       ),
       makeArticle(
         603,
-        'Diễn biến mới về an ninh mạng toàn cầu và bài học bảo vệ hạ tầng thông tin trọng yếu',
-        'dien-bien-an-ninh-mang-toan-cau-bao-ve-ha-tang',
-        'Các chuyên gia nhấn mạnh yêu cầu cô lập mạng nội bộ và nâng cao nhận thức an toàn thông tin cho nhân sự.',
+        'Thủ trưởng Bộ Tư lệnh Quân khu 7 tặng thưởng, động viên đoàn Vận động viên Quân đội đạt thành tích cao môn Boxing',
+        'bo-tu-lenh-quan-khu-7-tang-thuong-van-dong-vien-boxing',
+        'Ghi nhận nỗ lực thi đấu bản lĩnh, mang vinh quang về cho thể thao Quân đội trên đấu trường khu vực.',
         23,
         'Tin thế giới',
         'tin-the-gioi',
-        NEWS_IMAGES.featuredSub2,
-        '2026-12-08T13:10:00+07:00',
-        429
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/29/thumb/IMG_1073_20261129231028896_228a5c34.JPG.webp',
+        '2026-11-29T23:10:00+07:00',
+        519
       ),
       makeArticle(
         604,
-        'Liên hợp quốc đánh giá cao đóng góp của lực lượng gìn giữ hòa bình Việt Nam tại các phái bộ',
-        'lhq-danh-gia-cao-luc-luong-gin-giu-hoa-binh-viet-nam',
-        'Đội Công binh và Bệnh viện dã chiến cấp 2 của Việt Nam để lại ấn tượng tốt đẹp với bạn bè quốc tế.',
+        'Thường vụ Đảng ủy, Bộ Tư lệnh Quân khu dâng hoa, dâng hương tưởng niệm Chủ tịch Hồ Chí Minh',
+        'thuong-vu-dang-uy-quan-khu-dang-hoa-tuong-niem-chu-tich-ho-chi-minh',
+        'Hoạt động ý nghĩa nhân dịp kỷ niệm 81 năm Ngày truyền thống Lực lượng vũ trang Quân khu 7.',
         23,
         'Tin thế giới',
         'tin-the-gioi',
-        NEWS_IMAGES.logistics,
-        '2026-12-07T10:30:00+07:00',
-        388
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/DSC_2096_20261210091244324_47edd0ab.jpg.webp',
+        '2026-12-10T09:12:00+07:00',
+        488
       ),
     ],
   },
@@ -340,7 +344,7 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
       id: 24,
       name: 'Tin tức trong nước',
       slug: 'tin-trong-nuoc',
-      description: 'Tin tức chính trị, kinh tế - xã hội, quốc phòng - an ninh trong nước.',
+      description: 'Tin tức quốc phòng - an ninh và kinh tế - xã hội trên địa bàn.',
       parent_id: null,
       sort_order: 4,
       show_on_home: true,
@@ -348,51 +352,51 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
     articles: [
       makeArticle(
         651,
-        'Kinh tế - xã hội năm 2026 đạt nhiều kết quả tích cực, quốc phòng - an ninh tiếp tục được giữ vững',
-        'kinh-te-xa-hoi-2026-dat-ket-qua-tich-cuc-quoc-phong-vung-chac',
-        'Các địa phương đẩy mạnh giải ngân đầu tư công, phát triển hạ tầng số và chăm lo an sinh xã hội bền vững.',
+        'Tỉnh Tây Ninh hoàn thành tốt nội dung diễn tập khu vực phòng thủ năm 2026',
+        'tinh-tay-ninh-hoan-thanh-tot-dien-tap-khu-vuc-phong-thu-2026',
+        'Gắn kết chặt chẽ giữa cấp ủy, chính quyền địa phương và các đơn vị Quân khu 7 trong xây dựng khu vực phòng thủ vững chắc.',
         24,
         'Tin tức trong nước',
         'tin-trong-nuoc',
-        NEWS_IMAGES.logistics,
-        '2026-12-11T09:15:00+07:00',
-        625
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/27/thumb/IMG_8687_20261127161331388_b73f85fd.JPG.webp',
+        '2026-11-27T16:13:00+07:00',
+        825
       ),
       makeArticle(
         652,
-        'Tây Ninh phối hợp chặt chẽ với các đơn vị Quân khu 7 xây dựng khu vực phòng thủ vững chắc',
-        'tay-ninh-phoi-hop-quan-khu-7-xay-dung-khu-vuc-phong-thu',
-        'Gắn phát triển kinh tế biên mậu với củng cố thế trận quốc phòng toàn dân và an ninh nhân dân.',
+        'Thành phố Hồ Chí Minh: Thành lập Đảng bộ Quân sự phường Bàn Cờ',
+        'tphcm-thanh-lap-dang-bo-quan-su-phuong-ban-co',
+        'Tăng cường sự lãnh đạo trực tiếp, toàn diện của cấp ủy cơ sở đối với nhiệm vụ quốc phòng, quân sự địa phương.',
         24,
         'Tin tức trong nước',
         'tin-trong-nuoc',
-        NEWS_IMAGES.featuredSub1,
-        '2026-12-10T11:20:00+07:00',
-        478
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/2aOboRIX8Vr16T9jnFiw8vfSTdQ3CI0iw6lQCr1E_20261210200800441_312f5dd9.jpg.webp',
+        '2026-12-10T20:08:00+07:00',
+        578
       ),
       makeArticle(
         653,
-        'Đẩy mạnh cải cách thủ tục hành chính và cung cấp dịch vụ công trực tuyến toàn trình trên cả nước',
-        'day-manh-cai-cach-thu-tuc-hanh-chinh-dich-vu-cong-truc-tuyen',
-        'Tỷ lệ hồ sơ xử lý trên môi trường số tăng mạnh, tiết kiệm thời gian và chi phí cho người dân, tổ chức.',
+        'Thiếu tướng Trần Chí Tâm kiểm tra, động viên lực lượng tìm kiếm hài cốt liệt sĩ tại Công viên Lê Thị Riêng',
+        'thieu-tuong-tran-chi-tam-kiem-tra-tim-kiem-hai-cot-liet-si',
+        'Động viên cán bộ, chiến sĩ vượt khó, đẩy nhanh tiến độ tìm kiếm, quy tập bằng tất cả tấm lòng tri ân.',
         24,
         'Tin tức trong nước',
         'tin-trong-nuoc',
-        NEWS_IMAGES.featuredSub2,
-        '2026-12-08T14:45:00+07:00',
-        410
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/27/thumb/1000008839_20261127232922508_b7ad5146.jpeg.webp',
+        '2026-11-27T23:29:00+07:00',
+        510
       ),
       makeArticle(
         654,
-        'Các hoạt động đền ơn đáp nghĩa, chăm lo gia đình chính sách dịp kỷ niệm Ngày thành lập QĐND Việt Nam',
-        'hoat-dong-den-on-dap-nghia-ngay-thanh-lap-qdnd-viet-nam',
-        'Nhiều công trình nhà tình nghĩa, khám chữa bệnh miễn phí được triển khai sâu rộng tại các địa phương.',
+        'Cục Hậu cần – Kỹ thuật Quân khu ký kết hợp đồng gói thầu thi công dự án xây dựng Bệnh viện Quân y 7B',
+        'ky-ket-hop-dong-thi-cong-du-an-benh-vien-quan-y-7b',
+        'Dự án hiện đại hóa cơ sở khám chữa bệnh phục vụ bộ đội và nhân dân trên địa bàn Quân khu 7.',
         24,
         'Tin tức trong nước',
         'tin-trong-nuoc',
-        NEWS_IMAGES.party,
-        '2026-12-06T08:30:00+07:00',
-        395
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/30/thumb/IMG_8950_20261130164311161_7dc60be9.JPG.webp',
+        '2026-11-30T16:43:00+07:00',
+        495
       ),
     ],
   },
@@ -401,7 +405,7 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
       id: 41,
       name: 'Chuyển đổi số & Bình dân học vụ số',
       slug: 'binh-dan-hoc-vu-so',
-      description: 'Phổ cập kỹ năng số, khoa học công nghệ và đổi mới sáng tạo trong Sư đoàn.',
+      description: 'Phổ cập kỹ năng số, khoa học công nghệ và đổi mới sáng tạo.',
       parent_id: null,
       sort_order: 5,
       show_on_home: true,
@@ -409,51 +413,51 @@ export const MOCK_HOME_CATEGORIES_PHASE2: Array<{
     articles: [
       makeArticle(
         681,
-        'Sư đoàn 5 xây dựng hệ sinh thái phần mềm nội bộ đồng bộ phục vụ chỉ huy, huấn luyện và quản lý',
-        'su-doan-5-xay-dung-he-sinh-thai-phan-mem-noi-bo-dong-bo',
-        'Kết nối liền mạch Cổng thông tin điện tử, Báo ban ngày, Thư viện số, Mã QR và Thi trắc nghiệm trên mạng LAN bảo mật.',
+        'Ban chỉ đạo thực hiện Nghị quyết số 57 họp thường kỳ quý IV năm 2026 về đột phá khoa học công nghệ, chuyển đổi số',
+        'ban-chi-dao-nghi-quyet-57-hop-thuong-ky-quy-4-2026',
+        'Đánh giá tiến độ triển khai các nền tảng số, bảo đảm an toàn thông tin và nâng cao năng lực số cho đội ngũ cán bộ, chiến sĩ.',
         41,
         'Bình dân học vụ số',
         'binh-dan-hoc-vu-so',
-        NEWS_IMAGES.featuredSub2,
-        '2026-12-11T13:00:00+07:00',
-        735
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/1_20261210121631772_84232014.JPG.webp',
+        '2026-12-10T12:16:00+07:00',
+        835
       ),
       makeArticle(
         682,
-        '100% đại đội, tiểu đoàn thành lập Tổ hướng dẫn kỹ năng số cho chiến sĩ trẻ',
-        'thanh-lap-to-huong-dan-ky-nang-so-cho-chien-si-tre',
-        'Phổ cập nhanh thao tác tra cứu tài liệu, học tập chính trị trực tuyến và thực hành thi trắc nghiệm nội bộ.',
+        'Viettel Tammi: Sự tin cậy bắt đầu từ danh tính thật trên không gian số',
+        'viettel-tammi-su-tin-cay-bat-dau-tu-danh-tinh-that',
+        'Giải pháp xác thực định danh an toàn góp phần xây dựng môi trường số minh bạch, tin cậy cho người dùng.',
         41,
         'Bình dân học vụ số',
         'binh-dan-hoc-vu-so',
-        NEWS_IMAGES.media3,
-        '2026-12-10T10:15:00+07:00',
-        512
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/11/thumb/1_20261211080036423_03c3d79e.png.webp',
+        '2026-12-11T08:00:00+07:00',
+        612
       ),
       makeArticle(
         683,
-        'Ứng dụng mã QR trong quản lý vũ khí trang bị, giáo án huấn luyện và trực quan sinh động doanh trại',
-        'ung-dung-ma-qr-quan-ly-vu-khi-giao-an-huan-luyen',
-        'Cán bộ, chiến sĩ dễ dàng tra cứu thông số kỹ thuật, quy trình bảo quản ngay tại nhà kho, phòng học chuyên dùng.',
+        'Kho K75 thực hiện tốt công tác quản lý, bảo đảm vũ khí, đạn dược chính quy, an toàn',
+        'kho-k75-quan-ly-bao-dam-vu-khi-dan-duoc',
+        'Ứng dụng quản lý số hóa số liệu kho tàng, nâng cao hiệu quả kiểm kê và bảo dưỡng trang bị kỹ thuật.',
         41,
         'Bình dân học vụ số',
         'binh-dan-hoc-vu-so',
-        NEWS_IMAGES.training,
-        '2026-12-09T08:40:00+07:00',
-        468
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_0208_20261210192714032_01375112.jpeg.webp',
+        '2026-12-10T19:27:00+07:00',
+        568
       ),
       makeArticle(
         684,
-        'Bảo đảm tuyệt đối an toàn, an ninh thông tin trên mạng truyền số liệu quân sự',
-        'bao-dam-tuyet-doi-an-toan-an-ninh-thong-tin-mang-quan-su',
-        'Duy trì nghiêm quy chế quản lý thiết bị đầu cuối, sao lưu dữ liệu định kỳ và kiểm tra an toàn hệ thống.',
+        'Công ty Tây Nam hoàn thành toàn diện nhiệm vụ quân sự, quốc phòng và sản xuất kinh doanh năm 2026',
+        'cong-ty-tay-nam-hoan-thanh-toan-dien-nhiem-vu-2026',
+        'Đẩy mạnh ứng dụng công nghệ mới trong quản trị doanh nghiệp quân đội và nâng cao đời sống người lao động.',
         41,
         'Bình dân học vụ số',
         'binh-dan-hoc-vu-so',
-        NEWS_IMAGES.featuredMain,
-        '2026-12-07T15:10:00+07:00',
-        421
+        'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/8/thumb/IMG_6852_20261208205314935_ef1e8491.JPG.webp',
+        '2026-12-08T20:53:00+07:00',
+        521
       ),
     ],
   },
@@ -468,7 +472,7 @@ export const MOCK_NOTICES_PHASE2: Article[] = [
     1,
     'Thông báo nội bộ',
     'tin-tuc-quan-khu-su-doan',
-    NEWS_IMAGES.featuredMain,
+    'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/9/thumb/5_20261209150401952_5de1becd.jpg.webp',
     '2026-12-11T16:00:00+07:00',
     610,
     'Văn phòng Sư đoàn',
@@ -482,7 +486,7 @@ export const MOCK_NOTICES_PHASE2: Article[] = [
     5,
     'Thông báo nội bộ',
     'binh-dan-hoc-vu-so',
-    NEWS_IMAGES.featuredSub2,
+    'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/11/thumb/IMG_7490_20261211140157042_0cc11dda.JPG.webp',
     '2026-12-11T09:10:00+07:00',
     492,
     'Ban Công nghệ thông tin',
@@ -496,7 +500,7 @@ export const MOCK_NOTICES_PHASE2: Article[] = [
     2,
     'Thông báo nội bộ',
     'mau-bieu-bao-cao-huan-luyen',
-    NEWS_IMAGES.training,
+    'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/27/thumb/IMG_7709_20261127154207670_8fc37584.jpg.webp',
     '2026-12-10T11:25:00+07:00',
     435,
     'Phòng Tham mưu',
@@ -510,103 +514,10 @@ export const MOCK_NOTICES_PHASE2: Article[] = [
     1,
     'Thông báo nội bộ',
     'tin-tuc-quan-khu-su-doan',
-    NEWS_IMAGES.featuredMain,
+    'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/5/thumb/IMG_9606_20261205133105747_221793e1.JPG.webp',
     '2026-12-09T17:00:00+07:00',
     380,
     'Trực ban Tác chiến',
     true
   ),
-];
-
-export interface UnitIntroContent {
-  slug: string;
-  name: string;
-  short_label: string;
-  founded_date: string;
-  tradition: string;
-  summary: string;
-  highlights: string[];
-  body_html: string;
-}
-
-export const MOCK_UNIT_INTROS: UnitIntroContent[] = [
-  {
-    slug: 'lich-su-su-doan-5',
-    name: 'Lịch sử truyền thống Sư đoàn Bộ binh 5',
-    short_label: 'Sư đoàn 5',
-    founded_date: '23/11/1965',
-    tradition: 'Đoàn kết - Trung dũng - Cơ động - Linh hoạt - Tự lực - Tự cường - Đánh thắng mọi kẻ thù',
-    summary:
-      'Sư đoàn Bộ binh 5 (Quân khu 7) là một trong những sư đoàn chủ lực đầu tiên trên chiến trường miền Đông Nam Bộ, hai lần vinh dự được Đảng, Nhà nước phong tặng danh hiệu Anh hùng Lực lượng vũ trang nhân dân.',
-    highlights: [
-      'Thành lập ngày 23/11/1965 tại vùng căn cứ miền Đông Nam Bộ.',
-      'Hai lần được phong tặng danh hiệu Anh hùng Lực lượng vũ trang nhân dân.',
-      'Tham gia nhiều chiến dịch lịch sử: Tổng tiến công Mậu Thân 1968, Chiến dịch Nguyễn Huệ, Chiến dịch Hồ Chí Minh 1975 và nhiệm vụ quốc tế cao cả.',
-      'Hiện nay là đơn vị chủ lực đủ quân trọng điểm của Quân khu 7, tiên phong trong huấn luyện, SSCĐ và chuyển đổi số.',
-    ],
-    body_html: `
-      <p>Ngày 23 tháng 11 năm 1965, giữa lúc cuộc kháng chiến chống Mỹ, cứu nước bước vào giai đoạn quyết liệt, Sư đoàn Bộ binh 5 chính thức được thành lập tại miền Đông Nam Bộ. Sự ra đời của Sư đoàn đánh dấu bước phát triển vượt bậc của bộ đội chủ lực miền trong thế trận chiến tranh nhân dân.</p>
-      <h2>Những mốc son lịch sử hào hùng</h2>
-      <p>Trải qua 61 năm xây dựng, chiến đấu và trưởng thành (23/11/1965 – 23/11/2026), các thế hệ cán bộ, chiến sĩ Sư đoàn 5 đã vượt qua muôn vàn gian khổ, hy sinh, lập nên những chiến công vang dội trên khắp các chiến trường miền Đông Nam Bộ, góp phần quan trọng giải phóng hoàn toàn miền Nam, thống nhất đất nước và làm tròn nghĩa vụ quốc tế vẻ vang.</p>
-      <h2>Xây dựng Sư đoàn vững mạnh toàn diện trong thời kỳ mới</h2>
-      <p>Bước vào giai đoạn mới, Đảng ủy, Chỉ huy Sư đoàn 5 tập trung lãnh đạo nâng cao chất lượng tổng hợp và sức mạnh chiến đấu; huấn luyện sát thực tế, làm chủ vũ khí trang bị hiện đại; xây dựng chính quy, rèn luyện kỷ luật nghiêm minh và đi đầu trong ứng dụng công nghệ thông tin, chuyển đổi số nội bộ.</p>
-    `,
-  },
-  {
-    slug: 'trung-doan-4',
-    name: 'Giới thiệu Trung đoàn Bộ binh 4',
-    short_label: 'Trung đoàn 4',
-    founded_date: '02/02/1965',
-    tradition: 'Đoàn kết, kiên cường, cơ động, quyết thắng',
-    summary:
-      'Trung đoàn Bộ binh 4 là đơn vị giàu truyền thống chiến đấu của Sư đoàn 5, nhiều năm liền hoàn thành xuất sắc nhiệm vụ huấn luyện, diễn tập bắn đạn thật và xây dựng đơn vị điểm về chính quy.',
-    highlights: [
-      'Đơn vị Anh hùng Lực lượng vũ trang nhân dân.',
-      'Nhiều năm liền đạt danh hiệu Đơn vị Huấn luyện giỏi cấp Bộ Quốc phòng.',
-      'Điểm sáng trong phong trào sáng kiến cải tiến mô hình học cụ và chuyển đổi số cấp trung đoàn.',
-    ],
-    body_html: `
-      <p>Trung đoàn Bộ binh 4 là một trong những trung đoàn chủ lực nòng cốt của Sư đoàn 5, Quân khu 7. Trong suốt chiều dài lịch sử, Trung đoàn luôn hoàn thành xuất sắc mọi nhiệm vụ chiến đấu, huấn luyện và công tác dân vận trên địa bàn đóng quân.</p>
-      <h2>Thành tích nổi bật</h2>
-      <p>Phát huy truyền thống anh hùng, cán bộ, chiến sĩ Trung đoàn 4 luôn duy trì nghiêm chế độ trực sẵn sàng chiến đấu, tổ chức diễn tập vòng tổng hợp có bắn đạn thật đạt giỏi, bảo đảm an toàn tuyệt đối về người và vũ khí trang bị.</p>
-    `,
-  },
-  {
-    slug: 'trung-doan-5',
-    name: 'Giới thiệu Trung đoàn Bộ binh 5',
-    short_label: 'Trung đoàn 5',
-    founded_date: '31/05/1965',
-    tradition: 'Trung dũng, kiên cường, tự lực, tự cường, đánh thắng mọi kẻ thù',
-    summary:
-      'Trung đoàn Bộ binh 5 (Đoàn Đồng Nai) là đơn vị chủ lực có bề dày chiến công, luôn giữ vững kỷ luật nghiêm, chất lượng huấn luyện thực chất và đời sống văn hóa doanh trại xanh - sạch - đẹp.',
-    highlights: [
-      'Đơn vị Anh hùng Lực lượng vũ trang nhân dân.',
-      'Luôn dẫn đầu phong trào thi đua Quyết thắng và hội thi sáng kiến kỹ thuật của Sư đoàn.',
-      'Thực hiện tốt công tác tăng gia sản xuất, chăm lo đời sống vật chất, tinh thần bộ đội.',
-    ],
-    body_html: `
-      <p>Trung đoàn Bộ binh 5 có bề dày truyền thống gắn liền với những chiến dịch lớn trên chiến trường miền Đông Nam Bộ. Kế thừa và phát huy truyền thống đó, Trung đoàn không ngừng đổi mới phương pháp huấn luyện, nâng cao trình độ hiệp đồng tác chiến của các phân đội.</p>
-      <h2>Điểm sáng xây dựng đơn vị vững mạnh toàn diện</h2>
-      <p>Nhiều năm liền Trung đoàn 5 được Bộ Tư lệnh Quân khu 7 tặng Cờ thi đua xuất sắc, là đơn vị tiêu biểu về xây dựng cảnh quan doanh trại chính quy và quản lý kỷ luật bộ đội.</p>
-    `,
-  },
-  {
-    slug: 'trung-doan-271',
-    name: 'Giới thiệu Trung đoàn Bộ binh 271',
-    short_label: 'Trung đoàn 271',
-    founded_date: '07/09/1971',
-    tradition: 'Đoàn kết, anh dũng, cơ động, quyết thắng',
-    summary:
-      'Trung đoàn Bộ binh 271 là đơn vị chủ lực năng động, giàu sức trẻ của Sư đoàn 5, nổi bật với thành tích huấn luyện kỹ chiến thuật bộ binh, hành quân dã ngoại kết hợp làm công tác dân vận giúp nhân dân.',
-    highlights: [
-      'Đơn vị Anh hùng Lực lượng vũ trang nhân dân.',
-      'Hoàn thành xuất sắc nhiệm vụ huấn luyện chiến sĩ mới và diễn tập chiến thuật các cấp.',
-      'Gắn bó máu thịt với nhân dân địa phương trong công tác dân vận và phòng chống thiên tai.',
-    ],
-    body_html: `
-      <p>Được thành lập trong khói lửa kháng chiến, Trung đoàn Bộ binh 271 đã cùng các đơn vị bạn trong đội hình Sư đoàn 5 lập nên nhiều chiến công xuất sắc. Ngày nay, Trung đoàn tiếp tục khẳng định vị thế là một trong những đơn vị huấn luyện nòng cốt của Sư đoàn.</p>
-      <h2>Tỏa sáng phẩm chất Bộ đội Cụ Hồ</h2>
-      <p>Bên cạnh nhiệm vụ huấn luyện, sẵn sàng chiến đấu, cán bộ, chiến sĩ Trung đoàn 271 luôn xung kích giúp nhân dân khắc phục hậu quả thiên tai, xây dựng nông thôn mới, thắt chặt tình đoàn kết quân dân bền chặt.</p>
-    `,
-  },
 ];

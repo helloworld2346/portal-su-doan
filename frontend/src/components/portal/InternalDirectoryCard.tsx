@@ -5,8 +5,10 @@ import {
   LuBuilding2,
   LuClipboardCheck,
   LuClipboardList,
+  LuFileText,
   LuGlobe,
   LuMail,
+  LuMonitor,
   LuQrCode,
   LuServer,
 } from 'react-icons/lu';
@@ -18,6 +20,12 @@ interface InternalDirectoryCardProps {
 
 function renderLinkIcon(title: string) {
   const lower = title.toLowerCase();
+  if (lower.includes('văn bản')) {
+    return <LuFileText className="w-[18px] h-[18px]" />;
+  }
+  if (lower.includes('chỉ đạo') || lower.includes('điều hành') || lower.includes('hệ thông tin')) {
+    return <LuMonitor className="w-[18px] h-[18px]" />;
+  }
   if (lower.includes('trắc nghiệm') || lower.includes('thi')) {
     return <LuClipboardCheck className="w-[18px] h-[18px]" />;
   }
@@ -53,20 +61,20 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({ li
 
   return (
     <section aria-label="Trang liên kết" className="h-full flex flex-col">
-      {/* Individual Tech-Circuit Primary Tabs (clean, flush top, no section title/icon) */}
+      {/* Individual Tech-Circuit Primary Tabs (crisp subtle corners rounded-md) */}
       <ul className="flex flex-col">
         {activeLinks.map((link) => (
-          <li key={link.id} className="mb-2.5 last:mb-0">
+          <li key={link.id} className="mb-2 last:mb-0">
             <a
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group tech-circuit-bg flex items-center px-3.5 py-3.5 rounded-lg shadow-sm hover:shadow-md text-white"
+              className="group tech-circuit-bg flex items-center px-3.5 py-3 rounded-md shadow-sm hover:shadow-md text-white"
             >
               <span className="mr-2.5 text-white/95 group-hover:text-accent flex-shrink-0 transition-colors">
                 {renderLinkIcon(link.title)}
               </span>
-              <span className="text-[13.5px] font-semibold text-white group-hover:text-accent leading-snug transition-colors">
+              <span className="text-[13px] font-semibold text-white group-hover:text-accent leading-snug transition-colors">
                 {link.title}
               </span>
             </a>

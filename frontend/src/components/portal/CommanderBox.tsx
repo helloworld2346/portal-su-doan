@@ -26,7 +26,7 @@ export const CommanderBox: React.FC<CommanderBoxProps> = ({ settings }) => {
               background:
                 'linear-gradient(160deg, #8F1D1D 0%, #6D1212 58%, #4E0B0B 100%)',
             }}
-            className="group relative block w-full rounded-xl shadow-sm hover:shadow-lg overflow-hidden px-4 py-7 mb-3.5 last:mb-0 text-center text-white border border-[#B8863B]/40 transition-all duration-200 hover:-translate-y-0.5"
+            className="group relative block w-full rounded-md shadow-sm hover:shadow-lg overflow-hidden px-4 py-7 mb-3.5 last:mb-0 text-center text-white border border-[#B8863B]/40 transition-all duration-200 hover:-translate-y-0.5"
           >
             {/* Centered Dong Son Drum Watermark behind Portrait */}
             <img

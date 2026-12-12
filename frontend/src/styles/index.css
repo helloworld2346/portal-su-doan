@@ -105,21 +105,23 @@ body {
   background: linear-gradient(160deg, #186885 0%, #2596be 100%);
 }
 
-/* Tech circuit lines background on primary (#2596be) for Trang liên kết tabs (100% offline inline SVG) */
+/* Modern Precision Tech Grid + Optical Nodes on primary (#2596be) for Trang liên kết */
 .tech-circuit-bg {
   background-color: #2596be;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.13)' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H54 L72 42 H132 L150 24 H220'/%3E%3Cpath d='M0 86 H38 L58 66 H124 L146 88 H220'/%3E%3Cpath d='M44 0 V24 M112 42 V66 M174 0 V24 M86 86 V120 M182 88 V120'/%3E%3Ccircle cx='54' cy='24' r='2.5' fill='rgba(255,255,255,0.22)'/%3E%3Ccircle cx='132' cy='42' r='2.5' fill='rgba(255,255,255,0.22)'/%3E%3Ccircle cx='58' cy='66' r='2.5' fill='rgba(255,255,255,0.22)'/%3E%3Ccircle cx='146' cy='88' r='2.5' fill='rgba(255,255,255,0.22)'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(135deg, #2596be 0%, #1e82a6 100%);
-  background-size: 220px 120px, 100% 100%;
-  transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    radial-gradient(circle at 92% 18%, rgba(246, 224, 94, 0.22) 0%, transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none'%3E%3Cpath d='M0 30 H120 M60 0 V60' stroke='rgba(255,255,255,0.08)' stroke-width='0.8'/%3E%3Cpath d='M0 60 L30 30 L60 60 M60 0 L90 30 L120 0' stroke='rgba(255,255,255,0.10)' stroke-width='0.9'/%3E%3Ccircle cx='30' cy='30' r='1.8' fill='rgba(255,255,255,0.28)'/%3E%3Ccircle cx='90' cy='30' r='1.8' fill='rgba(255,255,255,0.28)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(125deg, #2596be 0%, #1B7DA0 55%, #186885 100%);
+  background-size: 100% 100%, 120px 60px, 100% 100%;
+  transition: background-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
 }
 
 .tech-circuit-bg:hover {
   background-color: #186885;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Cg fill='none' stroke='rgba(246,224,94,0.22)' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 24 H54 L72 42 H132 L150 24 H220'/%3E%3Cpath d='M0 86 H38 L58 66 H124 L146 88 H220'/%3E%3Cpath d='M44 0 V24 M112 42 V66 M174 0 V24 M86 86 V120 M182 88 V120'/%3E%3Ccircle cx='54' cy='24' r='2.5' fill='rgba(246,224,94,0.35)'/%3E%3Ccircle cx='132' cy='42' r='2.5' fill='rgba(246,224,94,0.35)'/%3E%3Ccircle cx='58' cy='66' r='2.5' fill='rgba(246,224,94,0.35)'/%3E%3Ccircle cx='146' cy='88' r='2.5' fill='rgba(246,224,94,0.35)'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(135deg, #186885 0%, #134E63 100%);
+    radial-gradient(circle at 92% 18%, rgba(246, 224, 94, 0.34) 0%, transparent 48%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none'%3E%3Cpath d='M0 30 H120 M60 0 V60' stroke='rgba(246,224,94,0.14)' stroke-width='0.8'/%3E%3Cpath d='M0 60 L30 30 L60 60 M60 0 L90 30 L120 0' stroke='rgba(246,224,94,0.18)' stroke-width='0.9'/%3E%3Ccircle cx='30' cy='30' r='2' fill='rgba(246,224,94,0.45)'/%3E%3Ccircle cx='90' cy='30' r='2' fill='rgba(246,224,94,0.45)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(125deg, #186885 0%, #134E63 60%, #0E3A4A 100%);
   transform: translateY(-1px);
 }
 
@@ -214,13 +216,15 @@ body {
   transform: translateY(0);
 }
 
-/* Multimedia military army green + tech circuit background (100% offline inline SVG) */
+/* Modern Military Command Tech Mesh Background for Multimedia (100% offline SVG) */
 .media-section-bg {
-  background-color: #1F4429;
+  background-color: #0F2918;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='rgba(255,255,255,0.08)' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 40 H64 L88 64 H156 L180 40 H260'/%3E%3Cpath d='M0 132 H44 L72 104 H146 L176 134 H260'/%3E%3Cpath d='M0 216 H86 L112 190 H194 L220 216 H260'/%3E%3Cpath d='M52 0 V40 M130 64 V104 M202 0 V40 M104 132 V190 M210 134 V216 M38 216 V260'/%3E%3Ccircle cx='64' cy='40' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='156' cy='64' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='72' cy='104' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='176' cy='134' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='112' cy='190' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3Ccircle cx='194' cy='190' r='2.8' fill='rgba(246,224,94,0.22)'/%3E%3C/g%3E%3C/svg%3E"),
-    linear-gradient(135deg, #1A3A22 0%, #245030 52%, #183620 100%);
-  background-size: 260px 260px, 100% 100%;
+    radial-gradient(ellipse at 18% 0%, rgba(246, 224, 94, 0.12) 0%, transparent 48%),
+    radial-gradient(ellipse at 85% 100%, rgba(37, 150, 190, 0.18) 0%, transparent 52%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none'%3E%3Cpath d='M0 48 H96 M48 0 V96' stroke='rgba(255,255,255,0.045)' stroke-width='0.8'/%3E%3Cpath d='M48 44 V52 M44 48 H52' stroke='rgba(246,224,94,0.22)' stroke-width='1'/%3E%3Cpath d='M0 0 L96 96 M96 0 L0 96' stroke='rgba(255,255,255,0.022)' stroke-width='0.6'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(135deg, #0D2616 0%, #173E25 48%, #102C1B 100%);
+  background-size: 100% 100%, 100% 100%, 96px 96px, 100% 100%;
 }
 
 /* Smooth slogan marquee */

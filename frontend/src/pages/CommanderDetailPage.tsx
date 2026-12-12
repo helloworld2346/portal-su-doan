@@ -40,7 +40,7 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
         </div>
 
         {commanders.length > 1 && (
-          <div className="inline-flex items-center p-1 rounded-lg bg-[#F5E8D3] border border-[#E2CAA6] shadow-inner">
+          <div className="inline-flex items-center p-1 rounded bg-[#F5E8D3] border border-[#E2CAA6] shadow-inner">
             {commanders.map((item) => {
               const active = item.slug === profile.slug;
               return (
@@ -63,7 +63,7 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
 
       {/* Main Executive Profile Canvas harmonized with Dong Son Drum artwork */}
       <article
-        className="relative rounded-2xl overflow-hidden shadow-md border border-[#E8D5B7]"
+        className="relative rounded-md overflow-hidden shadow-md border border-[#E8D5B7]"
         style={{
           background:
             "linear-gradient(145deg, #FFFDF9 0%, #FDF6EA 52%, #F9ECD6 100%)",
@@ -82,8 +82,8 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
           <div className="flex flex-col md:flex-row items-center md:items-end pb-8 border-b border-[#DFC7A2]/80">
             {/* Portrait Frame */}
             <div className="w-44 sm:w-52 flex-shrink-0 md:mr-9 mb-6 md:mb-0">
-              <div className="rounded-xl overflow-hidden shadow-xl border-2 border-[#D49B54]/60 bg-white p-1">
-                <div className="ratio-3-4 rounded-lg overflow-hidden">
+              <div className="rounded-md overflow-hidden shadow-xl border-2 border-[#D49B54]/60 bg-white p-1">
+                <div className="ratio-3-4 rounded overflow-hidden">
                   <img
                     src={avatarSrc}
                     onError={() =>
@@ -122,7 +122,7 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
           </div>
 
           {/* Lower Structured Information Panel (high-contrast pearl glass over watermark) */}
-          <div className="mt-8 bg-white/85 rounded-xl border border-[#E7D4B6]/90 p-6 sm:p-8 shadow-sm">
+          <div className="mt-8 bg-white/85 rounded-md border border-[#E7D4B6]/90 p-6 sm:p-8 shadow-sm">
             {/* 4-Column Personal Metadata Row */}
             <div className="-mx-3 flex flex-wrap pb-6 mb-7 border-b border-[#EADBC2]">
               <div className="w-1/2 lg:w-1/4 px-3 mb-4 lg:mb-0">

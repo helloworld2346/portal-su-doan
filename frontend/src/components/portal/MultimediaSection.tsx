@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuCamera,
   LuChartPie,
@@ -45,6 +45,14 @@ function getTypeLabel(type: MediaType): string {
 export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) => {
   const [filter, setFilter] = useState<MediaFilter>('all');
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const isHoveredRef = useRef(false);
+  const isDraggingRef = useRef(false);
+  const startXRef = useRef(0);
+  const startScrollLeftRef = useRef(0);
+  const movedDistanceRef = useRef(0);
 
   const filteredItems = useMemo(() => {
     const active = items
@@ -56,10 +64,78 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
     return byType.length > 0 ? byType : active;
   }, [items, filter]);
 
+  // Duplicate list to create seamless infinite loop (auto-scroll + click-and-drag)
+  const loopedItems = useMemo(
+    () => [...filteredItems, ...filteredItems],
+    [filteredItems]
+  );
+
+  // Smooth right-to-left auto-scroll via requestAnimationFrame (pauses on hover, drag, or modal)
+  useEffect(() => {
+    const container = railRef.current;
+    if (!container || filteredItems.length === 0) return;
+
+    container.scrollLeft = 0;
+    let rafId = 0;
+
+    const step = () => {
+      if (!isHoveredRef.current && !isDraggingRef.current && !previewItem) {
+        const halfWidth = container.scrollWidth / 2;
+        if (halfWidth > 0) {
+          container.scrollLeft += 0.75;
+          if (container.scrollLeft >= halfWidth) {
+            container.scrollLeft -= halfWidth;
+          }
+        }
+      }
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [filteredItems.length, filter, previewItem]);
+
   if (filteredItems.length === 0) return null;
 
-  // Duplicate list to create seamless infinite right-to-left scroll loop
-  const loopedItems = [...filteredItems, ...filteredItems];
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const container = railRef.current;
+    if (!container) return;
+    isDraggingRef.current = true;
+    setIsDragging(true);
+    startXRef.current = e.pageX;
+    startScrollLeftRef.current = container.scrollLeft;
+    movedDistanceRef.current = 0;
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isDraggingRef.current) return;
+    const container = railRef.current;
+    if (!container) return;
+    e.preventDefault();
+    const dx = e.pageX - startXRef.current;
+    movedDistanceRef.current = Math.max(movedDistanceRef.current, Math.abs(dx));
+
+    const halfWidth = container.scrollWidth / 2;
+    let nextScroll = startScrollLeftRef.current - dx * 1.35;
+    if (halfWidth > 0) {
+      if (nextScroll < 0) nextScroll += halfWidth;
+      if (nextScroll >= halfWidth) nextScroll -= halfWidth;
+    }
+    container.scrollLeft = nextScroll;
+  };
+
+  const stopDragging = () => {
+    if (isDraggingRef.current) {
+      isDraggingRef.current = false;
+      setIsDragging(false);
+    }
+  };
+
+  const handleCardClick = (item: MediaItem) => {
+    // Ignore click if user was dragging the rail
+    if (movedDistanceRef.current > 6) return;
+    setPreviewItem(item);
+  };
 
   return (
     <>
@@ -68,16 +144,19 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
         className="media-section-bg w-full py-12 my-7 text-white border-t border-b border-white/10"
       >
         <div className="max-w-[1180px] mx-auto px-4">
-          {/* Top Header Bar: Title (Left) + Round Filter Buttons (Right) */}
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between pb-6 mb-8 border-b border-white/15">
-            <div className="mb-4 md:mb-0">
-              <h2 className="font-serif text-xl sm:text-2xl font-black uppercase tracking-wider text-accent">
+          {/* Top Header Bar: Bold Modern Sans Heading + Segmented Glass Filter Tray */}
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between pb-6 mb-8 border-b border-white/15">
+            <div className="mb-5 lg:mb-0">
+              <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/65 mb-1">
+                Kênh truyền thông nội bộ
+              </div>
+              <h2 className="font-sans text-2xl sm:text-3xl lg:text-[34px] font-black uppercase tracking-[0.06em] text-accent leading-none drop-shadow-sm">
                 Đa phương tiện
               </h2>
             </div>
 
-            {/* Round Icon Filters */}
-            <div className="flex flex-wrap items-center">
+            {/* Segmented Glass Filter Bar */}
+            <div className="inline-flex flex-wrap items-center p-1 rounded-md bg-black/35 border border-white/15">
               {FILTER_OPTIONS.map((opt) => {
                 const isSelected = filter === opt.key;
                 return (
@@ -86,10 +165,10 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
                     type="button"
                     onClick={() => setFilter(opt.key)}
                     title={opt.label}
-                    className={`mr-2 last:mr-0 mb-1.5 sm:mb-0 inline-flex items-center h-9 px-3 rounded-full text-xs font-semibold transition-all ${
+                    className={`mr-1 last:mr-0 inline-flex items-center h-9 px-4 rounded text-xs sm:text-[13px] font-bold tracking-wide transition-all ${
                       isSelected
-                        ? 'bg-accent text-[#1A3A22] shadow-sm'
-                        : 'bg-white/10 text-white/90 hover:bg-white/20 hover:text-accent'
+                        ? 'bg-accent text-[#0F2918] shadow-md'
+                        : 'text-white/85 hover:bg-white/10 hover:text-accent'
                     }`}
                   >
                     <span className="mr-1.5">{opt.icon}</span>
@@ -101,9 +180,24 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
           </div>
         </div>
 
-        {/* Continuous Right-to-Left Scrolling Media Rail (taller cinematic cards, pauses on hover) */}
-        <div className="media-rail-wrapper py-2">
-          <div className="media-rail-track">
+        {/* Continuous Right-to-Left + Click-and-Drag Media Rail */}
+        <div
+          ref={railRef}
+          onMouseEnter={() => {
+            isHoveredRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isHoveredRef.current = false;
+            stopDragging();
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={stopDragging}
+          className={`w-full overflow-hidden py-2 select-none ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
+          <div className="flex" style={{ width: 'max-content' }}>
             {loopedItems.map((item, idx) => (
               <div
                 key={`${item.id}-${idx}`}
@@ -111,16 +205,17 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
               >
                 <button
                   type="button"
-                  onClick={() => setPreviewItem(item)}
-                  className="group block w-full text-left rounded-xl overflow-hidden bg-black/25 border border-white/15 hover:border-accent/80 shadow-xl transition-all"
+                  onClick={() => handleCardClick(item)}
+                  onDragStart={(e) => e.preventDefault()}
+                  className="group block w-full text-left rounded-md overflow-hidden bg-black/25 border border-white/15 hover:border-accent/80 shadow-xl transition-all"
                 >
                   <div className="ratio-3-2">
                     <img
                       src={item.thumbnail_url}
                       alt={item.title}
+                      draggable={false}
                       className="ratio-inner transition-transform duration-500 group-hover:scale-105"
                     />
-                    {/* Play / Preview overlay */}
                     <div className="absolute top-0 right-0 bottom-0 left-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 transition-colors">
                       <span className="w-14 h-14 rounded-full bg-accent/95 text-[#1A3A22] flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110">
                         <LuPlay className="w-6 h-6 ml-0.5" />
@@ -163,7 +258,7 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="dropdown-panel bg-[#1A3A22] text-white rounded-xl shadow-2xl border border-white/15 w-full max-w-[760px] overflow-hidden"
+            className="dropdown-panel bg-[#1A3A22] text-white rounded-md shadow-2xl border border-white/15 w-full max-w-[760px] overflow-hidden"
           >
             <div className="px-5 py-3.5 border-b border-white/15 flex items-center justify-between">
               <div className="flex items-center">

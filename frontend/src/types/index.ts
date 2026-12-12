@@ -103,6 +103,43 @@ export interface InternalLink {
   is_active: boolean;
 }
 
+export interface DeputyCommander {
+  id: number;
+  title: string;
+  rank: string;
+  full_name: string;
+  unit_note: string;
+}
+
+export interface OrgUnitItem {
+  id: number;
+  code: string;
+  name: string;
+  specialty: string;
+}
+
+export interface OrgAgencyItem {
+  id: number;
+  name: string;
+  role: string;
+}
+
+export interface OrgRegimentItem {
+  id: number;
+  name: string;
+  slug: string;
+  note: string;
+}
+
+export interface DivisionOrgStructure {
+  command_label: string;
+  deputies: DeputyCommander[];
+  agencies: OrgAgencyItem[];
+  regiments: OrgRegimentItem[];
+  battalions: OrgUnitItem[];
+  companies: OrgUnitItem[];
+}
+
 export interface SiteSettings {
   site_title: string;
   unit_name: string;
@@ -112,6 +149,7 @@ export interface SiteSettings {
   commander_title: string;
   commander_avatar: string;
   commanders: CommanderProfile[];
+  org_structure: DivisionOrgStructure;
   footer_address: string;
   footer_phone: string;
   footer_editor: string;

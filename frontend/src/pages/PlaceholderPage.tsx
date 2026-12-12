@@ -22,7 +22,7 @@ export const PlaceholderPage: React.FC<PlaceholderPageProps> = ({
   const hasSearchFilters = Boolean(query || category || from || to);
 
   return (
-    <div className="bg-card-bg border border-border-subtle/90 rounded-lg shadow-sm p-6 max-w-3xl mx-auto my-4">
+    <div className="bg-card-bg border border-border-subtle/90 rounded shadow-sm p-6 max-w-3xl mx-auto my-4">
       <div className="flex items-center text-primary-dark mb-3">
         <LuLayers className="w-5 h-5 mr-2" />
         <h2 className="font-serif text-xl font-bold">{sectionTitle}</h2>

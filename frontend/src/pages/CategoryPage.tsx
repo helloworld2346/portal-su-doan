@@ -70,7 +70,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
       <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-start">
         {/* Category Feed (8/12) */}
         <div className="w-full lg:w-8/12 px-2.5 mb-6 lg:mb-0">
-          <div className="bg-card-bg border border-border-subtle/90 rounded-xl shadow-sm p-6">
+          <div className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-6">
             <div className="pb-4 mb-5 border-b border-border-subtle/80 flex items-center justify-between">
               <h1 className="font-serif text-xl sm:text-2xl font-bold text-primary-dark">
                 {categoryTitle}
@@ -91,7 +91,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
                     to={`/bai-viet/${article.slug}`}
                     className="w-full sm:w-56 flex-shrink-0 sm:mr-5 mb-3 sm:mb-0 block group"
                   >
-                    <div className="ratio-16-9 rounded-lg overflow-hidden">
+                    <div className="ratio-16-9 rounded overflow-hidden">
                       <img
                         src={article.thumbnail_url}
                         alt={article.title}
@@ -134,7 +134,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
                   type="button"
                   disabled={safePage === 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-9 px-3 rounded-lg border border-border-subtle text-xs font-semibold text-ink hover:bg-page-bg disabled:opacity-40 inline-flex items-center mr-2 transition-colors"
+                  className="h-9 px-3 rounded border border-border-subtle text-xs font-semibold text-ink hover:bg-page-bg disabled:opacity-40 inline-flex items-center mr-2 transition-colors"
                 >
                   <LuChevronLeft className="w-4 h-4 mr-1" />
                   <span>Trước</span>
@@ -145,7 +145,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
                     key={num}
                     type="button"
                     onClick={() => setPage(num)}
-                    className={`w-9 h-9 mx-1 rounded-lg text-xs font-bold tabular-nums transition-colors ${
+                    className={`w-9 h-9 mx-1 rounded text-xs font-bold tabular-nums transition-colors ${
                       num === safePage
                         ? 'bg-primary text-white shadow-sm'
                         : 'border border-border-subtle text-ink hover:bg-page-bg'
@@ -159,7 +159,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
                   type="button"
                   disabled={safePage === totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="h-9 px-3 rounded-lg border border-border-subtle text-xs font-semibold text-ink hover:bg-page-bg disabled:opacity-40 inline-flex items-center ml-2 transition-colors"
+                  className="h-9 px-3 rounded border border-border-subtle text-xs font-semibold text-ink hover:bg-page-bg disabled:opacity-40 inline-flex items-center ml-2 transition-colors"
                 >
                   <span>Sau</span>
                   <LuChevronRight className="w-4 h-4 ml-1" />
@@ -171,7 +171,9 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
 
         {/* Right Sidebar (4/12) */}
         <aside className="w-full lg:w-4/12 px-2.5">
-          <NoticesBox notices={homeData.notices} />
+          <div className="mb-5">
+            <NoticesBox notices={homeData.notices} />
+          </div>
           <MostViewedBox articles={homeData.most_viewed} />
         </aside>
       </div>

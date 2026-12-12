@@ -15,3 +15,7 @@ uploads/
 # OS & Editor
 .DS_Store
 *.log
+
+# Runtime automatic backups
+backend/backups/
+backups/

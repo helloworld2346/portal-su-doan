@@ -118,6 +118,7 @@ export const ArchivePage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadSpeed, setUploadSpeed] = useState<number>(0);
   const [dragOver, setDragOver] = useState(false);
   const [toast, setToast] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -232,6 +233,33 @@ export const ArchivePage: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const uploadPausedRef = useRef(false);
+  const [uploadPaused, setUploadPaused] = useState(false);
+
+  const handleCancelUpload = () => {
+    uploadPausedRef.current = false;
+    setUploadPaused(false);
+    if (uploadAbortRef.current) {
+      uploadAbortRef.current.abort();
+      uploadAbortRef.current = null;
+    }
+    setUploading(false);
+    setUploadProgress(0);
+    showToast('Đã hủy quá trình tải tệp lên.');
+  };
+
+  const handleTogglePauseUpload = () => {
+    const next = !uploadPausedRef.current;
+    uploadPausedRef.current = next;
+    setUploadPaused(next);
+  };
+
+  const waitWhilePaused = async () => {
+    while (uploadPausedRef.current) {
+      await new Promise((r) => window.setTimeout(r, 250));
+    }
+  };
 
   // Upload a folder selected via <input webkitdirectory> preserving its folder structure
   const handleUploadFolderInput = async (fileList: FileList) => {
@@ -278,18 +306,31 @@ export const ArchivePage: React.FC = () => {
 
       let done = 0;
       for (const [targetId, groupFiles] of groups.entries()) {
-        await archiveApi.uploadFiles(groupFiles, targetId, (pct) => {
-          const overall = Math.round(((done + (pct / 100) * groupFiles.length) / files.length) * 100);
-          setUploadProgress(Math.min(100, overall));
-        });
+        await waitWhilePaused();
+        const ctrl = new AbortController();
+        uploadAbortRef.current = ctrl;
+        await archiveApi.uploadFiles(
+          groupFiles,
+          targetId,
+          (pct) => {
+            const overall = Math.round(((done + (pct / 100) * groupFiles.length) / files.length) * 100);
+            setUploadProgress(Math.min(100, overall));
+          },
+          ctrl.signal
+        );
         done += groupFiles.length;
       }
 
       showToast(`Đã tải lên thư mục gồm ${files.length} tệp tin.`);
       await Promise.all([loadTree(), loadItems()]);
-    } catch {
-      setErrorMsg('Tải thư mục lên thất bại. Vui lòng kiểm tra dung lượng ổ đĩa máy chủ.');
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name !== 'CanceledError') {
+        setErrorMsg('Tải thư mục lên thất bại. Vui lòng kiểm tra dung lượng ổ đĩa máy chủ.');
+      }
     } finally {
+      uploadAbortRef.current = null;
+      uploadPausedRef.current = false;
+      setUploadPaused(false);
       setUploading(false);
       setUploadProgress(0);
       if (folderInputRef.current) folderInputRef.current.value = '';
@@ -380,22 +421,22 @@ export const ArchivePage: React.FC = () => {
   };
 
   const handleDownload = (item: ArchiveItem) => {
-    if (item.is_folder) return;
     const url = archiveApi.getDownloadUrl(item.id);
     const a = document.createElement('a');
     a.href = url;
-    a.download = item.name;
+    a.download = item.is_folder ? `${item.name}.zip` : item.name;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
 
-    // Optimistic download counter bump
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === item.id ? { ...i, download_count: i.download_count + 1 } : i
-      )
-    );
-    setStats((prev) => ({ ...prev, total_downloads: prev.total_downloads + 1 }));
+    if (!item.is_folder) {
+      setItems((prev) =>
+        prev.map((i) =>
+          i.id === item.id ? { ...i, download_count: i.download_count + 1 } : i
+        )
+      );
+      setStats((prev) => ({ ...prev, total_downloads: prev.total_downloads + 1 }));
+    }
   };
 
   const handleCopyLink = async (item: ArchiveItem) => {
@@ -415,27 +456,44 @@ export const ArchivePage: React.FC = () => {
     const files = Array.from(fileList);
     if (files.length === 0) return;
 
-    const maxBytes = 2 * 1024 * 1024 * 1024;
+    const maxBytes = 10 * 1024 * 1024 * 1024;
     const oversized = files.find((f) => f.size > maxBytes);
     if (oversized) {
-      setErrorMsg(`Tệp "${oversized.name}" vượt quá giới hạn 2 GB.`);
+      setErrorMsg(`Tệp "${oversized.name}" vượt quá giới hạn 10 GB.`);
       return;
     }
 
     setUploading(true);
     setUploadProgress(0);
+    setUploadSpeed(0);
     setErrorMsg('');
+    const ctrl = new AbortController();
+    uploadAbortRef.current = ctrl;
     try {
-      await archiveApi.uploadFiles(files, currentFolderId, (pct) => {
-        setUploadProgress(pct);
-      });
+      await archiveApi.uploadFiles(
+        files,
+        currentFolderId,
+        (pct, speed) => {
+          setUploadProgress(pct);
+          if (speed !== undefined) setUploadSpeed(speed);
+        },
+        ctrl.signal,
+        waitWhilePaused
+      );
       showToast(`Đã tải lên thành công ${files.length} tệp tin.`);
       await Promise.all([loadTree(), loadItems()]);
-    } catch {
-      setErrorMsg('Tải tệp lên thất bại. Vui lòng thử lại hoặc kiểm tra dung lượng ổ đĩa máy chủ.');
+    } catch (err: unknown) {
+      const errName = (err as { name?: string })?.name;
+      if (errName !== 'CanceledError' && errName !== 'AbortError') {
+        setErrorMsg('Tải tệp lên thất bại. Vui lòng thử lại hoặc kiểm tra dung lượng ổ đĩa máy chủ.');
+      }
     } finally {
+      uploadAbortRef.current = null;
+      uploadPausedRef.current = false;
+      setUploadPaused(false);
       setUploading(false);
       setUploadProgress(0);
+      setUploadSpeed(0);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -589,7 +647,7 @@ export const ArchivePage: React.FC = () => {
                 Kho lưu trữ trực tuyến
               </h1>
               <p className="text-xs text-white/80 mt-0.5">
-                Tra cứu, tải xuống giáo án, văn bản, mẫu biểu và tư liệu nội bộ toàn Sư đoàn (hỗ trợ tệp đến 2 GB).
+                Tra cứu, tải xuống giáo án, văn bản, mẫu biểu và tư liệu nội bộ toàn Sư đoàn (hỗ trợ tệp lớn đến 10 GB).
               </p>
             </div>
           </div>
@@ -736,16 +794,14 @@ export const ArchivePage: React.FC = () => {
 
             {selectedItem && (
               <>
-                {!selectedItem.is_folder && (
-                  <button
-                    type="button"
-                    onClick={() => handleDownload(selectedItem)}
-                    className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-primary/40 bg-[#E6F4F9] hover:bg-primary hover:text-white text-primary-dark text-xs font-bold transition-colors"
-                  >
-                    <LuDownload className="w-3.5 h-3.5 mr-1" />
-                    Tải xuống
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => handleDownload(selectedItem)}
+                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-primary/40 bg-[#E6F4F9] hover:bg-primary hover:text-white text-primary-dark text-xs font-bold transition-colors"
+                >
+                  <LuDownload className="w-3.5 h-3.5 mr-1" />
+                  {selectedItem.is_folder ? 'Tải thư mục (.zip)' : 'Tải xuống'}
+                </button>
 
                 <button
                   type="button"
@@ -920,12 +976,35 @@ export const ArchivePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Upload Progress Bar */}
+        {/* Upload Progress Bar with Pause / Cancel */}
         {uploading && (
           <div className="px-4 py-2.5 bg-[#E6F4F9] border-b border-primary/20">
-            <div className="flex items-center justify-between text-xs font-semibold text-primary-dark mb-1">
-              <span>Đang tải tệp lên máy chủ nội bộ...</span>
-              <span className="tabular-nums">{uploadProgress}%</span>
+            <div className="flex items-center justify-between text-xs font-semibold text-primary-dark mb-1.5">
+              <span>
+                {uploadPaused
+                  ? 'Đã tạm dừng hàng đợi tải lên...'
+                  : 'Đang tải tệp lên máy chủ nội bộ...'}
+              </span>
+              <div className="flex items-center">
+                <span className="tabular-nums mr-3">
+                  {uploadProgress}%
+                  {uploadSpeed > 0 ? ` • ${uploadSpeed.toFixed(1)} MB/s` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleTogglePauseUpload}
+                  className="px-2.5 py-0.5 rounded border border-primary/40 bg-white hover:bg-page-bg text-primary-dark text-[11px] font-bold mr-1.5"
+                >
+                  {uploadPaused ? 'Tiếp tục' : 'Tạm dừng'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelUpload}
+                  className="px-2.5 py-0.5 rounded bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11px] font-bold"
+                >
+                  Hủy tải lên
+                </button>
+              </div>
             </div>
             <div className="w-full h-2 bg-white rounded overflow-hidden">
               <div
@@ -1137,7 +1216,7 @@ export const ArchivePage: React.FC = () => {
                     Thả tệp tin vào đây để tải lên thư mục hiện tại
                   </div>
                   <div className="text-xs text-ink-muted mt-1">
-                    Hỗ trợ PDF, Word, Excel, PowerPoint, RAR/ZIP, Ảnh, Video (tối đa 2 GB/tệp)
+                    Hỗ trợ PDF, Word, Excel, PowerPoint, RAR/ZIP, Ảnh, Video (tối đa 10 GB/tệp)
                   </div>
                 </div>
               </div>
@@ -1310,19 +1389,17 @@ export const ArchivePage: React.FC = () => {
                                 <LuEye className="w-3.5 h-3.5" />
                               </button>
                             )}
-                            {!item.is_folder && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDownload(item);
-                                }}
-                                className="p-1.5 rounded text-[#1F5B37] hover:bg-white mr-1"
-                                title="Tải xuống"
-                              >
-                                <LuDownload className="w-3.5 h-3.5" />
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownload(item);
+                              }}
+                              className="p-1.5 rounded text-[#1F5B37] hover:bg-white mr-1"
+                              title={item.is_folder ? 'Tải thư mục (.zip)' : 'Tải xuống'}
+                            >
+                              <LuDownload className="w-3.5 h-3.5" />
+                            </button>
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1812,17 +1889,30 @@ export const ArchivePage: React.FC = () => {
           {contextMenu.item ? (
             <>
               {contextMenu.item.is_folder ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    openFolder(contextMenu.item!.id);
-                    setContextMenu(null);
-                  }}
-                  className="w-full px-3.5 py-2 text-left hover:bg-page-bg flex items-center font-semibold"
-                >
-                  <LuFolderOpen className="w-4 h-4 mr-2.5 text-[#D97706]" />
-                  Mở thư mục
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openFolder(contextMenu.item!.id);
+                      setContextMenu(null);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-page-bg flex items-center font-semibold"
+                  >
+                    <LuFolderOpen className="w-4 h-4 mr-2.5 text-[#D97706]" />
+                    Mở thư mục
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleDownload(contextMenu.item!);
+                      setContextMenu(null);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-page-bg flex items-center font-bold text-[#1F5B37]"
+                  >
+                    <LuDownload className="w-4 h-4 mr-2.5" />
+                    Tải thư mục (.zip)
+                  </button>
+                </>
               ) : (
                 <>
                   {isPreviewable(contextMenu.item) && (

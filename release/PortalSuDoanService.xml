@@ -1,0 +1,19 @@
+<service>
+  <id>PortalSuDoan5</id>
+  <name>Cổng thông tin điện tử Sư đoàn 5</name>
+  <description>Hệ thống Cổng thông tin điện tử nội bộ &amp; CMS Sư đoàn 5 (Quân khu 7)</description>
+  <executable>%BASE%\PortalSuDoan.exe</executable>
+  <workingdirectory>%BASE%</workingdirectory>
+  <startmode>Automatic</startmode>
+  <depend>postgresql-x64-16</depend>
+
+  <logpath>%BASE%\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="none"/>
+</service>

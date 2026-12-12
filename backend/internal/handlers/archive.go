@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"archive/zip"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,7 +23,7 @@ import (
 	"gorm.io/gorm"
 )
 
-const maxArchiveUploadBytes int64 = 2 << 30 // 2 GB per file
+const maxArchiveUploadBytes int64 = 10 << 30 // 10 GB per file
 
 // ArchiveHandler serves the online document archive explorer (/kho-luu-tru).
 type ArchiveHandler struct {
@@ -200,7 +201,11 @@ func (h *ArchiveHandler) DownloadItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tệp tin"})
 		return
 	}
-	if item.IsFolder || item.FilePath == "" {
+	if item.IsFolder {
+		h.streamFolderZip(c, item)
+		return
+	}
+	if item.FilePath == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Mục này không phải tệp tin có thể tải xuống"})
 		return
 	}
@@ -220,6 +225,48 @@ func (h *ArchiveHandler) DownloadItem(c *gin.Context) {
 		c.Header("Content-Type", item.MimeType)
 	}
 	c.File(item.FilePath)
+}
+
+// streamFolderZip streams a folder and all its descendants as an uncompressed .zip archive for maximum LAN speed.
+func (h *ArchiveHandler) streamFolderZip(c *gin.Context, folder models.ArchiveItem) {
+	zipName := folder.Name + ".zip"
+	encodedName := url.PathEscape(zipName)
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"; filename*=UTF-8''%s`, zipName, encodedName))
+	c.Header("Content-Type", "application/zip")
+
+	zw := zip.NewWriter(c.Writer)
+	defer zw.Close()
+
+	buf := make([]byte, 4<<20)
+	var addFolderToZip func(parentID uint, relPrefix string)
+	addFolderToZip = func(parentID uint, relPrefix string) {
+		var children []models.ArchiveItem
+		h.DB.Where("parent_id = ?", parentID).Order("is_folder DESC, name ASC").Find(&children)
+		for _, child := range children {
+			entryPath := filepath.ToSlash(filepath.Join(relPrefix, child.Name))
+			if child.IsFolder {
+				_, _ = zw.Create(entryPath + "/")
+				addFolderToZip(child.ID, entryPath)
+			} else if child.FilePath != "" {
+				f, err := os.Open(child.FilePath)
+				if err != nil {
+					continue
+				}
+				hdr := &zip.FileHeader{
+					Name:   entryPath,
+					Method: zip.Store, // No CPU compression overhead -> full LAN/disk speed
+				}
+				hdr.Modified = child.UpdatedAt
+				w, err := zw.CreateHeader(hdr)
+				if err == nil {
+					_, _ = io.CopyBuffer(w, f, buf)
+				}
+				_ = f.Close()
+			}
+		}
+	}
+
+	addFolderToZip(folder.ID, folder.Name)
 }
 
 // PreviewItem serves an uploaded file inline for PDF/image quick preview.
@@ -399,7 +446,9 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 			return
 		}
 
-		written, copyErr := io.Copy(dst, io.LimitReader(part, maxArchiveUploadBytes+1))
+		// Use 4 MB buffer for high-speed LAN streaming (128x fewer syscalls than default 32 KB)
+		buf := make([]byte, 4<<20)
+		written, copyErr := io.CopyBuffer(dst, io.LimitReader(part, maxArchiveUploadBytes+1), buf)
 		_ = dst.Close()
 		_ = part.Close()
 

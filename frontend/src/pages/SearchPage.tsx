@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LuClock, LuEye, LuRotateCcw, LuSearch } from 'react-icons/lu';
 import { Article, HomeData } from '../types';
-import { MOCK_ALL_ARTICLES } from '../data/mockData';
 import { USE_MOCK_API, portalApi } from '../api';
 import { formatArticleDateTime } from '../utils/format';
 
@@ -43,7 +42,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
         if (active) setRemoteResults(res.items || []);
       })
       .catch(() => {
-        if (active) setRemoteResults(null);
+        if (active) setRemoteResults([]);
       });
     return () => {
       active = false;
@@ -81,13 +80,20 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
   };
 
   const results = useMemo(() => {
-    if (!USE_MOCK_API && remoteResults !== null) return remoteResults;
+    if (!USE_MOCK_API) return remoteResults || [];
     const q = (searchParams.get('q') || '').trim().toLowerCase();
     const cat = searchParams.get('category') || '';
     const from = searchParams.get('from') || '';
     const to = searchParams.get('to') || '';
 
-    return MOCK_ALL_ARTICLES.filter((article) => {
+    const pool = [
+      ...homeData.featured_articles,
+      ...homeData.latest_articles,
+      ...homeData.home_categories.flatMap((g) => g.articles),
+    ];
+    const unique = Array.from(new Map(pool.map((a) => [a.id, a])).values());
+
+    return unique.filter((article) => {
       if (q) {
         const hay = `${article.title} ${article.sapo} ${article.category_name}`.toLowerCase();
         if (!hay.includes(q)) return false;

@@ -108,7 +108,7 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
             {/* Official Title & Name */}
             <div className="flex-1 text-center md:text-left">
               <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#9A6329]">
-                {settings.unit_name} • {settings.unit_subname}
+                {settings.unit_name} - {settings.unit_subname}
               </div>
 
               <div className="mt-3 text-base sm:text-lg font-semibold text-[#5C3A1B]">

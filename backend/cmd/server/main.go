@@ -6,11 +6,13 @@ import (
 	"os"
 	"strings"
 
+	"portal-su-doan/backend/internal/backup"
 	"portal-su-doan/backend/internal/config"
 	"portal-su-doan/backend/internal/database"
 	"portal-su-doan/backend/internal/handlers"
 	"portal-su-doan/backend/internal/middleware"
 	"portal-su-doan/backend/internal/models"
+	"portal-su-doan/backend/web"
 
 	"github.com/gin-gonic/gin"
 )
@@ -68,6 +70,10 @@ func main() {
 	if err := database.SeedAll(db); err != nil {
 		log.Fatalf("[DB] Fatal seed error: %v", err)
 	}
+
+	// Start automatic monthly -> quarterly (3 months) -> yearly (4 quarters) backup scheduler
+	backupScheduler := backup.NewScheduler(db, cfg)
+	backupScheduler.Start()
 
 	r := gin.Default()
 	r.Use(corsMiddleware(cfg.CORSOrigins))
@@ -159,6 +165,10 @@ func main() {
 			// Online Archive Management (Admin + Editor)
 			editorGroup.POST("/archive/folders", archiveHandler.CreateFolder)
 			editorGroup.POST("/archive/upload", archiveHandler.UploadFiles)
+			editorGroup.POST("/archive/upload/init", archiveHandler.InitChunkUpload)
+			editorGroup.POST("/archive/upload/chunk", archiveHandler.UploadChunk)
+			editorGroup.POST("/archive/upload/complete", archiveHandler.CompleteChunkUpload)
+			editorGroup.DELETE("/archive/upload/:upload_id", archiveHandler.CancelChunkUpload)
 			editorGroup.PUT("/archive/items/:id", archiveHandler.RenameItem)
 			editorGroup.POST("/archive/items/:id/move", archiveHandler.MoveItem)
 			editorGroup.POST("/archive/items/:id/copy", archiveHandler.CopyItem)
@@ -193,8 +203,14 @@ func main() {
 
 			auditHandler := handlers.NewAuditHandler(db)
 			adminGroup.GET("/audit-logs", auditHandler.List)
+
+			adminGroup.GET("/backups", backupScheduler.ListBackupsHandler)
+			adminGroup.POST("/backups/run", backupScheduler.RunNowHandler)
 		}
 	}
+
+	// Serve embedded React/Vite frontend with SPA fallback
+	web.RegisterSPA(r)
 
 	addr := ":" + cfg.Port
 	log.Printf("[SERVER] Portal Su Doan 5 Backend listening on http://localhost%s (env=%s)\n", addr, cfg.AppEnv)

@@ -6,7 +6,7 @@ import { USE_MOCK_API, cmsApi } from '../../api';
 import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { CommanderProfile, DeputyCommander, OrgUnitItem } from '../../types';
 
-type TabKey = 'commanders' | 'deputies' | 'regiments' | 'battalions' | 'companies';
+type TabKey = 'commanders' | 'deputies' | 'battalions' | 'companies';
 
 export const CmsLeadershipPage: React.FC = () => {
   const { settings, setSettings } = useAppStore();
@@ -253,9 +253,8 @@ export const CmsLeadershipPage: React.FC = () => {
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: 'commanders', label: 'Đảng ủy & Thủ trưởng Sư đoàn' },
     { key: 'deputies', label: 'Các Phó Thủ trưởng (có ảnh)' },
-    { key: 'regiments', label: 'Các Trung đoàn (Logo)' },
-    { key: 'battalions', label: 'Các Tiểu đoàn trực thuộc (Logo)' },
-    { key: 'companies', label: 'Các Đại đội trực thuộc (Logo)' },
+    { key: 'battalions', label: 'Các Tiểu đoàn trực thuộc' },
+    { key: 'companies', label: 'Các Đại đội trực thuộc' },
   ];
 
   return (
@@ -508,16 +507,6 @@ export const CmsLeadershipPage: React.FC = () => {
                   className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded"
                 />
               </div>
-              <div className="w-full sm:w-4/12 px-2 mb-2">
-                <label className="block font-semibold mb-1">Ghi chú phụ trách</label>
-                <input
-                  type="text"
-                  value={depNote}
-                  onChange={(e) => setDepNote(e.target.value)}
-                  placeholder="Phụ trách công tác Tham mưu, Huấn luyện..."
-                  className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded"
-                />
-              </div>
             </div>
 
             <div className="-mx-2 flex flex-wrap items-end">
@@ -548,7 +537,6 @@ export const CmsLeadershipPage: React.FC = () => {
                 <tr className="bg-page-bg border-b border-border-subtle text-ink-muted uppercase text-[11px] font-bold">
                   <th className="py-3 px-4 w-20">Ảnh</th>
                   <th className="py-3 px-4">Chức vụ &amp; Họ tên</th>
-                  <th className="py-3 px-4">Lĩnh vực phụ trách</th>
                   <th className="py-3 px-4 w-64">Thay ảnh chân dung</th>
                   <th className="py-3 px-4 text-right">Xóa</th>
                 </tr>
@@ -577,7 +565,6 @@ export const CmsLeadershipPage: React.FC = () => {
                         {d.rank} {d.full_name}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-ink-muted">{d.unit_note}</td>
                     <td className="py-3 px-4">
                       <ImageUploadField
                         label=""
@@ -604,53 +591,7 @@ export const CmsLeadershipPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: Regiments (Logo Upload) */}
-      {activeTab === 'regiments' && (
-        <div className="bg-white rounded-md border border-border-subtle shadow-sm overflow-x-auto text-xs">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-page-bg border-b border-border-subtle text-ink-muted uppercase text-[11px] font-bold">
-                <th className="py-3 px-4 w-20">Logo</th>
-                <th className="py-3 px-4">Tên Trung đoàn</th>
-                <th className="py-3 px-4">Ghi chú</th>
-                <th className="py-3 px-4 w-72">Tải / Đổi Logo đơn vị</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle">
-              {settings.org_structure.regiments.map((r) => (
-                <tr key={r.id} className="hover:bg-page-bg/60">
-                  <td className="py-3 px-4">
-                    {r.logo_url ? (
-                      <img
-                        src={r.logo_url}
-                        alt={r.name}
-                        className="w-11 h-11 object-contain rounded border border-border-subtle bg-page-bg p-0.5"
-                      />
-                    ) : (
-                      <div className="w-11 h-11 rounded bg-page-bg border border-border-subtle flex items-center justify-center font-bold text-ink-muted">
-                        E
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 font-bold text-ink">{r.name}</td>
-                  <td className="py-3 px-4 text-ink-muted">{r.note}</td>
-                  <td className="py-3 px-4">
-                    <ImageUploadField
-                      label=""
-                      category="logos"
-                      value={r.logo_url || ''}
-                      onChange={(url) => updateRegimentLogo(r.id, url)}
-                      compact
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* TAB 4 & TAB 5: Battalions & Companies (with Logo Upload) */}
+      {/* TAB 3 & TAB 4: Battalions & Companies */}
       {(activeTab === 'battalions' || activeTab === 'companies') && (
         <div className="space-y-5 text-xs">
           <form
@@ -701,25 +642,14 @@ export const CmsLeadershipPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="-mx-2 flex flex-wrap items-end">
-              <div className="w-full sm:w-10/12 px-2 mb-2 sm:mb-0">
-                <ImageUploadField
-                  label="Logo đơn vị"
-                  category="logos"
-                  value={unitLogo}
-                  onChange={setUnitLogo}
-                  compact
-                />
-              </div>
-              <div className="w-full sm:w-2/12 px-2">
-                <button
-                  type="submit"
-                  className="w-full h-8 inline-flex items-center justify-center rounded bg-primary hover:bg-primary-dark text-white font-bold"
-                >
-                  <LuPlus className="w-4 h-4 mr-1" />
-                  Thêm
-                </button>
-              </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="h-8 px-5 inline-flex items-center justify-center rounded bg-primary hover:bg-primary-dark text-white font-bold"
+              >
+                <LuPlus className="w-4 h-4 mr-1" />
+                Thêm đơn vị
+              </button>
             </div>
           </form>
 
@@ -727,44 +657,20 @@ export const CmsLeadershipPage: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-page-bg border-b border-border-subtle text-ink-muted uppercase text-[11px] font-bold">
-                  <th className="py-3 px-4 w-16">Logo</th>
-                  <th className="py-3 px-4 w-24">Phiên hiệu</th>
+                  <th className="py-3 px-4 w-28">Phiên hiệu</th>
                   <th className="py-3 px-4">Tên đơn vị</th>
                   <th className="py-3 px-4">Chuyên ngành</th>
-                  <th className="py-3 px-4 w-64">Tải / Đổi Logo</th>
                   <th className="py-3 px-4 text-right">Xóa</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {settings.org_structure[activeTab].map((u) => (
                   <tr key={u.id} className="hover:bg-page-bg/60">
-                    <td className="py-3 px-4">
-                      {u.logo_url ? (
-                        <img
-                          src={u.logo_url}
-                          alt={u.name}
-                          className="w-10 h-10 object-contain rounded border border-border-subtle bg-page-bg p-0.5"
-                        />
-                      ) : (
-                        <span className="w-10 h-10 rounded bg-primary text-white font-mono text-xs font-extrabold uppercase flex items-center justify-center">
-                          {u.code}
-                        </span>
-                      )}
-                    </td>
                     <td className="py-3 px-4 font-mono font-bold text-primary-dark">
                       {u.code}
                     </td>
                     <td className="py-3 px-4 font-bold text-ink">{u.name}</td>
                     <td className="py-3 px-4 text-ink-muted">{u.specialty}</td>
-                    <td className="py-3 px-4">
-                      <ImageUploadField
-                        label=""
-                        category="logos"
-                        value={u.logo_url || ''}
-                        onChange={(url) => updateOrgUnitLogo(activeTab, u.id, url)}
-                        compact
-                      />
-                    </td>
                     <td className="py-3 px-4 text-right">
                       <button
                         type="button"

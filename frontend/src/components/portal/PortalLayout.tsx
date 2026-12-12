@@ -231,7 +231,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
               &copy; {new Date().getFullYear()} {settings.site_title}. Lưu hành nội bộ trên mạng truyền số liệu quân sự.
             </span>
             <span className="mt-1 sm:mt-0">
-              {settings.unit_name} • {settings.unit_subname}
+              {settings.unit_name} - {settings.unit_subname}
             </span>
           </div>
         </div>

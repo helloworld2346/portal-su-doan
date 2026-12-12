@@ -44,3 +44,13 @@ be-test: ## Chạy unit tests Go Backend
 
 clean: ## Xóa thư mục build tạm của Frontend
 	rm -rf frontend/dist
+
+release-windows: check-chrome78
+	cd frontend && npx tsc --noEmit && npx vite build
+	rm -rf backend/web/dist && mkdir -p backend/web/dist && cp -R frontend/dist/. backend/web/dist/
+	mkdir -p release
+	cd backend && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o ../release/PortalSuDoan.exe ./cmd/server
+	cp deployment/windows/PortalSuDoanService.xml release/
+	cp deployment/windows/.env.production.example release/
+	cp deployment/windows/README-DEPLOY-WINDOWS.md release/
+	@echo "Windows release ready in ./release/PortalSuDoan.exe"

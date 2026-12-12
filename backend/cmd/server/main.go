@@ -116,16 +116,68 @@ func main() {
 	cms := api.Group("/cms")
 	cms.Use(middleware.RequireAuth(db, cfg.JWTSecret))
 	{
-		// Admin-only User & Password Reset Management
-		userHandler := handlers.NewUserHandler(db)
-		adminUsers := cms.Group("/users")
-		adminUsers.Use(middleware.RequireRoles(models.RoleAdmin))
+		// Categorized Disk Upload (all authenticated CMS roles: ./uploads/<category>/YYYY/MM/<uuid>.<ext>)
+		uploadHandler := handlers.NewUploadHandler(cfg)
+		cms.POST("/upload", uploadHandler.Upload)
+
+		// Articles & Workflow (Admin, Editor, Contributor with handler-level ownership/status enforcement)
+		articleHandler := handlers.NewCmsArticleHandler(db)
+		cms.GET("/articles", articleHandler.List)
+		cms.POST("/articles", articleHandler.Create)
+		cms.PUT("/articles/:id", articleHandler.Update)
+		cms.DELETE("/articles/:id", articleHandler.Delete)
+		cms.POST("/articles/:id/submit", articleHandler.Submit)
+		cms.POST("/articles/:id/publish", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Publish)
+		cms.POST("/articles/:id/reject", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Reject)
+		cms.POST("/articles/:id/hide", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Hide)
+
+		// Resource Handlers (Media, Menus, Internal Links, Categories, Settings, Unit Histories)
+		resHandler := handlers.NewCmsResourceHandler(db)
+
+		// Admin + Editor: Media, Settings (Marquee, Commanders, OrgStructure, Banners), Unit Histories
+		editorGroup := cms.Group("")
+		editorGroup.Use(middleware.RequireRoles(models.RoleAdmin, models.RoleEditor))
 		{
-			adminUsers.GET("", userHandler.List)
-			adminUsers.POST("", userHandler.Create)
-			adminUsers.PUT("/:id", userHandler.Update)
-			adminUsers.DELETE("/:id", userHandler.Delete)
-			adminUsers.POST("/:id/reset-password", userHandler.ResetPassword)
+			editorGroup.GET("/media", resHandler.ListMedia)
+			editorGroup.POST("/media", resHandler.CreateMedia)
+			editorGroup.PUT("/media/:id", resHandler.UpdateMedia)
+			editorGroup.DELETE("/media/:id", resHandler.DeleteMedia)
+
+			editorGroup.GET("/settings", resHandler.GetSettings)
+			editorGroup.PUT("/settings", resHandler.UpdateSettings)
+
+			editorGroup.GET("/unit-histories", resHandler.ListUnitHistories)
+			editorGroup.PUT("/unit-histories/:slug", resHandler.UpdateUnitHistory)
+		}
+
+		// Admin-only: Users, Menus 2-level, Internal Links, Categories
+		adminGroup := cms.Group("")
+		adminGroup.Use(middleware.RequireRoles(models.RoleAdmin))
+		{
+			userHandler := handlers.NewUserHandler(db)
+			adminGroup.GET("/users", userHandler.List)
+			adminGroup.POST("/users", userHandler.Create)
+			adminGroup.PUT("/users/:id", userHandler.Update)
+			adminGroup.DELETE("/users/:id", userHandler.Delete)
+			adminGroup.POST("/users/:id/reset-password", userHandler.ResetPassword)
+
+			adminGroup.GET("/menus", resHandler.ListMenus)
+			adminGroup.POST("/menus", resHandler.CreateMenu)
+			adminGroup.PUT("/menus/:id", resHandler.UpdateMenu)
+			adminGroup.DELETE("/menus/:id", resHandler.DeleteMenu)
+
+			adminGroup.GET("/internal-links", resHandler.ListLinks)
+			adminGroup.POST("/internal-links", resHandler.CreateLink)
+			adminGroup.PUT("/internal-links/:id", resHandler.UpdateLink)
+			adminGroup.DELETE("/internal-links/:id", resHandler.DeleteLink)
+
+			adminGroup.GET("/categories", resHandler.ListCategories)
+			adminGroup.POST("/categories", resHandler.CreateCategory)
+			adminGroup.PUT("/categories/:id", resHandler.UpdateCategory)
+			adminGroup.DELETE("/categories/:id", resHandler.DeleteCategory)
+
+			auditHandler := handlers.NewAuditHandler(db)
+			adminGroup.GET("/audit-logs", auditHandler.List)
 		}
 	}
 

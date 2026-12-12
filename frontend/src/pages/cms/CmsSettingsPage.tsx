@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { LuCheck, LuSave } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { USE_MOCK_API, cmsApi } from '../../api';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 
 export const CmsSettingsPage: React.FC = () => {
   const { settings, setSettings, currentUser } = useAppStore();
@@ -12,21 +14,36 @@ export const CmsSettingsPage: React.FC = () => {
   const [footerAddress, setFooterAddress] = useState(settings.footer_address);
   const [footerPhone, setFooterPhone] = useState(settings.footer_phone);
   const [saved, setSaved] = useState(false);
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
 
   const isAdmin = currentUser?.role === 'admin';
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    setSettings((prev) => ({
-      ...prev,
-      site_title: isAdmin ? siteTitle.trim() : prev.site_title,
-      unit_name: isAdmin ? unitName.trim() : prev.unit_name,
-      unit_subname: isAdmin ? unitSubname.trim() : prev.unit_subname,
+    setConfirmSaveOpen(true);
+  };
+
+  const executeSave = async () => {
+    setConfirmSaveOpen(false);
+    const patch = {
+      site_title: isAdmin ? siteTitle.trim() : settings.site_title,
+      unit_name: isAdmin ? unitName.trim() : settings.unit_name,
+      unit_subname: isAdmin ? unitSubname.trim() : settings.unit_subname,
       slogan: slogan.trim(),
-      footer_editor: isAdmin ? footerEditor.trim() : prev.footer_editor,
-      footer_address: isAdmin ? footerAddress.trim() : prev.footer_address,
-      footer_phone: isAdmin ? footerPhone.trim() : prev.footer_phone,
-    }));
+      footer_editor: isAdmin ? footerEditor.trim() : settings.footer_editor,
+      footer_address: isAdmin ? footerAddress.trim() : settings.footer_address,
+      footer_phone: isAdmin ? footerPhone.trim() : settings.footer_phone,
+    };
+    if (!USE_MOCK_API) {
+      try {
+        const updated = await cmsApi.settings.update(patch);
+        setSettings(updated);
+      } catch {
+        return;
+      }
+    } else {
+      setSettings((prev) => ({ ...prev, ...patch }));
+    }
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2500);
   };
@@ -154,6 +171,16 @@ export const CmsSettingsPage: React.FC = () => {
           </button>
         </div>
       </form>
+
+      <ConfirmModal
+        open={confirmSaveOpen}
+        title="Xác nhận lưu cấu hình hệ thống"
+        message="Bạn có chắc chắn muốn lưu các thay đổi cấu hình định danh Sư đoàn và khẩu hiệu chạy chữ?"
+        confirmLabel="Lưu cấu hình"
+        variant="primary"
+        onConfirm={executeSave}
+        onCancel={() => setConfirmSaveOpen(false)}
+      />
     </div>
   );
 };

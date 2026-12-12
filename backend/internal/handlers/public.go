@@ -77,17 +77,44 @@ func (h *PublicHandler) GetHome(c *gin.Context) {
 		Limit(6).
 		Find(&featured)
 
+	usedIDs := make(map[uint]bool)
+	for _, a := range featured {
+		if len(usedIDs) < 3 {
+			usedIDs[a.ID] = true
+		}
+	}
+
 	var commanderArticles []models.Article
 	h.DB.Where("status = ? AND is_commander = ?", models.StatusPublished, true).
 		Order("published_at DESC").
 		Limit(5).
 		Find(&commanderArticles)
 
-	var latest []models.Article
+	var latestPool []models.Article
 	h.DB.Where("status = ? AND is_notice = ? AND is_commander = ?", models.StatusPublished, false, false).
 		Order("published_at DESC").
-		Limit(6).
-		Find(&latest)
+		Limit(16).
+		Find(&latestPool)
+
+	latest := make([]models.Article, 0, 6)
+	latestUsedFallback := make([]models.Article, 0, 6)
+	for _, a := range latestPool {
+		if usedIDs[a.ID] {
+			latestUsedFallback = append(latestUsedFallback, a)
+			continue
+		}
+		latest = append(latest, a)
+		usedIDs[a.ID] = true
+		if len(latest) >= 6 {
+			break
+		}
+	}
+	for _, a := range latestUsedFallback {
+		if len(latest) >= 6 {
+			break
+		}
+		latest = append(latest, a)
+	}
 
 	var mediaItems []models.MediaItem
 	h.DB.Where("is_active = ?", true).Order("sort_order ASC, id DESC").Find(&mediaItems)
@@ -101,11 +128,33 @@ func (h *PublicHandler) GetHome(c *gin.Context) {
 	}
 	categoryGroups := make([]homeCategoryGroup, 0, len(homeCats))
 	for _, cat := range homeCats {
-		var catArticles []models.Article
+		var catPool []models.Article
 		h.DB.Where("status = ? AND category_slug = ? AND is_notice = ?", models.StatusPublished, cat.Slug, false).
 			Order("published_at DESC").
-			Limit(5).
-			Find(&catArticles)
+			Limit(15).
+			Find(&catPool)
+
+		catArticles := make([]models.Article, 0, 6)
+		catUsedFallback := make([]models.Article, 0, 6)
+		for _, a := range catPool {
+			if usedIDs[a.ID] {
+				catUsedFallback = append(catUsedFallback, a)
+				continue
+			}
+			catArticles = append(catArticles, a)
+			usedIDs[a.ID] = true
+			if len(catArticles) >= 6 {
+				break
+			}
+		}
+		// Push already-shown articles to the back so every block stays full
+		for _, a := range catUsedFallback {
+			if len(catArticles) >= 6 {
+				break
+			}
+			catArticles = append(catArticles, a)
+		}
+
 		categoryGroups = append(categoryGroups, homeCategoryGroup{
 			Category: cat,
 			Articles: catArticles,

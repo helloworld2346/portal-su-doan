@@ -11,4 +11,4 @@ export type {
   LoginPayload,
   UpdateProfilePayload,
 } from './auth';
-export { CMS_ENDPOINTS } from './cms';
+export { CMS_ENDPOINTS, cmsApi } from './cms';

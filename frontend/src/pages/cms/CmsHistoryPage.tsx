@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { LuCheck, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
 import { ImageUploadField } from '../../components/cms/ImageUploadField';
+import { USE_MOCK_API, cmsApi } from '../../api';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { HistoryMilestone, UnitHistoryProfile } from '../../types';
 
 export const CmsHistoryPage: React.FC = () => {
@@ -21,11 +23,36 @@ export const CmsHistoryPage: React.FC = () => {
   // New gallery photo form
   const [galImage, setGalImage] = useState('');
   const [galCaption, setGalCaption] = useState('');
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'saveUnit' }
+    | { type: 'addMilestone' }
+    | { type: 'removeMilestone'; idx: number; title: string }
+    | { type: 'addGallery' }
+    | { type: 'removeGallery'; idx: number }
+    | null
+  >(null);
 
   const currentUnit =
     unitHistories.find((u) => u.slug === selectedSlug) || unitHistories[0];
 
   if (!currentUnit) return null;
+
+  const persistCurrentUnit = async (unitToSave: UnitHistoryProfile, msg?: string) => {
+    if (!USE_MOCK_API) {
+      try {
+        const updated = await cmsApi.unitHistories.update(
+          unitToSave.slug,
+          unitToSave
+        );
+        setUnitHistories((prev) =>
+          prev.map((u) => (u.slug === updated.slug ? updated : u))
+        );
+      } catch {
+        return;
+      }
+    }
+    showSaved(msg);
+  };
 
   const showSaved = (msg = 'Đã lưu lịch sử đơn vị!') => {
     setSavedToast(msg);
@@ -43,23 +70,7 @@ export const CmsHistoryPage: React.FC = () => {
   const handleAddMilestone = (e: React.FormEvent) => {
     e.preventDefault();
     if (!msPeriod.trim() || !msTitle.trim()) return;
-    const item: HistoryMilestone = {
-      period: msPeriod.trim(),
-      title: msTitle.trim(),
-      description: msDesc.trim(),
-      image_url: msImage.trim() || currentUnit.hero_image,
-      caption: msCaption.trim() || msTitle.trim(),
-    };
-    updateCurrentUnit((u) => ({
-      ...u,
-      timeline: [...u.timeline, item],
-    }));
-    setMsPeriod('');
-    setMsTitle('');
-    setMsDesc('');
-    setMsImage('');
-    setMsCaption('');
-    showSaved('Đã thêm mốc son lịch sử mới!');
+    setConfirmAction({ type: 'addMilestone' });
   };
 
   const updateMilestone = (
@@ -76,32 +87,83 @@ export const CmsHistoryPage: React.FC = () => {
   };
 
   const removeMilestone = (idx: number) => {
-    updateCurrentUnit((u) => ({
-      ...u,
-      timeline: u.timeline.filter((_, i) => i !== idx),
-    }));
+    const target = currentUnit.timeline[idx];
+    setConfirmAction({
+      type: 'removeMilestone',
+      idx,
+      title: target?.title || `Mốc #${idx + 1}`,
+    });
   };
 
   const handleAddGallery = (e: React.FormEvent) => {
     e.preventDefault();
     if (!galImage.trim()) return;
-    updateCurrentUnit((u) => ({
-      ...u,
-      gallery: [
-        ...u.gallery,
-        { image_url: galImage.trim(), caption: galCaption.trim() },
-      ],
-    }));
-    setGalImage('');
-    setGalCaption('');
-    showSaved('Đã thêm ảnh tư liệu!');
+    setConfirmAction({ type: 'addGallery' });
   };
 
   const removeGallery = (idx: number) => {
-    updateCurrentUnit((u) => ({
-      ...u,
-      gallery: u.gallery.filter((_, i) => i !== idx),
-    }));
+    setConfirmAction({ type: 'removeGallery', idx });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'saveUnit') {
+      await persistCurrentUnit(currentUnit);
+      return;
+    }
+
+    if (action.type === 'addMilestone') {
+      const item: HistoryMilestone = {
+        period: msPeriod.trim(),
+        title: msTitle.trim(),
+        description: msDesc.trim(),
+        image_url: msImage.trim() || currentUnit.hero_image,
+        caption: msCaption.trim() || msTitle.trim(),
+      };
+      updateCurrentUnit((u) => ({
+        ...u,
+        timeline: [...u.timeline, item],
+      }));
+      setMsPeriod('');
+      setMsTitle('');
+      setMsDesc('');
+      setMsImage('');
+      setMsCaption('');
+      showSaved('Đã thêm mốc son lịch sử mới!');
+      return;
+    }
+
+    if (action.type === 'removeMilestone') {
+      updateCurrentUnit((u) => ({
+        ...u,
+        timeline: u.timeline.filter((_, i) => i !== action.idx),
+      }));
+      return;
+    }
+
+    if (action.type === 'addGallery') {
+      updateCurrentUnit((u) => ({
+        ...u,
+        gallery: [
+          ...u.gallery,
+          { image_url: galImage.trim(), caption: galCaption.trim() },
+        ],
+      }));
+      setGalImage('');
+      setGalCaption('');
+      showSaved('Đã thêm ảnh tư liệu!');
+      return;
+    }
+
+    if (action.type === 'removeGallery') {
+      updateCurrentUnit((u) => ({
+        ...u,
+        gallery: u.gallery.filter((_, i) => i !== action.idx),
+      }));
+    }
   };
 
   return (
@@ -149,7 +211,7 @@ export const CmsHistoryPage: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => showSaved()}
+            onClick={() => setConfirmAction({ type: 'saveUnit' })}
             className="inline-flex items-center px-3.5 py-1.5 rounded bg-primary hover:bg-primary-dark text-white font-bold transition-colors"
           >
             <LuSave className="w-3.5 h-3.5 mr-1.5" />
@@ -240,6 +302,7 @@ export const CmsHistoryPage: React.FC = () => {
           <div className="w-full md:w-5/12 px-2.5 mt-4 md:mt-0 space-y-3">
             <ImageUploadField
               label="Ảnh đại diện trang Lịch sử"
+              category="history"
               value={currentUnit.hero_image}
               onChange={(url) =>
                 updateCurrentUnit((u) => ({ ...u, hero_image: url }))
@@ -332,6 +395,7 @@ export const CmsHistoryPage: React.FC = () => {
                 <div className="w-full md:w-5/12 px-2 space-y-2">
                   <ImageUploadField
                     label="Ảnh tư liệu mốc son"
+                    category="history"
                     value={ms.image_url}
                     onChange={(url) => updateMilestone(idx, 'image_url', url)}
                     compact
@@ -393,6 +457,7 @@ export const CmsHistoryPage: React.FC = () => {
             <div className="w-full sm:w-4/12 px-2 mb-2 sm:mb-0">
               <ImageUploadField
                 label="Ảnh tư liệu"
+                category="history"
                 value={msImage}
                 onChange={setMsImage}
                 compact
@@ -453,6 +518,7 @@ export const CmsHistoryPage: React.FC = () => {
           <div className="w-full sm:w-5/12 px-2 mb-2 sm:mb-0">
             <ImageUploadField
               label="Tải ảnh tư liệu mới"
+              category="history"
               value={galImage}
               onChange={setGalImage}
               compact
@@ -479,6 +545,44 @@ export const CmsHistoryPage: React.FC = () => {
           </div>
         </form>
       </div>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'removeMilestone'
+            ? 'Xác nhận xóa mốc son lịch sử'
+            : confirmAction?.type === 'removeGallery'
+            ? 'Xác nhận xóa ảnh tư liệu'
+            : confirmAction?.type === 'addMilestone'
+            ? 'Xác nhận thêm mốc son lịch sử'
+            : confirmAction?.type === 'addGallery'
+            ? 'Xác nhận thêm ảnh tư liệu'
+            : 'Xác nhận lưu lịch sử đơn vị'
+        }
+        message={
+          confirmAction?.type === 'removeMilestone'
+            ? `Bạn có chắc chắn muốn xóa mốc lịch sử "${confirmAction.title}"?`
+            : confirmAction?.type === 'removeGallery'
+            ? 'Bạn có chắc chắn muốn xóa ảnh tư liệu này?'
+            : confirmAction?.type === 'addMilestone'
+            ? `Thêm mốc son lịch sử "${msTitle.trim()}" (${msPeriod.trim()})?`
+            : confirmAction?.type === 'addGallery'
+            ? 'Thêm ảnh tư liệu mới vào trang lịch sử đơn vị?'
+            : `Lưu toàn bộ nội dung lịch sử truyền thống cho "${currentUnit.name}"?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'removeMilestone' || confirmAction?.type === 'removeGallery'
+            ? 'Xóa'
+            : 'Xác nhận'
+        }
+        variant={
+          confirmAction?.type === 'removeMilestone' || confirmAction?.type === 'removeGallery'
+            ? 'danger'
+            : 'primary'
+        }
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

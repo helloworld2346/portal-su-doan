@@ -17,26 +17,18 @@ export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
     <section aria-label="Sự kiện và chuyên đề nổi bật" className="mt-5">
       {items.map((item, idx) => {
         const isCrimson = item.theme === 'crimson';
-        return (
-          <Link
-            key={item.id}
-            to={item.link || '/'}
-            style={
-              isCrimson
-                ? {
-                    background:
-                      'linear-gradient(145deg, #8F1D1D 0%, #6D1212 58%, #4A0A0A 100%)',
-                  }
-                : undefined
-            }
-            className={`group relative block rounded-md overflow-hidden shadow-sm hover:shadow-md p-5 text-white transition-all hover:-translate-y-0.5 ${
-              idx < items.length - 1 ? 'mb-4' : ''
-            } ${
-              isCrimson
-                ? 'border border-[#C99A49]/40'
-                : 'tech-circuit-bg border border-white/15'
-            }`}
-          >
+        const isExternal = /^https?:\/\//i.test(item.link || '');
+        const hasStandaloneGraphic =
+          Boolean(item.image_url) && !isCrimson && item.title.toLowerCase().includes('bình dân học vụ số');
+
+        const inner = hasStandaloneGraphic ? (
+          <img
+            src={item.image_url}
+            alt={item.title}
+            className="w-full h-auto block object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+          />
+        ) : (
+          <>
             {item.image_url ? (
               <img
                 src={item.image_url}
@@ -53,7 +45,7 @@ export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
               />
             ) : null}
 
-            <div className="relative z-10">
+            <div className="relative z-10 p-5">
               {item.tag && (
                 <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#F6E05E]">
                   {item.tag}
@@ -72,6 +64,50 @@ export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
                 <LuArrowRight className="w-3.5 h-3.5 ml-1" />
               </div>
             </div>
+          </>
+        );
+
+        const cardClass = `group relative block rounded-md overflow-hidden shadow-sm hover:shadow-md text-white transition-all hover:-translate-y-0.5 ${
+          idx < items.length - 1 ? 'mb-4' : ''
+        } ${
+          hasStandaloneGraphic
+            ? 'border border-[#F6E05E]/60'
+            : isCrimson
+            ? 'border border-[#C99A49]/40'
+            : 'tech-circuit-bg border border-white/15'
+        }`;
+
+        const cardStyle =
+          !hasStandaloneGraphic && isCrimson
+            ? {
+                background:
+                  'linear-gradient(145deg, #8F1D1D 0%, #6D1212 58%, #4A0A0A 100%)',
+              }
+            : undefined;
+
+        if (isExternal) {
+          return (
+            <a
+              key={item.id}
+              href={item.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={cardStyle}
+              className={cardClass}
+            >
+              {inner}
+            </a>
+          );
+        }
+
+        return (
+          <Link
+            key={item.id}
+            to={item.link || '/'}
+            style={cardStyle}
+            className={cardClass}
+          >
+            {inner}
           </Link>
         );
       })}

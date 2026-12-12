@@ -192,7 +192,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
           : 'bg-primary text-white shadow-sm'
       }`}
     >
-      <div className="max-w-[1180px] mx-auto px-4">
+      <div className="max-w-[1300px] mx-auto px-4">
         {isReadingSticky ? (
           /* READING-MODE STICKY BAR ON CONTENT PAGES (cand.vn white style + hamburger + page title + tools) */
           <div className="h-[52px] flex items-center justify-between">
@@ -720,7 +720,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
       {/* Modern Clean Hamburger Mega-Drawer */}
       {megaOpen && (
         <div className="dropdown-panel absolute left-0 right-0 top-full bg-white dropdown-shadow border-b border-border-subtle/80 z-50">
-          <div className="max-w-[1180px] mx-auto px-6 py-7">
+          <div className="max-w-[1300px] mx-auto px-6 py-7">
             <div className="flex items-center justify-between pb-4 mb-6 border-b border-border-subtle/70">
               <div className="flex items-center">
                 <img

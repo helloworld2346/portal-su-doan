@@ -64,6 +64,7 @@ const (
 	StatusPending   ArticleStatus = "pending"
 	StatusPublished ArticleStatus = "published"
 	StatusRejected  ArticleStatus = "rejected"
+	StatusHidden    ArticleStatus = "hidden"
 )
 
 type Article struct {
@@ -162,4 +163,19 @@ type VisitorStat struct {
 	Visits    int64     `gorm:"not null;default:0" json:"visits"`
 	PageViews int64     `gorm:"not null;default:0" json:"page_views"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// AuditLog tracks administrative and editorial actions for security & accountability.
+type AuditLog struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	UserID     uint      `gorm:"index;not null" json:"user_id"`
+	Username   string    `gorm:"size:64;index;not null" json:"username"`
+	UserName   string    `gorm:"size:140;not null" json:"user_name"`
+	UserRole   string    `gorm:"size:20;not null" json:"user_role"`
+	Action     string    `gorm:"size:40;index;not null" json:"action"`   // login | create | update | delete | submit | publish | reject | reset_password | upload
+	Resource   string    `gorm:"size:40;index;not null" json:"resource"` // auth | user | article | media | menu | link | category | settings | history | file
+	ResourceID string    `gorm:"size:80;default:''" json:"resource_id"`
+	Detail     string    `gorm:"type:text;default:''" json:"detail"`
+	IPAddress  string    `gorm:"size:64;default:''" json:"ip_address"`
+	CreatedAt  time.Time `gorm:"index" json:"created_at"`
 }

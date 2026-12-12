@@ -57,6 +57,8 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	RecordAudit(h.DB, c, &user, "login", "auth", user.Username, "Đăng nhập hệ thống CMS")
+
 	c.JSON(http.StatusOK, gin.H{
 		"token": token,
 		"user":  user,

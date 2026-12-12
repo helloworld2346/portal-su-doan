@@ -22,6 +22,7 @@ import {
   USE_MOCK_API,
   VisitorStatsSummary,
   authApi,
+  cmsApi,
   portalApi,
 } from '../api';
 
@@ -82,81 +83,7 @@ export const MOCK_CMS_USERS: User[] = [
   },
 ];
 
-// Add a few realistic draft / pending / rejected articles so the 3-role workflow is immediately testable
-const INITIAL_WORKFLOW_ARTICLES: Article[] = [
-  {
-    id: 901,
-    title: 'Trung đoàn 4 tổ chức Hội thao sáng kiến cải tiến mô hình học cụ huấn luyện năm 2027',
-    slug: 'trung-doan-4-hoi-thao-sang-kien-mo-hinh-hoc-cu-2027',
-    sapo: 'Hội thao quy tụ 24 sáng kiến kỹ thuật có tính ứng dụng cao trên thao trường, góp phần nâng cao chất lượng huấn luyện chiến đấu.',
-    content: '<p><strong>Hội thao quy tụ 24 sáng kiến kỹ thuật có tính ứng dụng cao trên thao trường.</strong></p><p>Các mô hình học cụ đều được nghiên cứu, chế tạo từ vật liệu sẵn có tại đơn vị, dễ thao tác và bảo đảm an toàn tuyệt đối trong huấn luyện.</p>',
-    thumbnail_url: 'https://baoquankhu7.vn/Upload/tin-tuc/2026/11/27/thumb/IMG_7709_20261127154207670_8fc37584.jpg.webp',
-    category_id: 1,
-    category_name: 'Tin tức Quân khu & Sư đoàn',
-    category_slug: 'tin-tuc-quan-khu-su-doan',
-    author_id: 3,
-    author_name: 'Thượng úy Trần Hoàng Nam',
-    status: 'pending',
-    reject_reason: '',
-    is_featured: false,
-    featured_rank: 0,
-    is_commander: false,
-    is_notice: false,
-    is_page: false,
-    view_count: 0,
-    published_at: '2026-12-12T08:00:00+07:00',
-    created_at: '2026-12-12T07:45:00+07:00',
-    updated_at: '2026-12-12T08:00:00+07:00',
-  },
-  {
-    id: 902,
-    title: 'Bản nháp: Kế hoạch giao lưu thể thao chào mừng kỷ niệm 61 năm Ngày truyền thống',
-    slug: 'ban-nhap-ke-hoach-giao-luu-the-thao-61-nam',
-    sapo: 'Dự kiến tổ chức giải bóng chuyền, cầu lông và kéo co giữa các cơ quan, đơn vị trong toàn Sư đoàn.',
-    content: '<p>Nội dung đang được tổng hợp và hoàn thiện lịch thi đấu chi tiết.</p>',
-    thumbnail_url: 'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_7211_20261210081448092_ca13a253.JPG.webp',
-    category_id: 1,
-    category_name: 'Tin tức Quân khu & Sư đoàn',
-    category_slug: 'tin-tuc-quan-khu-su-doan',
-    author_id: 3,
-    author_name: 'Thượng úy Trần Hoàng Nam',
-    status: 'draft',
-    reject_reason: '',
-    is_featured: false,
-    featured_rank: 0,
-    is_commander: false,
-    is_notice: false,
-    is_page: false,
-    view_count: 0,
-    published_at: '2026-12-12T07:20:00+07:00',
-    created_at: '2026-12-12T07:20:00+07:00',
-    updated_at: '2026-12-12T07:20:00+07:00',
-  },
-  {
-    id: 903,
-    title: 'Ghi nhận không khí tăng gia sản xuất vụ Đông Xuân tại Tiểu đoàn 17',
-    slug: 'ghi-nhan-tang-gia-san-xuat-tieu-doan-17',
-    sapo: 'Cán bộ, chiến sĩ Tiểu đoàn 17 tích cực chăm sóc vườn rau sạch bảo đảm nguồn thực phẩm tại chỗ.',
-    content: '<p>Vườn tăng gia của Tiểu đoàn 17 đạt năng suất cao, góp phần cải thiện đời sống bộ đội.</p>',
-    thumbnail_url: 'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/6/thumb/IMG_6606_20261206143756537_162af7f4.JPG.webp',
-    category_id: 1,
-    category_name: 'Tin tức Quân khu & Sư đoàn',
-    category_slug: 'tin-tuc-quan-khu-su-doan',
-    author_id: 3,
-    author_name: 'Thượng úy Trần Hoàng Nam',
-    status: 'rejected',
-    reject_reason: 'Đề nghị bổ sung thêm số liệu cụ thể về sản lượng rau xanh và chú thích ảnh rõ ràng hơn.',
-    is_featured: false,
-    featured_rank: 0,
-    is_commander: false,
-    is_notice: false,
-    is_page: false,
-    view_count: 0,
-    published_at: '2026-12-11T16:30:00+07:00',
-    created_at: '2026-12-11T15:00:00+07:00',
-    updated_at: '2026-12-11T16:30:00+07:00',
-  },
-];
+const INITIAL_WORKFLOW_ARTICLES: Article[] = [];
 
 interface AppStoreValue {
   // Auth
@@ -225,10 +152,11 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   const [users, setUsers] = useState<User[]>(MOCK_CMS_USERS);
   const [remoteHomeData, setRemoteHomeData] = useState<HomeData | null>(null);
   const [visitorStats, setVisitorStats] = useState<VisitorStatsSummary>({
-    total: 1284560,
-    last30Days: 34920,
-    last7Days: 8640,
-    today: 1286,
+    total: 0,
+    last30Days: 0,
+    last7Days: 0,
+    today: 0,
+    daily: [],
   });
 
   // When running against real Go backend (VITE_USE_MOCK_API=false), hydrate Auth session & Public API
@@ -300,6 +228,47 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       active = false;
     };
   }, []);
+
+  // When authenticated against real Go backend, hydrate CMS collections
+  useEffect(() => {
+    if (USE_MOCK_API || !currentUser) return;
+    let active = true;
+
+    cmsApi.articles
+      .list()
+      .then((list) => {
+        if (active) setArticles(list);
+      })
+      .catch(() => {});
+
+    if (currentUser.role === 'admin' || currentUser.role === 'editor') {
+      cmsApi.media
+        .list()
+        .then((list) => {
+          if (active) setMediaItems(list);
+        })
+        .catch(() => {});
+    }
+
+    if (currentUser.role === 'admin') {
+      cmsApi.menus
+        .list()
+        .then((list) => {
+          if (active) setMenus(list);
+        })
+        .catch(() => {});
+      cmsApi.internalLinks
+        .list()
+        .then((list) => {
+          if (active) setInternalLinks(list);
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [currentUser]);
 
   const persistUser = (user: User | null, token?: string) => {
     setCurrentUser(user);

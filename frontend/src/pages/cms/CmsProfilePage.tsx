@@ -9,7 +9,9 @@ import {
   LuUser,
 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { USE_MOCK_API, authApi } from '../../api';
+import { uploadImageFile } from '../../utils/upload';
 import { UserRole } from '../../types';
 
 const ROLE_TEXT: Record<UserRole, string> = {
@@ -42,19 +44,20 @@ export const CmsProfilePage: React.FC = () => {
   const [confirmPwd, setConfirmPwd] = useState('');
   const [pwdError, setPwdError] = useState('');
   const [pwdSaved, setPwdSaved] = useState(false);
+  const [confirmPwdOpen, setConfirmPwdOpen] = useState(false);
 
   if (!currentUser) return null;
 
-  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAvatarUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const url = await uploadImageFile(file, 'avatars');
+      setAvatarUrl(url);
+    } catch {
+      // Ignore upload error silently
+    }
+    e.target.value = '';
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -72,7 +75,7 @@ export const CmsProfilePage: React.FC = () => {
     window.setTimeout(() => setProfileSaved(false), 2500);
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
+  const handleChangePassword = (e: React.FormEvent) => {
     e.preventDefault();
     setPwdError('');
     setPwdSaved(false);
@@ -84,6 +87,11 @@ export const CmsProfilePage: React.FC = () => {
       setPwdError('Mật khẩu xác nhận không khớp.');
       return;
     }
+    setConfirmPwdOpen(true);
+  };
+
+  const executeChangePassword = async () => {
+    setConfirmPwdOpen(false);
     if (!USE_MOCK_API) {
       try {
         await authApi.changePassword({
@@ -359,6 +367,16 @@ export const CmsProfilePage: React.FC = () => {
           </form>
         </div>
       </div>
+
+      <ConfirmModal
+        open={confirmPwdOpen}
+        title="Xác nhận đổi mật khẩu"
+        message="Bạn có chắc chắn muốn cập nhật mật khẩu mới cho tài khoản cá nhân không?"
+        confirmLabel="Xác nhận đổi mật khẩu"
+        variant="warning"
+        onConfirm={executeChangePassword}
+        onCancel={() => setConfirmPwdOpen(false)}
+      />
     </div>
   );
 };

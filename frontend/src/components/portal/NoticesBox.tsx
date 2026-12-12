@@ -43,9 +43,9 @@ export const NoticesBox: React.FC<NoticesBoxProps> = ({ notices }) => {
         </span>
       </div>
 
-      {/* Notices with Compact Date Tiles */}
+      {/* Notices with Compact Date Tiles (max 5 newest) */}
       <ul className="divide-y divide-border-subtle/60">
-        {notices.map((notice, idx) => {
+        {notices.slice(0, 5).map((notice, idx) => {
           const { day, month } = getDayMonth(notice.published_at);
           return (
             <li

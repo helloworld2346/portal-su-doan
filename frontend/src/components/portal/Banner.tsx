@@ -27,7 +27,7 @@ export const Banner: React.FC<BannerProps> = ({ settings }) => {
       <Link
         to="/"
         aria-label={`Về trang chủ ${settings.site_title}`}
-        className="relative z-10 block w-full h-full max-w-[1180px] mx-auto px-4"
+        className="relative z-10 block w-full h-full max-w-[1300px] mx-auto px-4"
       />
     </header>
   );

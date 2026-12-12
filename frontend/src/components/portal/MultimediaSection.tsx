@@ -143,7 +143,7 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
         aria-label="Đa phương tiện"
         className="media-section-bg w-full py-12 my-7 text-white border-t border-b border-white/10"
       >
-        <div className="max-w-[1180px] mx-auto px-4">
+        <div className="max-w-[1300px] mx-auto px-4">
           {/* Top Header Bar: Bold Modern Sans Heading + Segmented Glass Filter Tray */}
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between pb-6 mb-8 border-b border-white/15">
             <div className="mb-5 lg:mb-0">

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { USE_MOCK_API, cmsApi } from '../../api';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { MenuItem } from '../../types';
 
 export const CmsMenusPage: React.FC = () => {
@@ -8,69 +10,153 @@ export const CmsMenusPage: React.FC = () => {
   const [parentId, setParentId] = useState<string>('root');
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'add' }
+    | { type: 'toggle'; id: number; isChild: boolean; pid?: number; label: string }
+    | { type: 'delete'; id: number; isChild: boolean; pid?: number; label: string }
+    | null
+  >(null);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !url.trim()) return;
-    const newId = Date.now();
-    const newItem: MenuItem = {
-      id: newId,
-      parent_id: parentId === 'root' ? null : Number(parentId),
-      title: title.trim(),
-      target_type: url.startsWith('/gioi-thieu') ? 'page' : 'category',
-      target_slug: url.replace(/^\/(chuyen-muc|gioi-thieu)\//, '').replace(/^\//, ''),
-      url: url.trim(),
-      sort_order: 99,
-      is_active: true,
-      children: parentId === 'root' ? [] : undefined,
-    };
-
-    if (parentId === 'root') {
-      setMenus((prev) => [...prev, newItem]);
-    } else {
-      const pid = Number(parentId);
-      setMenus((prev) =>
-        prev.map((m) =>
-          m.id === pid ? { ...m, children: [...(m.children || []), newItem] } : m
-        )
-      );
-    }
-    setTitle('');
-    setUrl('');
+    setConfirmAction({ type: 'add' });
   };
 
   const toggleMenu = (id: number, isChild: boolean, pid?: number) => {
-    if (!isChild) {
-      setMenus((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, is_active: !m.is_active } : m))
-      );
-    } else if (pid) {
-      setMenus((prev) =>
-        prev.map((m) =>
-          m.id === pid
-            ? {
-                ...m,
-                children: (m.children || []).map((c) =>
-                  c.id === id ? { ...c, is_active: !c.is_active } : c
-                ),
-              }
-            : m
-        )
-      );
-    }
+    const target = !isChild
+      ? menus.find((m) => m.id === id)
+      : menus.find((m) => m.id === pid)?.children?.find((c) => c.id === id);
+    setConfirmAction({
+      type: 'toggle',
+      id,
+      isChild,
+      pid,
+      label: target?.title || `Menu #${id}`,
+    });
   };
 
   const deleteMenu = (id: number, isChild: boolean, pid?: number) => {
-    if (!isChild) {
-      setMenus((prev) => prev.filter((m) => m.id !== id));
-    } else if (pid) {
-      setMenus((prev) =>
-        prev.map((m) =>
-          m.id === pid
-            ? { ...m, children: (m.children || []).filter((c) => c.id !== id) }
-            : m
-        )
-      );
+    const target = !isChild
+      ? menus.find((m) => m.id === id)
+      : menus.find((m) => m.id === pid)?.children?.find((c) => c.id === id);
+    setConfirmAction({
+      type: 'delete',
+      id,
+      isChild,
+      pid,
+      label: target?.title || `Menu #${id}`,
+    });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'add') {
+      if (!USE_MOCK_API) {
+        try {
+          await cmsApi.menus.create({
+            parent_id: parentId === 'root' ? null : Number(parentId),
+            title: title.trim(),
+            target_type: url.startsWith('/gioi-thieu') ? 'page' : 'category',
+            target_slug: url.replace(/^\/(chuyen-muc|gioi-thieu)\//, '').replace(/^\//, ''),
+            url: url.trim(),
+            sort_order: 99,
+            is_active: true,
+          });
+          const fresh = await cmsApi.menus.list();
+          setMenus(fresh);
+          setTitle('');
+          setUrl('');
+        } catch {}
+        return;
+      }
+      const newId = Date.now();
+      const newItem: MenuItem = {
+        id: newId,
+        parent_id: parentId === 'root' ? null : Number(parentId),
+        title: title.trim(),
+        target_type: url.startsWith('/gioi-thieu') ? 'page' : 'category',
+        target_slug: url.replace(/^\/(chuyen-muc|gioi-thieu)\//, '').replace(/^\//, ''),
+        url: url.trim(),
+        sort_order: 99,
+        is_active: true,
+        children: parentId === 'root' ? [] : undefined,
+      };
+
+      if (parentId === 'root') {
+        setMenus((prev) => [...prev, newItem]);
+      } else {
+        const pid = Number(parentId);
+        setMenus((prev) =>
+          prev.map((m) =>
+            m.id === pid ? { ...m, children: [...(m.children || []), newItem] } : m
+          )
+        );
+      }
+      setTitle('');
+      setUrl('');
+      return;
+    }
+
+    if (action.type === 'toggle') {
+      const { id, isChild, pid } = action;
+      if (!USE_MOCK_API) {
+        const target = !isChild
+          ? menus.find((m) => m.id === id)
+          : menus.find((m) => m.id === pid)?.children?.find((c) => c.id === id);
+        if (!target) return;
+        try {
+          await cmsApi.menus.update(id, { ...target, is_active: !target.is_active });
+          const fresh = await cmsApi.menus.list();
+          setMenus(fresh);
+        } catch {}
+        return;
+      }
+      if (!isChild) {
+        setMenus((prev) =>
+          prev.map((m) => (m.id === id ? { ...m, is_active: !m.is_active } : m))
+        );
+      } else if (pid) {
+        setMenus((prev) =>
+          prev.map((m) =>
+            m.id === pid
+              ? {
+                  ...m,
+                  children: (m.children || []).map((c) =>
+                    c.id === id ? { ...c, is_active: !c.is_active } : c
+                  ),
+                }
+              : m
+          )
+        );
+      }
+      return;
+    }
+
+    if (action.type === 'delete') {
+      const { id, isChild, pid } = action;
+      if (!USE_MOCK_API) {
+        try {
+          await cmsApi.menus.remove(id);
+          const fresh = await cmsApi.menus.list();
+          setMenus(fresh);
+        } catch {}
+        return;
+      }
+      if (!isChild) {
+        setMenus((prev) => prev.filter((m) => m.id !== id));
+      } else if (pid) {
+        setMenus((prev) =>
+          prev.map((m) =>
+            m.id === pid
+              ? { ...m, children: (m.children || []).filter((c) => c.id !== id) }
+              : m
+          )
+        );
+      }
     }
   };
 
@@ -219,6 +305,34 @@ export const CmsMenusPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Xác nhận xóa mục Menu'
+            : confirmAction?.type === 'toggle'
+            ? 'Xác nhận thay đổi trạng thái Menu'
+            : 'Xác nhận thêm mục Menu'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Bạn có chắc chắn muốn xóa mục menu "${confirmAction.label}"?`
+            : confirmAction?.type === 'toggle'
+            ? `Thay đổi trạng thái hiển thị cho mục menu "${confirmAction.label}"?`
+            : `Thêm mới mục menu "${title.trim()}" vào thanh điều hướng?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Xóa Menu'
+            : confirmAction?.type === 'toggle'
+            ? 'Xác nhận'
+            : 'Thêm Menu'
+        }
+        variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

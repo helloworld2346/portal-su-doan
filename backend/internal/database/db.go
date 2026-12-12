@@ -56,6 +56,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.UnitHistory{},
 		&models.SiteSetting{},
 		&models.VisitorStat{},
+		&models.AuditLog{},
 	)
 	if err != nil {
 		return fmt.Errorf("AutoMigrate failed: %w", err)

@@ -57,7 +57,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
           className="pointer-events-none select-none absolute -right-24 -bottom-32 w-[480px] max-w-none opacity-[0.11]"
         />
 
-        <div className="relative z-10 max-w-[1180px] mx-auto px-4 pt-12 pb-10">
+        <div className="relative z-10 max-w-[1300px] mx-auto px-4 pt-12 pb-10">
           <div className="-mx-4 flex flex-wrap">
             {/* Left (5/12): Unit Emblem & Official Contact */}
             <div className="w-full lg:w-5/12 px-4 mb-8 lg:mb-0">
@@ -165,7 +165,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
         {/* Bottom Copyright Strip */}
         <div className="relative z-10 bg-black/25 border-t border-white/10">
-          <div className="max-w-[1180px] mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/70">
+          <div className="max-w-[1300px] mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/70">
             <span>
               &copy; {new Date().getFullYear()} {settings.site_title}. Lưu hành nội bộ trên mạng truyền số liệu quân sự.
             </span>

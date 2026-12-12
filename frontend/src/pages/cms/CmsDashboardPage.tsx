@@ -26,29 +26,20 @@ import {
   LuTrendingUp,
   LuVideo,
 } from 'react-icons/lu';
+import { USE_MOCK_API } from '../../api';
 import { useAppStore } from '../../context/AppStoreContext';
 import { formatArticleDateTime } from '../../utils/format';
 
-const TRAFFIC_14_DAYS = [
-  { day: '29/11', visits: 1120, views: 3480 },
-  { day: '30/11', visits: 1245, views: 3820 },
-  { day: '01/12', visits: 1490, views: 4510 },
-  { day: '02/12', visits: 1380, views: 4190 },
-  { day: '03/12', visits: 1560, views: 4920 },
-  { day: '04/12', visits: 1620, views: 5140 },
-  { day: '05/12', visits: 1410, views: 4380 },
-  { day: '06/12', visits: 1290, views: 3960 },
-  { day: '07/12', visits: 1680, views: 5320 },
-  { day: '08/12', visits: 1790, views: 5710 },
-  { day: '09/12', visits: 1920, views: 6180 },
-  { day: '10/12', visits: 1840, views: 5940 },
-  { day: '11/12', visits: 2050, views: 6620 },
-  { day: '12/12', visits: 2180, views: 7040 },
-];
-
 export const CmsDashboardPage: React.FC = () => {
-  const { currentUser, articles, categories, mediaItems, internalLinks, users } =
-    useAppStore();
+  const {
+    currentUser,
+    articles,
+    categories,
+    mediaItems,
+    internalLinks,
+    users,
+    visitorStats,
+  } = useAppStore();
   const [rangeDays, setRangeDays] = useState<7 | 14>(14);
 
   if (!currentUser) return null;
@@ -68,10 +59,25 @@ export const CmsDashboardPage: React.FC = () => {
       ? Math.round((publishedCount / visibleArticles.length) * 100)
       : 0;
 
-  const trafficData = useMemo(
-    () => (rangeDays === 7 ? TRAFFIC_14_DAYS.slice(-7) : TRAFFIC_14_DAYS),
-    [rangeDays]
-  );
+  const trafficData = useMemo(() => {
+    const daily = visitorStats.daily || [];
+    const mapped = daily.map((d) => {
+      const parts = d.stat_date.split('-');
+      const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : d.stat_date;
+      return {
+        day: label,
+        visits: d.visits,
+        views: d.page_views,
+      };
+    });
+    if (mapped.length === 0 && !USE_MOCK_API) {
+      const today = new Date();
+      const dd = String(today.getDate()).padStart(2, '0');
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      return [{ day: `${dd}/${mm}`, visits: visitorStats.today, views: totalViews }];
+    }
+    return rangeDays === 7 ? mapped.slice(-7) : mapped;
+  }, [visitorStats.daily, visitorStats.today, totalViews, rangeDays]);
 
   const statusChartData = useMemo(
     () => [
@@ -132,7 +138,7 @@ export const CmsDashboardPage: React.FC = () => {
     {
       label: 'Tổng lượt đọc bài',
       value: totalViews.toLocaleString('vi-VN'),
-      sub: '+12,4% so với tuần trước',
+      sub: `${visitorStats.today.toLocaleString('vi-VN')} truy cập hôm nay`,
       icon: <LuEye className="w-5 h-5 text-[#186885]" />,
       iconBg: 'bg-[#EFF6F9]',
       accent: 'text-primary-dark',

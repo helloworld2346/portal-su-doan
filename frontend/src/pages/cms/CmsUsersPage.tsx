@@ -10,6 +10,8 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
+import { CmsPagination } from '../../components/cms/CmsPagination';
 import { USE_MOCK_API, cmsUsersApi } from '../../api';
 import { User, UserRole } from '../../types';
 
@@ -44,11 +46,19 @@ export const CmsUsersPage: React.FC = () => {
   const [role, setRole] = useState<UserRole>('contributor');
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   // Reset Password Modal state
   const [resetTarget, setResetTarget] = useState<User | null>(null);
   const [tempPassword, setTempPassword] = useState('');
   const [resetError, setResetError] = useState('');
+
+  // Confirm Lock / Delete Modal state
+  const [confirmAction, setConfirmAction] = useState<{
+    type: 'lock' | 'delete';
+    user: User;
+  } | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -69,8 +79,18 @@ export const CmsUsersPage: React.FC = () => {
     };
   }, [setUsers]);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const [confirmCreateOpen, setConfirmCreateOpen] = useState(false);
+
+  const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    const uname = username.trim().toLowerCase();
+    if (!uname || !fullName.trim()) return;
+    setConfirmCreateOpen(true);
+  };
+
+  const executeCreate = async () => {
+    setConfirmCreateOpen(false);
     setError('');
     const uname = username.trim().toLowerCase();
     if (!uname || !fullName.trim()) return;
@@ -171,34 +191,59 @@ export const CmsUsersPage: React.FC = () => {
     );
   };
 
-  const toggleLock = async (id: number) => {
+  const toggleLock = (id: number) => {
     if (currentUser && currentUser.id === id) return;
     const target = users.find((u) => u.id === id);
     if (!target) return;
-    if (!USE_MOCK_API) {
-      try {
-        const updated = await cmsUsersApi.update(id, { is_active: !target.is_active });
-        setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
-        return;
-      } catch {
-        return;
-      }
-    }
-    setUsers((prev) =>
-      prev.map((u) => (u.id === id ? { ...u, is_active: !u.is_active } : u))
-    );
+    setConfirmAction({ type: 'lock', user: target });
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = (id: number) => {
     if (currentUser && currentUser.id === id) return;
-    if (!USE_MOCK_API) {
-      try {
-        await cmsUsersApi.remove(id);
-      } catch {
+    const target = users.find((u) => u.id === id);
+    if (!target) return;
+    setConfirmAction({ type: 'delete', user: target });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const { type, user: target } = confirmAction;
+    setConfirmAction(null);
+
+    if (type === 'lock') {
+      if (!USE_MOCK_API) {
+        try {
+          const updated = await cmsUsersApi.update(target.id, {
+            is_active: !target.is_active,
+          });
+          setUsers((prev) => prev.map((u) => (u.id === target.id ? updated : u)));
+          showToast(
+            updated.is_active
+              ? `Đã mở khóa tài khoản @${target.username}.`
+              : `Đã khóa tài khoản @${target.username}.`
+          );
+        } catch {}
         return;
       }
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === target.id ? { ...u, is_active: !u.is_active } : u
+        )
+      );
+      return;
     }
-    setUsers((prev) => prev.filter((u) => u.id !== id));
+
+    if (type === 'delete') {
+      if (!USE_MOCK_API) {
+        try {
+          await cmsUsersApi.remove(target.id);
+        } catch {
+          return;
+        }
+      }
+      setUsers((prev) => prev.filter((u) => u.id !== target.id));
+      showToast(`Đã xóa tài khoản @${target.username}.`);
+    }
   };
 
   return (
@@ -322,7 +367,8 @@ export const CmsUsersPage: React.FC = () => {
       </form>
 
       {/* Users Table */}
-      <div className="bg-white rounded-md border border-slate-200/80 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-md border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-page-bg border-b border-slate-200/80 text-ink-muted uppercase text-[11px] font-bold">
@@ -335,7 +381,7 @@ export const CmsUsersPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {users.map((u) => {
+            {users.slice((page - 1) * pageSize, page * pageSize).map((u) => {
               const isSelf = currentUser?.id === u.id;
               return (
                 <tr key={u.id} className="hover:bg-page-bg/60">
@@ -453,6 +499,13 @@ export const CmsUsersPage: React.FC = () => {
             })}
           </tbody>
         </table>
+        </div>
+        <CmsPagination
+          page={page}
+          pageSize={pageSize}
+          totalItems={users.length}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Reset Password Modal */}
@@ -541,6 +594,48 @@ export const CmsUsersPage: React.FC = () => {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Xác nhận xóa tài khoản'
+            : confirmAction?.user.is_active
+            ? 'Xác nhận khóa tài khoản'
+            : 'Xác nhận mở khóa tài khoản'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản @${confirmAction.user.username} (${confirmAction.user.full_name})?`
+            : confirmAction?.user.is_active
+            ? `Tài khoản @${confirmAction.user.username} sẽ bị chặn đăng nhập ngay lập tức. Bạn có chắc chắn muốn khóa?`
+            : `Mở khóa để tài khoản @${confirmAction?.user.username} có thể đăng nhập lại?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Xóa tài khoản'
+            : confirmAction?.user.is_active
+            ? 'Khóa tài khoản'
+            : 'Mở khóa'
+        }
+        variant={
+          confirmAction?.type === 'delete' || confirmAction?.user.is_active
+            ? 'danger'
+            : 'primary'
+        }
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
+
+      <ConfirmModal
+        open={confirmCreateOpen}
+        title="Xác nhận tạo tài khoản mới"
+        message={`Bạn có chắc chắn muốn tạo tài khoản @${username.trim().toLowerCase()} (${fullName.trim()}) với vai trò "${role}"?`}
+        confirmLabel="Tạo tài khoản"
+        variant="primary"
+        onConfirm={executeCreate}
+        onCancel={() => setConfirmCreateOpen(false)}
+      />
     </div>
   );
 };

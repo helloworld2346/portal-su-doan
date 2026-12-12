@@ -116,39 +116,35 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
 
             <div className="w-[2px] h-6 bg-border-subtle mx-auto" />
 
-            {/* 2 Top Commanders */}
-            <div className="max-w-3xl mx-auto">
+            {/* 2 Top Commanders — Uniform Vertical Portrait Cards */}
+            <div className="max-w-2xl mx-auto">
               <div className="-mx-2.5 flex flex-wrap justify-center">
                 {(settings.commanders || []).map((cmd) => (
                   <div key={cmd.id} className="w-full sm:w-1/2 px-2.5 mb-4 sm:mb-0">
                     <Link
                       to={`/thu-truong/${cmd.slug}`}
-                      className="group flex items-center p-4 rounded-md bg-[#FDF8F0] border border-[#E5CFAF] hover:border-[#8B1A1A] shadow-sm transition-all"
+                      className="group h-full flex flex-col items-center p-5 rounded-md bg-[#FDF8F0] border border-[#E5CFAF] hover:border-[#8B1A1A] text-center shadow-sm transition-all"
                     >
-                      <div className="w-16 h-16 rounded-full p-0.5 bg-[#D49B54] flex-shrink-0 mr-3.5 overflow-hidden">
-                        <img
-                          src={
-                            fallbackIds[cmd.id]
-                              ? COMMANDER_PORTRAIT_URI
-                              : cmd.avatar_url
-                          }
-                          onError={() =>
-                            setFallbackIds((prev) => ({ ...prev, [cmd.id]: true }))
-                          }
-                          alt={cmd.full_name}
-                          className="w-full h-full rounded-full object-cover object-top bg-[#4E0B0B]"
-                        />
+                      <img
+                        src={
+                          fallbackIds[cmd.id]
+                            ? COMMANDER_PORTRAIT_URI
+                            : cmd.avatar_url
+                        }
+                        onError={() =>
+                          setFallbackIds((prev) => ({ ...prev, [cmd.id]: true }))
+                        }
+                        alt={cmd.full_name}
+                        className="w-24 h-28 rounded object-cover object-top border-2 border-[#D49B54]/70 bg-[#4E0B0B] mb-3 shadow-sm"
+                      />
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B1A1A]">
+                        {cmd.title}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B1A1A]">
-                          {cmd.title}
-                        </div>
-                        <div className="font-serif text-[15.5px] font-bold text-black group-hover:text-primary-dark leading-snug mt-0.5">
-                          {cmd.rank} {cmd.full_name}
-                        </div>
-                        <div className="mt-1 text-[11px] font-semibold text-primary-dark">
-                          Xem hồ sơ &rarr;
-                        </div>
+                      <div className="mt-1 font-serif text-[16px] font-bold text-black group-hover:text-primary-dark leading-snug">
+                        {cmd.rank} {cmd.full_name}
+                      </div>
+                      <div className="mt-1.5 text-[11px] font-semibold text-primary-dark">
+                        Xem hồ sơ &rarr;
                       </div>
                     </Link>
                   </div>
@@ -158,7 +154,7 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
 
             <div className="w-[2px] h-6 bg-border-subtle mx-auto mt-2" />
 
-            {/* Deputy Commanders Tier (Dynamic — editable by CMS roles) */}
+            {/* Deputy Commanders Tier (Uniform Vertical Portrait Cards, no unit_note clutter) */}
             <div className="text-center mb-3.5">
               <span className="inline-block px-3.5 py-1 rounded bg-[#FDF3E3] border border-[#E2C69B] text-[#7A4414] text-[11px] font-bold uppercase tracking-wider">
                 Các Phó Thủ trưởng {settings.unit_name}
@@ -172,26 +168,23 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                     key={dep.id}
                     className="w-full md:w-1/3 px-2.5 mb-3 md:mb-0"
                   >
-                    <div className="h-full rounded-md bg-white border border-[#E5D3B8] hover:border-[#C98A3A] p-4 text-center shadow-sm transition-colors flex flex-col items-center">
+                    <div className="h-full rounded-md bg-white border border-[#E5D3B8] hover:border-[#C98A3A] p-5 text-center shadow-sm transition-colors flex flex-col items-center">
                       {dep.avatar_url ? (
                         <img
                           src={dep.avatar_url}
                           alt={dep.full_name}
-                          className="w-20 h-24 object-cover object-top rounded border border-[#E5D3B8] mb-3 shadow-sm"
+                          className="w-24 h-28 object-cover object-top rounded border border-[#E5D3B8] mb-3 shadow-sm"
                         />
                       ) : (
-                        <div className="w-20 h-24 rounded bg-[#FDF6EC] border border-[#E5D3B8] mb-3 flex items-center justify-center font-serif text-lg font-black text-[#8B1A1A]">
+                        <div className="w-24 h-28 rounded bg-[#FDF6EC] border border-[#E5D3B8] mb-3 flex items-center justify-center font-serif text-xl font-black text-[#8B1A1A]">
                           {dep.full_name.split(/\s+/).slice(-1)[0]?.[0] || 'T'}
                         </div>
                       )}
                       <div className="text-[11px] font-bold uppercase tracking-wide text-[#8B1A1A]">
                         {dep.title}
                       </div>
-                      <div className="mt-1 font-serif text-[15px] font-bold text-black leading-snug">
+                      <div className="mt-1 font-serif text-[15.5px] font-bold text-black leading-snug">
                         {dep.rank} {dep.full_name}
-                      </div>
-                      <div className="mt-1.5 text-[11.5px] text-ink-muted leading-snug">
-                        {dep.unit_note}
                       </div>
                     </div>
                   </div>

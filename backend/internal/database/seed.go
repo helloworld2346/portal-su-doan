@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"time"
 
 	"portal-su-doan/backend/internal/models"
 
@@ -38,16 +37,7 @@ func SeedAll(db *gorm.DB) error {
 	if err := seedInternalLinks(db); err != nil {
 		return err
 	}
-	if err := seedArticles(db); err != nil {
-		return err
-	}
-	if err := seedMediaItems(db); err != nil {
-		return err
-	}
 	if err := seedUnitHistories(db); err != nil {
-		return err
-	}
-	if err := seedVisitorStats(db); err != nil {
 		return err
 	}
 	return nil
@@ -414,193 +404,7 @@ func seedInternalLinks(db *gorm.DB) error {
 	return nil
 }
 
-func seedArticles(db *gorm.DB) error {
-	var count int64
-	if err := db.Model(&models.Article{}).Count(&count).Error; err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
-
-	now := time.Now()
-	articles := []models.Article{
-		{
-			Title:        "Sư đoàn 5 quán triệt mệnh lệnh huấn luyện chiến đấu, nâng cao trình độ sẵn sàng chiến đấu năm 2026",
-			Slug:         "su-doan-5-quan-triet-menh-lenh-huan-luyen-chien-dau-2026",
-			Sapo:         "Đảng ủy, Chỉ huy Sư đoàn 5 tập trung đổi mới phương pháp huấn luyện sát thực tế chiến đấu, gắn với làm chủ vũ khí trang bị và đẩy mạnh chuyển đổi số nội bộ.",
-			Content:      "<p><strong>Đảng ủy, Chỉ huy Sư đoàn 5 tổ chức hội nghị quán triệt nhiệm vụ huấn luyện chiến đấu, xây dựng chính quy và quản lý kỷ luật năm 2026.</strong></p><p>Các cơ quan, đơn vị duy trì nghiêm chế độ trực sẵn sàng chiến đấu, chuẩn bị đầy đủ thao trường, bãi tập, mô hình học cụ và tăng cường huấn luyện đêm, huấn luyện cơ động đường dài.</p>",
-			ThumbnailURL: "/hvlk.jpg",
-			CategoryID:   1,
-			CategoryName: "Tin tức Quân khu & Sư đoàn",
-			CategorySlug: "tin-tuc-quan-khu-su-doan",
-			AuthorID:     2,
-			AuthorName:   "Thiếu tá Lê Minh Tuấn",
-			Status:       models.StatusPublished,
-			IsFeatured:   true,
-			FeaturedRank: 1,
-			ViewCount:    1284,
-			PublishedAt:  now.Add(-2 * time.Hour),
-		},
-		{
-			Title:        "Trung đoàn 271 hoàn thành xuất sắc diễn tập chiến thuật vòng tổng hợp có bắn đạn thật",
-			Slug:         "trung-doan-271-dien-tap-chien-thuat-ban-dan-that",
-			Sapo:         "Cán bộ, chiến sĩ Trung đoàn 271 vận dụng linh hoạt kỹ chiến thuật, hiệp đồng chặt chẽ giữa các phân đội, tiêu diệt mục tiêu ngay từ loạt đạn đầu, bảo đảm an toàn tuyệt đối.",
-			Content:      "<p><strong>Cuộc diễn tập diễn ra đúng ý định chiến thuật, sát thực tế chiến trường miền Đông Nam Bộ.</strong></p><p>Đoàn kiểm tra đánh giá cao tinh thần kỷ luật, khả năng cơ động và trình độ chỉ huy của cán bộ các cấp trong toàn Trung đoàn.</p>",
-			ThumbnailURL: "/thg.jpg",
-			CategoryID:   1,
-			CategoryName: "Tin tức Quân khu & Sư đoàn",
-			CategorySlug: "tin-tuc-quan-khu-su-doan",
-			AuthorID:     2,
-			AuthorName:   "Thiếu tá Lê Minh Tuấn",
-			Status:       models.StatusPublished,
-			IsFeatured:   true,
-			FeaturedRank: 2,
-			ViewCount:    962,
-			PublishedAt:  now.Add(-5 * time.Hour),
-		},
-		{
-			Title:        `Phát động phong trào "Bình dân học vụ số" gắn với bảo đảm an toàn thông tin mạng LAN quân sự`,
-			Slug:         "phat-dong-phong-trao-binh-dan-hoc-vu-so-mang-lan",
-			Sapo:         "Toàn Sư đoàn đẩy mạnh phổ cập kỹ năng số, khai thác hiệu quả thư viện số, phần mềm quản lý văn bản và thực hành nghiêm quy định bảo mật thông tin.",
-			Content:      "<p><strong>Phong trào Bình dân học vụ số được triển khai sâu rộng tới 100% cơ quan, đơn vị trực thuộc.</strong></p><p>Mỗi cán bộ, nhân viên chuyên môn chủ động ứng dụng công nghệ thông tin vào công tác tham mưu, chỉ huy, quản lý hồ sơ điện tử và học tập trực tuyến trên mạng nội bộ.</p>",
-			ThumbnailURL: "/hvlk.jpg",
-			CategoryID:   5,
-			CategoryName: "Chuyển đổi số",
-			CategorySlug: "chuyen-doi-so",
-			AuthorID:     1,
-			AuthorName:   "Thượng tá Nguyễn Văn An",
-			Status:       models.StatusPublished,
-			IsFeatured:   true,
-			FeaturedRank: 3,
-			ViewCount:    845,
-			PublishedAt:  now.Add(-9 * time.Hour),
-		},
-		{
-			Title:        "Toàn quân đẩy mạnh xây dựng đơn vị vững mạnh toàn diện 'Mẫu mực, tiêu biểu'",
-			Slug:         "toan-quan-xay-dung-don-vi-vung-manh-toan-dien",
-			Sapo:         "Các đơn vị trong toàn quân tập trung nâng cao chất lượng huấn luyện, xây dựng nền nếp chính quy, rèn luyện kỷ luật và bảo đảm đời sống bộ đội.",
-			Content:      "<p>Xây dựng đơn vị vững mạnh toàn diện là nhiệm vụ xuyên suốt, tạo nền tảng nâng cao sức mạnh tổng hợp và khả năng sẵn sàng chiến đấu của Quân đội nhân dân Việt Nam.</p>",
-			ThumbnailURL: "/thg.jpg",
-			CategoryID:   2,
-			CategoryName: "Tin tức Quân đội",
-			CategorySlug: "tin-tuc-quan-doi",
-			AuthorID:     2,
-			AuthorName:   "Thiếu tá Lê Minh Tuấn",
-			Status:       models.StatusPublished,
-			ViewCount:    612,
-			PublishedAt:  now.Add(-14 * time.Hour),
-		},
-		{
-			Title:        "Thông báo: Lịch giao ban tuần và kiểm tra nền nếp trực sẵn sàng chiến đấu khối cơ quan Sư đoàn",
-			Slug:         "thong-bao-lich-giao-ban-tuan-kiem-tra-sscd",
-			Sapo:         "Phòng Tham mưu thông báo thời gian, thành phần và nội dung giao ban tuần tới tại Hội trường Bộ Chỉ huy Sư đoàn.",
-			Content:      "<p>Đề nghị chỉ huy các cơ quan, đơn vị chuẩn bị đầy đủ báo cáo kết quả tuần và dự kiến kế hoạch công tác trọng tâm tuần tiếp theo.</p>",
-			ThumbnailURL: "",
-			CategoryID:   12,
-			CategoryName: "Thông báo nội bộ",
-			CategorySlug: "thong-bao-noi-bo",
-			AuthorID:     1,
-			AuthorName:   "Thượng tá Nguyễn Văn An",
-			Status:       models.StatusPublished,
-			IsNotice:     true,
-			ViewCount:    410,
-			PublishedAt:  now.Add(-3 * time.Hour),
-		},
-		{
-			Title:        "Thông báo: Kế hoạch tổ chức Hội thi sáng kiến, cải tiến mô hình học cụ huấn luyện năm 2027",
-			Slug:         "thong-bao-ke-hoach-hoi-thi-sang-kien-hoc-cu-2027",
-			Sapo:         "Các Trung đoàn, Tiểu đoàn đăng ký danh mục sáng kiến, mô hình học cụ gửi về Phòng Tham mưu trước ngày 25 hằng tháng.",
-			Content:      "<p>Hội thi nhằm khuyến khích tinh thần sáng tạo của cán bộ, chiến sĩ trong nghiên cứu, cải tiến trang thiết bị phục vụ huấn luyện và sẵn sàng chiến đấu.</p>",
-			ThumbnailURL: "",
-			CategoryID:   12,
-			CategoryName: "Thông báo nội bộ",
-			CategorySlug: "thong-bao-noi-bo",
-			AuthorID:     2,
-			AuthorName:   "Thiếu tá Lê Minh Tuấn",
-			Status:       models.StatusPublished,
-			IsNotice:     true,
-			ViewCount:    325,
-			PublishedAt:  now.Add(-20 * time.Hour),
-		},
-		{
-			Title:        "Trung đoàn 4 tổ chức Hội thao sáng kiến cải tiến mô hình học cụ huấn luyện (Bài chờ duyệt)",
-			Slug:         "trung-doan-4-hoi-thao-sang-kien-mo-hinh-hoc-cu-pending",
-			Sapo:         "Hội thao quy tụ 24 sáng kiến kỹ thuật có tính ứng dụng cao trên thao trường.",
-			Content:      "<p>Các mô hình học cụ đều được chế tạo từ vật liệu sẵn có tại đơn vị, dễ thao tác và bảo đảm an toàn tuyệt đối.</p>",
-			ThumbnailURL: "/hvlk.jpg",
-			CategoryID:   1,
-			CategoryName: "Tin tức Quân khu & Sư đoàn",
-			CategorySlug: "tin-tuc-quan-khu-su-doan",
-			AuthorID:     3,
-			AuthorName:   "Thượng úy Trần Hoàng Nam",
-			Status:       models.StatusPending,
-			ViewCount:    0,
-			PublishedAt:  now,
-		},
-		{
-			Title:        "Bản nháp: Kế hoạch giao lưu thể thao chào mừng kỷ niệm 61 năm Ngày truyền thống",
-			Slug:         "ban-nhap-ke-hoach-giao-luu-the-thao-61-nam",
-			Sapo:         "Dự kiến tổ chức giải bóng chuyền, cầu lông và kéo co giữa các cơ quan, đơn vị.",
-			Content:      "<p>Nội dung đang được tổng hợp và hoàn thiện lịch thi đấu chi tiết.</p>",
-			ThumbnailURL: "",
-			CategoryID:   1,
-			CategoryName: "Tin tức Quân khu & Sư đoàn",
-			CategorySlug: "tin-tuc-quan-khu-su-doan",
-			AuthorID:     3,
-			AuthorName:   "Thượng úy Trần Hoàng Nam",
-			Status:       models.StatusDraft,
-			ViewCount:    0,
-			PublishedAt:  now,
-		},
-		{
-			Title:        "Ghi nhận không khí tăng gia sản xuất vụ Đông Xuân tại Tiểu đoàn 17",
-			Slug:         "ghi-nhan-tang-gia-san-xuat-tieu-doan-17",
-			Sapo:         "Cán bộ, chiến sĩ Tiểu đoàn 17 tích cực chăm sóc vườn rau sạch bảo đảm nguồn thực phẩm tại chỗ.",
-			Content:      "<p>Vườn tăng gia của Tiểu đoàn 17 đạt năng suất cao, góp phần cải thiện đời sống bộ đội.</p>",
-			ThumbnailURL: "",
-			CategoryID:   1,
-			CategoryName: "Tin tức Quân khu & Sư đoàn",
-			CategorySlug: "tin-tuc-quan-khu-su-doan",
-			AuthorID:     3,
-			AuthorName:   "Thượng úy Trần Hoàng Nam",
-			Status:       models.StatusRejected,
-			RejectReason: "Đề nghị bổ sung thêm số liệu cụ thể về sản lượng rau xanh và chú thích ảnh rõ ràng hơn.",
-			ViewCount:    0,
-			PublishedAt:  now,
-		},
-	}
-
-	if err := db.Create(&articles).Error; err != nil {
-		return err
-	}
-	log.Printf("[SEED] Seeded %d initial articles (published, notices, pending, draft, rejected).\n", len(articles))
-	return nil
-}
-
-func seedMediaItems(db *gorm.DB) error {
-	var count int64
-	if err := db.Model(&models.MediaItem{}).Count(&count).Error; err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
-
-	items := []models.MediaItem{
-		{Title: "Phóng sự: Diễn tập chiến thuật vòng tổng hợp có bắn đạn thật tại Trung đoàn 271", MediaType: "video", ThumbnailURL: "/hvlk.jpg", MediaURL: "#", Description: "Ghi nhận khí thế huấn luyện và thực hành bắn đạn thật tại thao trường Sư đoàn 5.", Duration: "06:45", SortOrder: 1, IsActive: true},
-		{Title: "Phóng sự ảnh: Tuổi trẻ Sư đoàn 5 rèn chí, luyện tài trên thao trường", MediaType: "photo", ThumbnailURL: "/thg.jpg", MediaURL: "#", Description: "Những khoảnh khắc ấn tượng về tinh thần xung kích của cán bộ, chiến sĩ trẻ.", Duration: "18 ảnh", SortOrder: 2, IsActive: true},
-		{Title: "Infographic: Mục tiêu xây dựng đơn vị vững mạnh toàn diện Mẫu mực, tiêu biểu", MediaType: "infographic", ThumbnailURL: "/hvlk.jpg", MediaURL: "#", Description: "Tổng hợp các chỉ tiêu trọng tâm năm 2026–2027.", Duration: "Infographic", SortOrder: 3, IsActive: true},
-		{Title: "Podcast: Sáng mãi truyền thống 61 năm Sư đoàn Bộ binh 5 Anh hùng", MediaType: "podcast", ThumbnailURL: "/thg.jpg", MediaURL: "#", Description: "Câu chuyện truyền thống vẻ vang của các thế hệ cán bộ, chiến sĩ Sư đoàn 5.", Duration: "12:20", SortOrder: 4, IsActive: true},
-	}
-
-	if err := db.Create(&items).Error; err != nil {
-		return err
-	}
-	log.Println("[SEED] Seeded 4 default multimedia items.")
-	return nil
-}
-
+// Note: Sample articles & media items are intentionally not seeded so editors can add real content directly in CMS.
 func seedUnitHistories(db *gorm.DB) error {
 	var count int64
 	if err := db.Model(&models.UnitHistory{}).Count(&count).Error; err != nil {
@@ -692,33 +496,5 @@ func seedUnitHistories(db *gorm.DB) error {
 		return err
 	}
 	log.Println("[SEED] Seeded 4 UnitHistory profiles.")
-	return nil
-}
-
-func seedVisitorStats(db *gorm.DB) error {
-	var count int64
-	if err := db.Model(&models.VisitorStat{}).Count(&count).Error; err != nil {
-		return err
-	}
-	if count > 0 {
-		return nil
-	}
-
-	now := time.Now()
-	baseVisits := []int64{1120, 1245, 1490, 1380, 1560, 1620, 1410, 1290, 1680, 1790, 1920, 1840, 2050, 2180}
-	stats := make([]models.VisitorStat, 0, len(baseVisits))
-	for i, v := range baseVisits {
-		day := now.AddDate(0, 0, -(len(baseVisits) - 1 - i))
-		stats = append(stats, models.VisitorStat{
-			StatDate:  day.Format("2006-01-02"),
-			Visits:    v,
-			PageViews: v * 3,
-		})
-	}
-
-	if err := db.Create(&stats).Error; err != nil {
-		return err
-	}
-	log.Println("[SEED] Seeded 14 days of initial visitor statistics.")
 	return nil
 }

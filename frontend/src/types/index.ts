@@ -38,7 +38,7 @@ export interface Category {
   show_on_home: boolean;
 }
 
-export type ArticleStatus = 'draft' | 'pending' | 'published' | 'rejected';
+export type ArticleStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'hidden';
 
 export type CommanderRoleKey = 'commander' | 'commissar';
 
@@ -221,6 +221,20 @@ export interface UnitHistoryProfile {
   timeline: HistoryMilestone[];
   gallery: Array<{ image_url: string; caption: string }>;
   highlights: string[];
+}
+
+export interface AuditLogItem {
+  id: number;
+  user_id: number;
+  username: string;
+  user_name: string;
+  user_role: string;
+  action: string;
+  resource: string;
+  resource_id: string;
+  detail: string;
+  ip_address: string;
+  created_at: string;
 }
 
 export interface AuthSession {

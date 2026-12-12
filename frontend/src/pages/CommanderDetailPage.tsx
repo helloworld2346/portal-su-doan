@@ -69,12 +69,18 @@ export const CommanderDetailPage: React.FC<CommanderDetailPageProps> = ({
             "linear-gradient(145deg, #FFFDF9 0%, #FDF6EA 52%, #F9ECD6 100%)",
         }}
       >
-        {/* Subtle Dong Son Drum Watermark */}
+        {/* Subtle Dong Son Drum Watermarks (Top-Right large + Bottom-Left smaller) */}
         <img
           src="/login-bg-dongson.png"
           alt=""
           aria-hidden="true"
           className="pointer-events-none select-none absolute -top-24 -right-24 w-[560px] max-w-none opacity-[0.16]"
+        />
+        <img
+          src="/login-bg-dongson.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute -bottom-24 -left-24 w-[320px] max-w-none opacity-[0.13]"
         />
 
         <div className="relative z-10 p-7 sm:p-10 lg:p-12">

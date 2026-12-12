@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { LuCheck, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
 import { ImageUploadField } from '../../components/cms/ImageUploadField';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
+import { USE_MOCK_API, cmsApi } from '../../api';
 import { EventBannerItem } from '../../types';
 
 export const CmsBannersPage: React.FC = () => {
@@ -16,44 +18,93 @@ export const CmsBannersPage: React.FC = () => {
   const [evLink, setEvLink] = useState('/gioi-thieu/lich-su-su-doan-5');
   const [evImage, setEvImage] = useState('');
   const [evTheme, setEvTheme] = useState<'crimson' | 'tech'>('crimson');
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'saveAll' }
+    | { type: 'addEvent' }
+    | { type: 'removeEvent'; id: number; title: string }
+    | null
+  >(null);
 
   const notifySaved = () => {
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2500);
   };
 
+  const persistBanners = async (nextBanners: typeof banners) => {
+    setBanners(nextBanners);
+    if (!USE_MOCK_API) {
+      try {
+        const updated = await cmsApi.settings.update({ banners: nextBanners });
+        setSettings(updated);
+        notifySaved();
+      } catch {
+        // Keep local state
+      }
+      return;
+    }
+    setSettings((prev) => ({ ...prev, banners: nextBanners }));
+    notifySaved();
+  };
+
   const handleSaveAll = (e: React.FormEvent) => {
     e.preventDefault();
-    setSettings((prev) => ({
-      ...prev,
-      banners,
-    }));
-    notifySaved();
+    setConfirmAction({ type: 'saveAll' });
   };
 
   const handleAddEventBanner = (e: React.FormEvent) => {
     e.preventDefault();
     if (!evTitle.trim()) return;
-    const item: EventBannerItem = {
-      id: Date.now(),
-      tag: evTag.trim(),
-      title: evTitle.trim(),
-      description: evDesc.trim(),
-      link: evLink.trim() || '/',
-      image_url: evImage.trim(),
-      theme: evTheme,
-    };
-    const updated = {
-      ...banners,
-      event_banners: [...banners.event_banners, item],
-    };
-    setBanners(updated);
-    setSettings((prev) => ({ ...prev, banners: updated }));
-    setEvTag('');
-    setEvTitle('');
-    setEvDesc('');
-    setEvImage('');
-    notifySaved();
+    setConfirmAction({ type: 'addEvent' });
+  };
+
+  const removeEventBanner = (id: number) => {
+    const target = banners.event_banners.find((b) => b.id === id);
+    setConfirmAction({
+      type: 'removeEvent',
+      id,
+      title: target?.title || `Banner #${id}`,
+    });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'saveAll') {
+      await persistBanners(banners);
+      return;
+    }
+
+    if (action.type === 'addEvent') {
+      const item: EventBannerItem = {
+        id: Date.now(),
+        tag: evTag.trim(),
+        title: evTitle.trim(),
+        description: evDesc.trim(),
+        link: evLink.trim() || '/',
+        image_url: evImage.trim(),
+        theme: evTheme,
+      };
+      const updated = {
+        ...banners,
+        event_banners: [...banners.event_banners, item],
+      };
+      await persistBanners(updated);
+      setEvTag('');
+      setEvTitle('');
+      setEvDesc('');
+      setEvImage('');
+      return;
+    }
+
+    if (action.type === 'removeEvent') {
+      const updated = {
+        ...banners,
+        event_banners: banners.event_banners.filter((b) => b.id !== action.id),
+      };
+      await persistBanners(updated);
+    }
   };
 
   const updateEventBannerField = (
@@ -66,15 +117,6 @@ export const CmsBannersPage: React.FC = () => {
       event_banners: banners.event_banners.map((b) =>
         b.id === id ? { ...b, [field]: value } : b
       ),
-    };
-    setBanners(updated);
-    setSettings((prev) => ({ ...prev, banners: updated }));
-  };
-
-  const removeEventBanner = (id: number) => {
-    const updated = {
-      ...banners,
-      event_banners: banners.event_banners.filter((b) => b.id !== id),
     };
     setBanners(updated);
     setSettings((prev) => ({ ...prev, banners: updated }));
@@ -111,6 +153,7 @@ export const CmsBannersPage: React.FC = () => {
           <div className="max-w-xl">
             <ImageUploadField
               label="Ảnh nền Hero Banner"
+              category="banners"
               value={banners.hero_banner_url}
               onChange={(url) =>
                 setBanners((prev) => ({ ...prev, hero_banner_url: url }))
@@ -130,6 +173,7 @@ export const CmsBannersPage: React.FC = () => {
             <div className="w-full md:w-6/12 px-2.5 mb-4">
               <ImageUploadField
                 label="Ảnh nền Banner kỷ niệm"
+                category="banners"
                 value={banners.anniversary_bg_url}
                 onChange={(url) =>
                   setBanners((prev) => ({ ...prev, anniversary_bg_url: url }))
@@ -141,6 +185,7 @@ export const CmsBannersPage: React.FC = () => {
             <div className="w-full md:w-6/12 px-2.5 mb-4 space-y-3">
               <ImageUploadField
                 label="Logo / Quân hiệu trên Banner"
+                category="logos"
                 value={banners.anniversary_logo_url}
                 onChange={(url) =>
                   setBanners((prev) => ({ ...prev, anniversary_logo_url: url }))
@@ -304,6 +349,7 @@ export const CmsBannersPage: React.FC = () => {
 
                 <ImageUploadField
                   label="Ảnh nền tùy chọn"
+                  category="banners"
                   value={ev.image_url}
                   onChange={(url) =>
                     updateEventBannerField(ev.id, 'image_url', url)
@@ -380,6 +426,7 @@ export const CmsBannersPage: React.FC = () => {
             <div className="w-full sm:w-5/12 px-2 mb-2 sm:mb-0">
               <ImageUploadField
                 label="Ảnh nền (tùy chọn)"
+                category="banners"
                 value={evImage}
                 onChange={setEvImage}
                 compact
@@ -397,6 +444,34 @@ export const CmsBannersPage: React.FC = () => {
           </div>
         </form>
       </div>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'removeEvent'
+            ? 'Xác nhận xóa Banner'
+            : confirmAction?.type === 'addEvent'
+            ? 'Xác nhận thêm Banner sự kiện'
+            : 'Xác nhận lưu cấu hình Banner'
+        }
+        message={
+          confirmAction?.type === 'removeEvent'
+            ? `Bạn có chắc chắn muốn xóa banner "${confirmAction.title}" khỏi Cổng thông tin?`
+            : confirmAction?.type === 'addEvent'
+            ? `Thêm banner sự kiện "${evTitle.trim()}" vào cột phải Trang chủ?`
+            : 'Lưu toàn bộ thay đổi cấu hình Banner đầu trang, Banner kỷ niệm và danh sách Banner sự kiện?'
+        }
+        confirmLabel={
+          confirmAction?.type === 'removeEvent'
+            ? 'Xóa Banner'
+            : confirmAction?.type === 'addEvent'
+            ? 'Thêm Banner'
+            : 'Lưu cấu hình'
+        }
+        variant={confirmAction?.type === 'removeEvent' ? 'danger' : 'primary'}
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

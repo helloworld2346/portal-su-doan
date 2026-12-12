@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -94,6 +95,7 @@ func (h *UserHandler) Create(c *gin.Context) {
 		return
 	}
 
+	RecordAudit(h.DB, c, nil, "create", "user", fmt.Sprintf("%d", user.ID), fmt.Sprintf("Tạo tài khoản @%s (%s)", user.Username, user.Role))
 	c.JSON(http.StatusCreated, user)
 }
 
@@ -166,6 +168,7 @@ func (h *UserHandler) Update(c *gin.Context) {
 		return
 	}
 
+	RecordAudit(h.DB, c, nil, "update", "user", fmt.Sprintf("%d", user.ID), fmt.Sprintf("Cập nhật tài khoản @%s (role=%s, active=%v)", user.Username, user.Role, user.IsActive))
 	c.JSON(http.StatusOK, user)
 }
 
@@ -192,6 +195,7 @@ func (h *UserHandler) Delete(c *gin.Context) {
 		return
 	}
 
+	RecordAudit(h.DB, c, nil, "delete", "user", fmt.Sprintf("%d", id), "Xóa tài khoản")
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
@@ -229,5 +233,6 @@ func (h *UserHandler) ResetPassword(c *gin.Context) {
 		return
 	}
 
+	RecordAudit(h.DB, c, nil, "reset_password", "user", fmt.Sprintf("%d", user.ID), fmt.Sprintf("Cấp lại mật khẩu cho @%s", user.Username))
 	c.JSON(http.StatusOK, gin.H{"ok": true, "message": "Đã cấp lại mật khẩu thành công"})
 }

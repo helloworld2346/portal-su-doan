@@ -38,10 +38,10 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
   return (
     <div>
       {/* UPPER VARIED-RATIO BANDS (1180px centered) */}
-      <div className="max-w-[1180px] mx-auto px-4">
-        {/* BAND 1 (65% : 35%): Tin nổi bật === Tin mới nhất (borderless) */}
+      <div className="max-w-[1300px] mx-auto px-4">
+        {/* BAND 1 (70% : 30%): Tin nổi bật === Tin mới nhất (borderless) */}
         <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-stretch mb-7">
-          <div className="w-full lg:w-[65%] px-3 mb-5 lg:mb-0 flex flex-col">
+          <div className="w-full lg:w-[70%] px-3 mb-5 lg:mb-0 flex flex-col">
             <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
               <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
                 <h2 className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
@@ -92,7 +92,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
             </section>
           </div>
 
-          <div className="w-full lg:w-[35%] px-3 flex flex-col">
+          <div className="w-full lg:w-[30%] px-3 flex flex-col">
             <LatestNewsBox articles={latestArticles} />
           </div>
         </div>
@@ -136,24 +136,52 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                       <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
                       <span>{formatArticleDateTime(cat0.articles[0].published_at)}</span>
                     </div>
-                    <p className="mt-2 text-[13px] text-ink-muted leading-relaxed clamp-3">
+                    <p className="mt-2.5 text-[13px] text-ink-muted leading-relaxed clamp-4">
                       {cat0.articles[0].sapo}
                     </p>
+                    <div className="mt-3 pt-2.5 border-t border-border-subtle/50 flex items-center justify-between">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-primary-dark">
+                        {cat0.articles[0].author_name || 'Ban Biên tập'}
+                      </span>
+                      <Link
+                        to={`/bai-viet/${cat0.articles[0].slug}`}
+                        className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
+                      >
+                        <span>Đọc tiếp</span>
+                        <LuArrowRight className="w-3.5 h-3.5 ml-1" />
+                      </Link>
+                    </div>
                   </article>
 
                   <ul className="w-full md:w-[48%] px-3 divide-y divide-border-subtle/70 md:border-l md:border-border-subtle/60 flex flex-col justify-between">
                     {cat0.articles.slice(1, 5).map((item) => (
-                      <li key={item.id} className="py-2.5 first:pt-0 last:pb-0">
+                      <li key={item.id} className="py-3 first:pt-0 last:pb-0">
                         <Link
                           to={`/bai-viet/${item.slug}`}
-                          className="block text-[13.5px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
+                          className="group flex items-start"
                         >
-                          {item.title}
+                          {item.thumbnail_url && (
+                            <img
+                              src={item.thumbnail_url}
+                              alt={item.title}
+                              className="w-24 h-16 object-cover rounded mr-3 flex-shrink-0 border border-border-subtle/60 transition-transform duration-300 group-hover:scale-105"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[13.5px] font-semibold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
+                              {item.title}
+                            </span>
+                            {item.sapo && (
+                              <p className="mt-1 text-[12px] text-ink-muted leading-snug clamp-2">
+                                {item.sapo}
+                              </p>
+                            )}
+                            <div className="mt-1 flex items-center text-[11px] text-ink-muted/90 tabular-nums">
+                              <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
+                              <span>{formatArticleDateTime(item.published_at)}</span>
+                            </div>
+                          </div>
                         </Link>
-                        <div className="mt-1 flex items-center text-[11px] text-ink-muted tabular-nums">
-                          <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
-                          <span>{formatArticleDateTime(item.published_at)}</span>
-                        </div>
                       </li>
                     ))}
                   </ul>
@@ -172,7 +200,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
       <AnniversaryFullBanner banners={settings.banners} />
 
       {/* LOWER DYNAMIC MAGAZINE BANDS (1180px centered — breaking out of repetitive 7/3 split) */}
-      <div className="max-w-[1180px] mx-auto px-4 pb-6">
+      <div className="max-w-[1300px] mx-auto px-4 pb-6">
         {/* BAND 3 (FULL-WIDTH 100% — 4-Column Horizontal Strip): Tin tức Quân đội */}
         {cat1 && cat1.articles.length > 0 && (
           <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 mb-7">
@@ -240,13 +268,15 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                       </Link>
                       <Link
                         to={`/chuyen-muc/${group.category.slug}`}
-                        className="pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary"
+                        className="inline-flex items-center pb-2.5 text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
                       >
-                        Xem &rarr;
+                        <span>Xem tất cả</span>
+                        <LuArrowRight className="w-3.5 h-3.5 ml-1" />
                       </Link>
                     </div>
 
-                    <article className="pb-3.5 mb-3.5 border-b border-border-subtle/70">
+                    {/* Lead article */}
+                    <article className="pb-3.5 mb-3 border-b border-border-subtle/80">
                       <Link
                         to={`/bai-viet/${group.articles[0].slug}`}
                         className="block group"
@@ -258,11 +288,16 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                             className="ratio-inner transition-transform duration-500 group-hover:scale-105"
                           />
                         </div>
-                        <h3 className="mt-3 font-serif text-[15px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
+                        <h3 className="mt-3 font-serif text-[15.5px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
                           {group.articles[0].title}
                         </h3>
                       </Link>
-                      <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
+                      {group.articles[0].sapo && (
+                        <p className="mt-1.5 text-[12.5px] text-ink-muted leading-relaxed clamp-2">
+                          {group.articles[0].sapo}
+                        </p>
+                      )}
+                      <div className="mt-2 flex items-center text-[11px] text-ink-muted tabular-nums">
                         <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
                         <span>
                           {formatArticleDateTime(group.articles[0].published_at)}
@@ -270,17 +305,33 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                       </div>
                     </article>
 
-                    <ul className="divide-y divide-border-subtle/60 flex-1 flex flex-col justify-between">
-                      {group.articles.slice(1, 4).map((item) => (
+                    {/* Compact thumbnail sub-list */}
+                    <ul className="divide-y divide-border-subtle/60">
+                      {group.articles.slice(1, 5).map((item) => (
                         <li
                           key={item.id}
                           className="py-2.5 first:pt-0 last:pb-0"
                         >
                           <Link
                             to={`/bai-viet/${item.slug}`}
-                            className="block text-[13px] font-semibold text-black hover:text-primary-dark leading-snug clamp-2 transition-colors"
+                            className="group flex items-start"
                           >
-                            {item.title}
+                            {item.thumbnail_url && (
+                              <img
+                                src={item.thumbnail_url}
+                                alt={item.title}
+                                className="w-20 h-14 object-cover rounded mr-3 flex-shrink-0 border border-border-subtle/60 transition-transform duration-300 group-hover:scale-105"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[13px] font-semibold text-black group-hover:text-primary-dark leading-snug clamp-2 transition-colors">
+                                {item.title}
+                              </span>
+                              <div className="mt-1 flex items-center text-[11px] text-ink-muted tabular-nums">
+                                <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
+                                <span>{formatArticleDateTime(item.published_at)}</span>
+                              </div>
+                            </div>
                           </Link>
                         </li>
                       ))}

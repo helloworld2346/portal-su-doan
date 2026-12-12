@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { LuExternalLink, LuPencil, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { USE_MOCK_API, cmsApi } from '../../api';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { InternalLink } from '../../types';
 
 const UNIT_GROUPS = [
@@ -18,6 +20,12 @@ export const CmsLinksPage: React.FC = () => {
   const [ipAddress, setIpAddress] = useState('');
   const [unitGroup, setUnitGroup] = useState(UNIT_GROUPS[0]);
   const [sortOrder, setSortOrder] = useState<number>(internalLinks.length + 1);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'save' }
+    | { type: 'toggle'; item: InternalLink }
+    | { type: 'delete'; item: InternalLink }
+    | null
+  >(null);
 
   const resetForm = () => {
     setEditingId(null);
@@ -40,52 +48,122 @@ export const CmsLinksPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !url.trim()) return;
-
-    if (editingId !== null) {
-      setInternalLinks((prev) =>
-        prev
-          .map((item) =>
-            item.id === editingId
-              ? {
-                  ...item,
-                  title: title.trim(),
-                  url: url.trim(),
-                  ip_address: ipAddress.trim(),
-                  unit_group: unitGroup,
-                  sort_order: Number(sortOrder) || 1,
-                }
-              : item
-          )
-          .sort((a, b) => a.sort_order - b.sort_order)
-      );
-    } else {
-      const next: InternalLink = {
-        id: Date.now(),
-        title: title.trim(),
-        url: url.trim(),
-        ip_address: ipAddress.trim(),
-        unit_group: unitGroup,
-        sort_order: Number(sortOrder) || internalLinks.length + 1,
-        is_active: true,
-      };
-      setInternalLinks((prev) =>
-        [...prev, next].sort((a, b) => a.sort_order - b.sort_order)
-      );
-    }
-    resetForm();
+    setConfirmAction({ type: 'save' });
   };
 
   const toggleActive = (id: number) => {
-    setInternalLinks((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, is_active: !item.is_active } : item
-      )
-    );
+    const target = internalLinks.find((i) => i.id === id);
+    if (!target) return;
+    setConfirmAction({ type: 'toggle', item: target });
   };
 
   const handleDelete = (id: number) => {
-    setInternalLinks((prev) => prev.filter((item) => item.id !== id));
-    if (editingId === id) resetForm();
+    const target = internalLinks.find((i) => i.id === id);
+    if (!target) return;
+    setConfirmAction({ type: 'delete', item: target });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'save') {
+      if (!USE_MOCK_API) {
+        const payload: Partial<InternalLink> = {
+          title: title.trim(),
+          url: url.trim(),
+          ip_address: ipAddress.trim(),
+          unit_group: unitGroup,
+          sort_order: Number(sortOrder) || internalLinks.length + 1,
+          is_active: true,
+        };
+        try {
+          if (editingId !== null) {
+            const updated = await cmsApi.internalLinks.update(editingId, payload);
+            setInternalLinks((prev) =>
+              prev
+                .map((i) => (i.id === updated.id ? updated : i))
+                .sort((a, b) => a.sort_order - b.sort_order)
+            );
+          } else {
+            const created = await cmsApi.internalLinks.create(payload);
+            setInternalLinks((prev) =>
+              [...prev, created].sort((a, b) => a.sort_order - b.sort_order)
+            );
+          }
+          resetForm();
+        } catch {}
+        return;
+      }
+
+      if (editingId !== null) {
+        setInternalLinks((prev) =>
+          prev
+            .map((item) =>
+              item.id === editingId
+                ? {
+                    ...item,
+                    title: title.trim(),
+                    url: url.trim(),
+                    ip_address: ipAddress.trim(),
+                    unit_group: unitGroup,
+                    sort_order: Number(sortOrder) || 1,
+                  }
+                : item
+            )
+            .sort((a, b) => a.sort_order - b.sort_order)
+        );
+      } else {
+        const next: InternalLink = {
+          id: Date.now(),
+          title: title.trim(),
+          url: url.trim(),
+          ip_address: ipAddress.trim(),
+          unit_group: unitGroup,
+          sort_order: Number(sortOrder) || internalLinks.length + 1,
+          is_active: true,
+        };
+        setInternalLinks((prev) =>
+          [...prev, next].sort((a, b) => a.sort_order - b.sort_order)
+        );
+      }
+      resetForm();
+      return;
+    }
+
+    if (action.type === 'toggle') {
+      const id = action.item.id;
+      if (!USE_MOCK_API) {
+        try {
+          const updated = await cmsApi.internalLinks.update(id, {
+            ...action.item,
+            is_active: !action.item.is_active,
+          });
+          setInternalLinks((prev) => prev.map((i) => (i.id === id ? updated : i)));
+        } catch {}
+        return;
+      }
+      setInternalLinks((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, is_active: !item.is_active } : item
+        )
+      );
+      return;
+    }
+
+    if (action.type === 'delete') {
+      const id = action.item.id;
+      if (!USE_MOCK_API) {
+        try {
+          await cmsApi.internalLinks.remove(id);
+        } catch {
+          return;
+        }
+      }
+      setInternalLinks((prev) => prev.filter((item) => item.id !== id));
+      if (editingId === id) resetForm();
+    }
   };
 
   return (
@@ -269,6 +347,40 @@ export const CmsLinksPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Xác nhận xóa trang liên kết'
+            : confirmAction?.type === 'toggle'
+            ? 'Xác nhận thay đổi trạng thái'
+            : editingId !== null
+            ? 'Xác nhận cập nhật liên kết'
+            : 'Xác nhận thêm trang liên kết'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Bạn có chắc chắn muốn xóa liên kết "${confirmAction.item.title}"?`
+            : confirmAction?.type === 'toggle'
+            ? `${confirmAction.item.is_active ? 'Ẩn' : 'Hiển thị'} liên kết "${confirmAction.item.title}" trên Trang chủ?`
+            : editingId !== null
+            ? `Lưu thay đổi cho liên kết "${title.trim()}"?`
+            : `Thêm mới trang liên kết "${title.trim()}"?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Xóa liên kết'
+            : confirmAction?.type === 'toggle'
+            ? 'Xác nhận'
+            : editingId !== null
+            ? 'Lưu thay đổi'
+            : 'Thêm mới'
+        }
+        variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

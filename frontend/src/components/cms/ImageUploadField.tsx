@@ -1,11 +1,12 @@
 import React, { useId, useState } from 'react';
 import { LuTrash2, LuUpload } from 'react-icons/lu';
-import { uploadImageFile } from '../../utils/upload';
+import { UploadCategory, uploadImageFile } from '../../utils/upload';
 
 interface ImageUploadFieldProps {
   label: string;
   value: string;
   onChange: (url: string) => void;
+  category?: UploadCategory;
   placeholder?: string;
   previewShape?: 'landscape' | 'portrait' | 'square';
   compact?: boolean;
@@ -15,6 +16,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
   label,
   value,
   onChange,
+  category = 'general',
   placeholder = '/uploads/... hoặc tải ảnh từ máy',
   previewShape = 'landscape',
   compact = false,
@@ -29,7 +31,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     setError('');
     setUploading(true);
     try {
-      const url = await uploadImageFile(file);
+      const url = await uploadImageFile(file, category);
       onChange(url);
     } catch {
       setError('Tải ảnh thất bại. Vui lòng thử lại.');

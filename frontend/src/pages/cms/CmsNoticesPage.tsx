@@ -11,6 +11,9 @@ import {
 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
 import { RichTextEditor } from '../../components/cms/RichTextEditor';
+import { CmsPagination } from '../../components/cms/CmsPagination';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
+import { USE_MOCK_API, cmsApi } from '../../api';
 import { Article } from '../../types';
 import { formatArticleDateTime } from '../../utils/format';
 
@@ -31,9 +34,17 @@ export const CmsNoticesPage: React.FC = () => {
   const [editing, setEditing] = useState<Article | null>(null);
   const [title, setTitle] = useState('');
   const [sapo, setSapo] = useState('');
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'save' }
+    | { type: 'togglePublish'; item: Article }
+    | { type: 'delete'; item: Article }
+    | null
+  >(null);
   const [content, setContent] = useState('');
   const [publishNow, setPublishNow] = useState(true);
   const [toast, setToast] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const notices = useMemo(
     () =>
@@ -42,6 +53,11 @@ export const CmsNoticesPage: React.FC = () => {
         .sort((a, b) => b.published_at.localeCompare(a.published_at)),
     [articles]
   );
+
+  const paginatedNotices = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return notices.slice(start, start + pageSize);
+  }, [notices, page]);
 
   if (!currentUser) return null;
 
@@ -71,76 +87,142 @@ export const CmsNoticesPage: React.FC = () => {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    const nowIso = new Date().toISOString();
-    const targetStatus = publishNow ? 'published' : 'draft';
-
-    if (editing) {
-      setArticles((prev) =>
-        prev.map((a) =>
-          a.id === editing.id
-            ? {
-                ...a,
-                title: title.trim(),
-                slug: toSlug(title.trim()) || a.slug,
-                sapo: sapo.trim(),
-                content: content.trim() || `<p>${sapo.trim()}</p>`,
-                status: targetStatus,
-                is_notice: true,
-                published_at: publishNow ? nowIso : a.published_at,
-                updated_at: nowIso,
-              }
-            : a
-        )
-      );
-      notify('Đã cập nhật thông báo nội bộ.');
-    } else {
-      const nextId =
-        articles.reduce((max, item) => Math.max(max, item.id), 2000) + 1;
-      const newNotice: Article = {
-        id: nextId,
-        title: title.trim(),
-        slug: toSlug(title.trim()) || `thong-bao-${nextId}`,
-        sapo: sapo.trim() || title.trim(),
-        content: content.trim() || `<p>${sapo.trim() || title.trim()}</p>`,
-        thumbnail_url: '',
-        category_id: 1,
-        category_name: 'Thông báo nội bộ',
-        category_slug: 'thong-bao-noi-bo',
-        author_id: currentUser.id,
-        author_name: `${currentUser.rank ? `${currentUser.rank} ` : ''}${currentUser.full_name}`,
-        status: targetStatus,
-        reject_reason: '',
-        is_featured: false,
-        featured_rank: 0,
-        is_commander: false,
-        is_notice: true,
-        is_page: false,
-        view_count: 1,
-        published_at: nowIso,
-        created_at: nowIso,
-        updated_at: nowIso,
-      };
-      setArticles((prev) => [newNotice, ...prev]);
-      notify('Đã đăng thông báo nội bộ mới.');
-    }
-
-    setModalOpen(false);
+    setConfirmAction({ type: 'save' });
   };
 
   const togglePublish = (item: Article) => {
-    const nextStatus = item.status === 'published' ? 'draft' : 'published';
-    setArticles((prev) =>
-      prev.map((a) =>
-        a.id === item.id
-          ? { ...a, status: nextStatus, updated_at: new Date().toISOString() }
-          : a
-      )
-    );
+    setConfirmAction({ type: 'togglePublish', item });
   };
 
   const handleDelete = (id: number) => {
-    setArticles((prev) => prev.filter((a) => a.id !== id));
-    notify('Đã xóa thông báo nội bộ.');
+    const item = articles.find((a) => a.id === id);
+    if (!item) return;
+    setConfirmAction({ type: 'delete', item });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'save') {
+      const nowIso = new Date().toISOString();
+      const targetStatus = publishNow ? 'published' : 'draft';
+
+      if (!USE_MOCK_API) {
+        const payload: Partial<Article> = {
+          title: title.trim(),
+          slug: toSlug(title.trim()),
+          sapo: sapo.trim() || title.trim(),
+          content: content.trim() || `<p>${sapo.trim() || title.trim()}</p>`,
+          category_slug: 'thong-bao-noi-bo',
+          status: targetStatus,
+          is_notice: true,
+        };
+        try {
+          if (editing) {
+            const updated = await cmsApi.articles.update(editing.id, payload);
+            setArticles((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+            notify('Đã cập nhật thông báo nội bộ.');
+          } else {
+            const created = await cmsApi.articles.create(payload);
+            setArticles((prev) => [created, ...prev]);
+            notify('Đã đăng thông báo nội bộ mới.');
+          }
+          setModalOpen(false);
+        } catch {}
+        return;
+      }
+
+      if (editing) {
+        setArticles((prev) =>
+          prev.map((a) =>
+            a.id === editing.id
+              ? {
+                  ...a,
+                  title: title.trim(),
+                  slug: toSlug(title.trim()) || a.slug,
+                  sapo: sapo.trim(),
+                  content: content.trim() || `<p>${sapo.trim()}</p>`,
+                  status: targetStatus,
+                  is_notice: true,
+                  published_at: publishNow ? nowIso : a.published_at,
+                  updated_at: nowIso,
+                }
+              : a
+          )
+        );
+        notify('Đã cập nhật thông báo nội bộ.');
+      } else {
+        const nextId =
+          articles.reduce((max, item) => Math.max(max, item.id), 2000) + 1;
+        const newNotice: Article = {
+          id: nextId,
+          title: title.trim(),
+          slug: toSlug(title.trim()) || `thong-bao-${nextId}`,
+          sapo: sapo.trim() || title.trim(),
+          content: content.trim() || `<p>${sapo.trim() || title.trim()}</p>`,
+          thumbnail_url: '',
+          category_id: 1,
+          category_name: 'Thông báo nội bộ',
+          category_slug: 'thong-bao-noi-bo',
+          author_id: currentUser.id,
+          author_name: `${currentUser.rank ? `${currentUser.rank} ` : ''}${currentUser.full_name}`,
+          status: targetStatus,
+          reject_reason: '',
+          is_featured: false,
+          featured_rank: 0,
+          is_commander: false,
+          is_notice: true,
+          is_page: false,
+          view_count: 1,
+          published_at: nowIso,
+          created_at: nowIso,
+          updated_at: nowIso,
+        };
+        setArticles((prev) => [newNotice, ...prev]);
+        notify('Đã đăng thông báo nội bộ mới.');
+      }
+
+      setModalOpen(false);
+      return;
+    }
+
+    if (action.type === 'togglePublish') {
+      const item = action.item;
+      const nextStatus = item.status === 'published' ? 'draft' : 'published';
+      if (!USE_MOCK_API) {
+        try {
+          const updated = await cmsApi.articles.update(item.id, {
+            ...item,
+            status: nextStatus,
+          });
+          setArticles((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+        } catch {}
+        return;
+      }
+      setArticles((prev) =>
+        prev.map((a) =>
+          a.id === item.id
+            ? { ...a, status: nextStatus, updated_at: new Date().toISOString() }
+            : a
+        )
+      );
+      return;
+    }
+
+    if (action.type === 'delete') {
+      const id = action.item.id;
+      if (!USE_MOCK_API) {
+        try {
+          await cmsApi.articles.remove(id);
+        } catch {
+          return;
+        }
+      }
+      setArticles((prev) => prev.filter((a) => a.id !== id));
+      notify('Đã xóa thông báo nội bộ.');
+    }
   };
 
   return (
@@ -174,7 +256,8 @@ export const CmsNoticesPage: React.FC = () => {
       </div>
 
       {/* Notices Table */}
-      <div className="bg-white rounded-md border border-slate-200/80 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-md border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-page-bg border-b border-slate-200/80 text-ink-muted uppercase text-[11px] font-bold">
@@ -187,10 +270,10 @@ export const CmsNoticesPage: React.FC = () => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {notices.map((item, idx) => (
+            {paginatedNotices.map((item, idx) => (
               <tr key={item.id} className="hover:bg-page-bg/60">
                 <td className="py-3.5 px-4 text-ink-muted font-bold tabular-nums">
-                  {idx + 1}
+                  {(page - 1) * pageSize + idx + 1}
                 </td>
                 <td className="py-3.5 px-4 max-w-md">
                   <div className="flex items-start">
@@ -265,6 +348,13 @@ export const CmsNoticesPage: React.FC = () => {
             )}
           </tbody>
         </table>
+        </div>
+        <CmsPagination
+          page={page}
+          pageSize={pageSize}
+          totalItems={notices.length}
+          onPageChange={setPage}
+        />
       </div>
 
       {/* Create / Edit Modal */}
@@ -355,6 +445,46 @@ export const CmsNoticesPage: React.FC = () => {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Xác nhận xóa thông báo'
+            : confirmAction?.type === 'togglePublish'
+            ? 'Xác nhận thay đổi trạng thái thông báo'
+            : editing
+            ? 'Xác nhận lưu thông báo'
+            : 'Xác nhận đăng thông báo mới'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Bạn có chắc chắn muốn xóa thông báo "${confirmAction.item.title}"?`
+            : confirmAction?.type === 'togglePublish'
+            ? `${confirmAction.item.status === 'published' ? 'Ẩn' : 'Hiển thị'} thông báo "${confirmAction.item.title}" trên Trang chủ?`
+            : editing
+            ? `Lưu thay đổi cho thông báo "${title.trim()}"?`
+            : `Đăng thông báo nội bộ "${title.trim()}"?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Xóa thông báo'
+            : confirmAction?.type === 'togglePublish'
+            ? 'Xác nhận'
+            : editing
+            ? 'Lưu thay đổi'
+            : 'Đăng thông báo'
+        }
+        variant={
+          confirmAction?.type === 'delete'
+            ? 'danger'
+            : confirmAction?.type === 'togglePublish'
+            ? 'warning'
+            : 'primary'
+        }
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { LuPencil, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { USE_MOCK_API, cmsApi } from '../../api';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { Category } from '../../types';
 
 function toVietnameseSlug(input: string): string {
@@ -22,6 +24,12 @@ export const CmsCategoriesPage: React.FC = () => {
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
   const [showOnHome, setShowOnHome] = useState(true);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'save' }
+    | { type: 'toggleHome'; cat: Category }
+    | { type: 'delete'; cat: Category }
+    | null
+  >(null);
 
   const resetForm = () => {
     setEditingId(null);
@@ -49,48 +57,113 @@ export const CmsCategoriesPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    const finalSlug = slug.trim() || toVietnameseSlug(name);
-
-    if (editingId !== null) {
-      setCategories((prev) =>
-        prev.map((c) =>
-          c.id === editingId
-            ? {
-                ...c,
-                name: name.trim(),
-                slug: finalSlug,
-                description: description.trim(),
-                show_on_home: showOnHome,
-              }
-            : c
-        )
-      );
-    } else {
-      const next: Category = {
-        id: Date.now(),
-        name: name.trim(),
-        slug: finalSlug,
-        description: description.trim(),
-        parent_id: null,
-        sort_order: categories.length + 1,
-        show_on_home: showOnHome,
-      };
-      setCategories((prev) => [...prev, next]);
-    }
-    resetForm();
+    setConfirmAction({ type: 'save' });
   };
 
   const toggleShowOnHome = (id: number) => {
-    setCategories((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, show_on_home: !c.show_on_home } : c
-      )
-    );
+    const cat = categories.find((c) => c.id === id);
+    if (!cat) return;
+    setConfirmAction({ type: 'toggleHome', cat });
   };
 
   const handleDelete = (id: number) => {
-    setCategories((prev) => prev.filter((c) => c.id !== id));
-    if (editingId === id) resetForm();
+    const cat = categories.find((c) => c.id === id);
+    if (!cat) return;
+    setConfirmAction({ type: 'delete', cat });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'save') {
+      const finalSlug = slug.trim() || toVietnameseSlug(name);
+      if (!USE_MOCK_API) {
+        const payload: Partial<Category> = {
+          name: name.trim(),
+          slug: finalSlug,
+          description: description.trim(),
+          show_on_home: showOnHome,
+          sort_order: categories.length + 1,
+        };
+        try {
+          if (editingId !== null) {
+            const updated = await cmsApi.categories.update(editingId, payload);
+            setCategories((prev) =>
+              prev.map((c) => (c.id === updated.id ? updated : c))
+            );
+          } else {
+            const created = await cmsApi.categories.create(payload);
+            setCategories((prev) => [...prev, created]);
+          }
+          resetForm();
+        } catch {}
+        return;
+      }
+
+      if (editingId !== null) {
+        setCategories((prev) =>
+          prev.map((c) =>
+            c.id === editingId
+              ? {
+                  ...c,
+                  name: name.trim(),
+                  slug: finalSlug,
+                  description: description.trim(),
+                  show_on_home: showOnHome,
+                }
+              : c
+          )
+        );
+      } else {
+        const next: Category = {
+          id: Date.now(),
+          name: name.trim(),
+          slug: finalSlug,
+          description: description.trim(),
+          parent_id: null,
+          sort_order: categories.length + 1,
+          show_on_home: showOnHome,
+        };
+        setCategories((prev) => [...prev, next]);
+      }
+      resetForm();
+      return;
+    }
+
+    if (action.type === 'toggleHome') {
+      const id = action.cat.id;
+      if (!USE_MOCK_API) {
+        try {
+          const updated = await cmsApi.categories.update(id, {
+            ...action.cat,
+            show_on_home: !action.cat.show_on_home,
+          });
+          setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
+        } catch {}
+        return;
+      }
+      setCategories((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, show_on_home: !c.show_on_home } : c
+        )
+      );
+      return;
+    }
+
+    if (action.type === 'delete') {
+      const id = action.cat.id;
+      if (!USE_MOCK_API) {
+        try {
+          await cmsApi.categories.remove(id);
+        } catch {
+          return;
+        }
+      }
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      if (editingId === id) resetForm();
+    }
   };
 
   return (
@@ -253,6 +326,40 @@ export const CmsCategoriesPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Xác nhận xóa chuyên mục'
+            : confirmAction?.type === 'toggleHome'
+            ? 'Xác nhận thay đổi hiển thị Trang chủ'
+            : editingId !== null
+            ? 'Xác nhận cập nhật chuyên mục'
+            : 'Xác nhận thêm chuyên mục'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Bạn có chắc chắn muốn xóa chuyên mục "${confirmAction.cat.name}"?`
+            : confirmAction?.type === 'toggleHome'
+            ? `${confirmAction.cat.show_on_home ? 'Ẩn' : 'Hiển thị'} chuyên mục "${confirmAction.cat.name}" trên Trang chủ?`
+            : editingId !== null
+            ? `Lưu thay đổi cho chuyên mục "${name.trim()}"?`
+            : `Thêm mới chuyên mục "${name.trim()}" vào hệ thống?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Xóa chuyên mục'
+            : confirmAction?.type === 'toggleHome'
+            ? 'Xác nhận'
+            : editingId !== null
+            ? 'Lưu thay đổi'
+            : 'Thêm chuyên mục'
+        }
+        variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

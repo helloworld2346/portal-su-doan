@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { LuCheck, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
 import { ImageUploadField } from '../../components/cms/ImageUploadField';
+import { USE_MOCK_API, cmsApi } from '../../api';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
 import { CommanderProfile, DeputyCommander, OrgUnitItem } from '../../types';
 
 type TabKey = 'commanders' | 'deputies' | 'regiments' | 'battalions' | 'companies';
@@ -47,132 +49,205 @@ export const CmsLeadershipPage: React.FC = () => {
     );
   };
 
-  const handleSaveCommanders = (e: React.FormEvent) => {
-    e.preventDefault();
+  const syncLeadershipToBackend = async (
+    nextCommanders: CommanderProfile[],
+    nextOrg: typeof settings.org_structure,
+    msg: string
+  ) => {
+    if (!USE_MOCK_API) {
+      try {
+        const updated = await cmsApi.settings.update({
+          commanders: nextCommanders,
+          org_structure: nextOrg,
+        });
+        setSettings(updated);
+        showSaved(msg);
+      } catch {}
+      return;
+    }
     setSettings((prev) => ({
       ...prev,
-      commanders,
-      org_structure: {
-        ...prev.org_structure,
-        command_label: commandLabel.trim() || prev.org_structure.command_label,
-      },
+      commanders: nextCommanders,
+      org_structure: nextOrg,
     }));
-    showSaved('Đã lưu thông tin Đảng ủy & Chỉ huy Sư đoàn 5.');
+    showSaved(msg);
+  };
+
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'saveCommanders' }
+    | { type: 'addDeputy' }
+    | { type: 'deleteDeputy'; id: number; name: string }
+    | { type: 'addOrgUnit'; kind: 'battalions' | 'companies' }
+    | { type: 'deleteOrgUnit'; kind: 'battalions' | 'companies'; id: number; name: string }
+    | null
+  >(null);
+
+  const handleSaveCommanders = (e: React.FormEvent) => {
+    e.preventDefault();
+    setConfirmAction({ type: 'saveCommanders' });
   };
 
   const handleAddDeputy = (e: React.FormEvent) => {
     e.preventDefault();
     if (!depName.trim()) return;
-    const item: DeputyCommander = {
-      id: Date.now(),
-      title: depTitle.trim(),
-      rank: depRank.trim(),
-      full_name: depName.trim(),
-      unit_note: depNote.trim(),
-      avatar_url: depAvatar.trim(),
-    };
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        deputies: [...prev.org_structure.deputies, item],
-      },
-    }));
-    setDepName('');
-    setDepNote('');
-    setDepAvatar('');
-    showSaved('Đã thêm Phó Thủ trưởng Sư đoàn 5.');
-  };
-
-  const updateDeputyAvatar = (id: number, avatarUrl: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        deputies: prev.org_structure.deputies.map((d) =>
-          d.id === id ? { ...d, avatar_url: avatarUrl } : d
-        ),
-      },
-    }));
-    showSaved('Đã cập nhật ảnh Phó Thủ trưởng.');
+    setConfirmAction({ type: 'addDeputy' });
   };
 
   const handleDeleteDeputy = (id: number) => {
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        deputies: prev.org_structure.deputies.filter((d) => d.id !== id),
-      },
-    }));
-  };
-
-  const updateRegimentLogo = (id: number, logoUrl: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        regiments: prev.org_structure.regiments.map((r) =>
-          r.id === id ? { ...r, logo_url: logoUrl } : r
-        ),
-      },
-    }));
-    showSaved('Đã cập nhật logo Trung đoàn.');
+    const target = settings.org_structure.deputies.find((d) => d.id === id);
+    setConfirmAction({
+      type: 'deleteDeputy',
+      id,
+      name: target?.full_name || `#${id}`,
+    });
   };
 
   const handleAddOrgUnit = (kind: 'battalions' | 'companies', e: React.FormEvent) => {
     e.preventDefault();
     if (!unitCode.trim() || !unitName.trim()) return;
-    const item: OrgUnitItem = {
-      id: Date.now(),
-      code: unitCode.trim(),
-      name: unitName.trim(),
-      specialty: unitSpec.trim(),
-      logo_url: unitLogo.trim(),
+    setConfirmAction({ type: 'addOrgUnit', kind });
+  };
+
+  const handleDeleteOrgUnit = (kind: 'battalions' | 'companies', id: number) => {
+    const target = settings.org_structure[kind].find((u) => u.id === id);
+    setConfirmAction({
+      type: 'deleteOrgUnit',
+      kind,
+      id,
+      name: target?.name || `#${id}`,
+    });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'saveCommanders') {
+      const nextOrg = {
+        ...settings.org_structure,
+        command_label: commandLabel.trim() || settings.org_structure.command_label,
+      };
+      await syncLeadershipToBackend(
+        commanders,
+        nextOrg,
+        'Đã lưu thông tin Đảng ủy & Chỉ huy Sư đoàn 5.'
+      );
+      return;
+    }
+
+    if (action.type === 'addDeputy') {
+      const item: DeputyCommander = {
+        id: Date.now(),
+        title: depTitle.trim(),
+        rank: depRank.trim(),
+        full_name: depName.trim(),
+        unit_note: depNote.trim(),
+        avatar_url: depAvatar.trim(),
+      };
+      const nextOrg = {
+        ...settings.org_structure,
+        deputies: [...settings.org_structure.deputies, item],
+      };
+      await syncLeadershipToBackend(
+        settings.commanders,
+        nextOrg,
+        'Đã thêm Phó Thủ trưởng Sư đoàn 5.'
+      );
+      setDepName('');
+      setDepNote('');
+      setDepAvatar('');
+      return;
+    }
+
+    if (action.type === 'deleteDeputy') {
+      const nextOrg = {
+        ...settings.org_structure,
+        deputies: settings.org_structure.deputies.filter((d) => d.id !== action.id),
+      };
+      await syncLeadershipToBackend(settings.commanders, nextOrg, 'Đã xóa Phó Thủ trưởng.');
+      return;
+    }
+
+    if (action.type === 'addOrgUnit') {
+      const item: OrgUnitItem = {
+        id: Date.now(),
+        code: unitCode.trim(),
+        name: unitName.trim(),
+        specialty: unitSpec.trim(),
+        logo_url: unitLogo.trim(),
+      };
+      const nextOrg = {
+        ...settings.org_structure,
+        [action.kind]: [...settings.org_structure[action.kind], item],
+      };
+      await syncLeadershipToBackend(
+        settings.commanders,
+        nextOrg,
+        action.kind === 'battalions'
+          ? 'Đã thêm Tiểu đoàn trực thuộc.'
+          : 'Đã thêm Đại đội trực thuộc.'
+      );
+      setUnitCode('');
+      setUnitName('');
+      setUnitSpec('');
+      setUnitLogo('/logo-su-doan-5.png');
+      return;
+    }
+
+    if (action.type === 'deleteOrgUnit') {
+      const nextOrg = {
+        ...settings.org_structure,
+        [action.kind]: settings.org_structure[action.kind].filter((u) => u.id !== action.id),
+      };
+      await syncLeadershipToBackend(settings.commanders, nextOrg, 'Đã xóa đơn vị.');
+    }
+  };
+
+  const updateDeputyAvatar = async (id: number, avatarUrl: string) => {
+    const nextOrg = {
+      ...settings.org_structure,
+      deputies: settings.org_structure.deputies.map((d) =>
+        d.id === id ? { ...d, avatar_url: avatarUrl } : d
+      ),
     };
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        [kind]: [...prev.org_structure[kind], item],
-      },
-    }));
-    setUnitCode('');
-    setUnitName('');
-    setUnitSpec('');
-    setUnitLogo('/logo-su-doan-5.png');
-    showSaved(
-      kind === 'battalions'
-        ? 'Đã thêm Tiểu đoàn trực thuộc.'
-        : 'Đã thêm Đại đội trực thuộc.'
+    await syncLeadershipToBackend(
+      settings.commanders,
+      nextOrg,
+      'Đã cập nhật ảnh Phó Thủ trưởng.'
     );
   };
 
-  const updateOrgUnitLogo = (
+  const updateRegimentLogo = async (id: number, logoUrl: string) => {
+    const nextOrg = {
+      ...settings.org_structure,
+      regiments: settings.org_structure.regiments.map((r) =>
+        r.id === id ? { ...r, logo_url: logoUrl } : r
+      ),
+    };
+    await syncLeadershipToBackend(
+      settings.commanders,
+      nextOrg,
+      'Đã cập nhật logo Trung đoàn.'
+    );
+  };
+
+  const updateOrgUnitLogo = async (
     kind: 'battalions' | 'companies',
     id: number,
     logoUrl: string
   ) => {
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        [kind]: prev.org_structure[kind].map((u) =>
-          u.id === id ? { ...u, logo_url: logoUrl } : u
-        ),
-      },
-    }));
-    showSaved('Đã cập nhật logo đơn vị.');
-  };
-
-  const handleDeleteOrgUnit = (kind: 'battalions' | 'companies', id: number) => {
-    setSettings((prev) => ({
-      ...prev,
-      org_structure: {
-        ...prev.org_structure,
-        [kind]: prev.org_structure[kind].filter((u) => u.id !== id),
-      },
-    }));
+    const nextOrg = {
+      ...settings.org_structure,
+      [kind]: settings.org_structure[kind].map((u) =>
+        u.id === id ? { ...u, logo_url: logoUrl } : u
+      ),
+    };
+    await syncLeadershipToBackend(
+      settings.commanders,
+      nextOrg,
+      'Đã cập nhật logo đơn vị.'
+    );
   };
 
   const tabs: Array<{ key: TabKey; label: string }> = [
@@ -332,6 +407,7 @@ export const CmsLeadershipPage: React.FC = () => {
 
                   <ImageUploadField
                     label="Ảnh chân dung Thủ trưởng"
+                    category="portraits"
                     value={cmd.avatar_url}
                     onChange={(url) =>
                       updateCommanderField(cmd.id, 'avatar_url', url)
@@ -448,6 +524,7 @@ export const CmsLeadershipPage: React.FC = () => {
               <div className="w-full sm:w-10/12 px-2 mb-2 sm:mb-0">
                 <ImageUploadField
                   label="Ảnh chân dung Phó Thủ trưởng"
+                  category="portraits"
                   value={depAvatar}
                   onChange={setDepAvatar}
                   compact
@@ -504,6 +581,7 @@ export const CmsLeadershipPage: React.FC = () => {
                     <td className="py-3 px-4">
                       <ImageUploadField
                         label=""
+                        category="portraits"
                         value={d.avatar_url || ''}
                         onChange={(url) => updateDeputyAvatar(d.id, url)}
                         compact
@@ -559,6 +637,7 @@ export const CmsLeadershipPage: React.FC = () => {
                   <td className="py-3 px-4">
                     <ImageUploadField
                       label=""
+                      category="logos"
                       value={r.logo_url || ''}
                       onChange={(url) => updateRegimentLogo(r.id, url)}
                       compact
@@ -626,6 +705,7 @@ export const CmsLeadershipPage: React.FC = () => {
               <div className="w-full sm:w-10/12 px-2 mb-2 sm:mb-0">
                 <ImageUploadField
                   label="Logo đơn vị"
+                  category="logos"
                   value={unitLogo}
                   onChange={setUnitLogo}
                   compact
@@ -679,6 +759,7 @@ export const CmsLeadershipPage: React.FC = () => {
                     <td className="py-3 px-4">
                       <ImageUploadField
                         label=""
+                        category="logos"
                         value={u.logo_url || ''}
                         onChange={(url) => updateOrgUnitLogo(activeTab, u.id, url)}
                         compact
@@ -700,6 +781,42 @@ export const CmsLeadershipPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'deleteDeputy' || confirmAction?.type === 'deleteOrgUnit'
+            ? 'Xác nhận xóa'
+            : confirmAction?.type === 'addDeputy'
+            ? 'Xác nhận thêm Phó Thủ trưởng'
+            : confirmAction?.type === 'addOrgUnit'
+            ? 'Xác nhận thêm đơn vị trực thuộc'
+            : 'Xác nhận lưu thông tin Chỉ huy'
+        }
+        message={
+          confirmAction?.type === 'deleteDeputy'
+            ? `Bạn có chắc chắn muốn xóa Phó Thủ trưởng "${confirmAction.name}"?`
+            : confirmAction?.type === 'deleteOrgUnit'
+            ? `Bạn có chắc chắn muốn xóa đơn vị "${confirmAction.name}"?`
+            : confirmAction?.type === 'addDeputy'
+            ? `Thêm Phó Thủ trưởng "${depName.trim()}" vào cơ cấu tổ chức Sư đoàn 5?`
+            : confirmAction?.type === 'addOrgUnit'
+            ? `Thêm đơn vị "${unitName.trim()}" vào danh sách trực thuộc?`
+            : 'Lưu toàn bộ thay đổi thông tin Đảng ủy & Thủ trưởng Sư đoàn 5?'
+        }
+        confirmLabel={
+          confirmAction?.type === 'deleteDeputy' || confirmAction?.type === 'deleteOrgUnit'
+            ? 'Xóa'
+            : 'Xác nhận'
+        }
+        variant={
+          confirmAction?.type === 'deleteDeputy' || confirmAction?.type === 'deleteOrgUnit'
+            ? 'danger'
+            : 'primary'
+        }
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

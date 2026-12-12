@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Extension } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -6,6 +7,10 @@ import TextAlign from '@tiptap/extension-text-align';
 import LinkExtension from '@tiptap/extension-link';
 import ImageExtension from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
+import TextStyle from '@tiptap/extension-text-style';
+import Color from '@tiptap/extension-color';
+import FontFamily from '@tiptap/extension-font-family';
+import Highlight from '@tiptap/extension-highlight';
 import {
   LuAlignCenter,
   LuAlignJustify,
@@ -14,6 +19,7 @@ import {
   LuBold,
   LuHeading2,
   LuHeading3,
+  LuHighlighter,
   LuImage,
   LuItalic,
   LuLink2,
@@ -28,6 +34,60 @@ import {
   LuUpload,
 } from 'react-icons/lu';
 import { uploadImageFile } from '../../utils/upload';
+
+/**
+ * Custom Tiptap FontSize extension built on top of TextStyle.
+ */
+const FontSize = Extension.create({
+  name: 'fontSize',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['textStyle'],
+        attributes: {
+          fontSize: {
+            default: null,
+            parseHTML: (element) => element.style.fontSize || null,
+            renderHTML: (attributes) => {
+              if (!attributes.fontSize) return {};
+              return { style: `font-size: ${attributes.fontSize}` };
+            },
+          },
+        },
+      },
+    ];
+  },
+});
+
+const FONT_OPTIONS = [
+  { label: 'Mặc định (Be Vietnam Pro)', value: '' },
+  { label: 'Be Vietnam Pro', value: '"Be Vietnam Pro", sans-serif' },
+  { label: 'Merriweather (Báo chí)', value: 'Merriweather, Georgia, serif' },
+  { label: 'Times New Roman', value: '"Times New Roman", Times, serif' },
+  { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
+  { label: 'Monospace', value: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+];
+
+const FONT_SIZE_OPTIONS = [
+  { label: 'Cỡ mặc định', value: '' },
+  { label: '13px', value: '13px' },
+  { label: '14px', value: '14px' },
+  { label: '16px', value: '16px' },
+  { label: '18px', value: '18px' },
+  { label: '20px', value: '20px' },
+  { label: '24px', value: '24px' },
+  { label: '28px', value: '28px' },
+];
+
+const TEXT_COLOR_PRESETS = [
+  { label: 'Đen mặc định', color: '#1A242F' },
+  { label: 'Đỏ cờ', color: '#B91C1C' },
+  { label: 'Xanh Portal', color: '#2596be' },
+  { label: 'Xanh đậm', color: '#186885' },
+  { label: 'Xanh quân đội', color: '#1F5B37' },
+  { label: 'Vàng đồng', color: '#B45309' },
+  { label: 'Xám ghi', color: '#475569' },
+];
 
 interface RichTextEditorProps {
   value: string;
@@ -72,7 +132,7 @@ const ToolbarDivider: React.FC = () => (
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   value,
   onChange,
-  placeholder = 'Nhập nội dung bài viết tại đây... Hỗ trợ tiêu đề mục, in đậm, trích dẫn, danh sách và chèn ảnh.',
+  placeholder = 'Nhập nội dung bài viết tại đây... Hỗ trợ tiêu đề mục, font chữ, cỡ chữ, màu chữ, trích dẫn, danh sách và chèn ảnh.',
 }) => {
   const [popoverMode, setPopoverMode] = useState<'none' | 'image' | 'link'>('none');
   const [urlInput, setUrlInput] = useState('');
@@ -83,6 +143,11 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       StarterKit.configure({
         heading: { levels: [2, 3] },
       }),
+      TextStyle,
+      Color,
+      FontFamily,
+      FontSize,
+      Highlight.configure({ multicolor: true }),
       Underline,
       TextAlign.configure({
         types: ['heading', 'paragraph'],
@@ -118,13 +183,18 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   if (!editor) {
     return (
       <div className="border border-border-subtle rounded-md bg-white p-4 text-xs text-ink-muted">
-        Đang khởi tạo trình soạn thảo Tiptap...
+        Đang khởi tạo trình soạn thảo...
       </div>
     );
   }
 
   const plainText = editor.getText().trim();
   const wordCount = plainText ? plainText.split(/\s+/).length : 0;
+
+  const activeTextStyle = editor.getAttributes('textStyle');
+  const currentFont = activeTextStyle.fontFamily || '';
+  const currentFontSize = activeTextStyle.fontSize || '';
+  const currentColor = activeTextStyle.color || '#1A242F';
 
   const openPopover = (mode: 'image' | 'link') => {
     if (popoverMode === mode) {
@@ -165,7 +235,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     if (!file) return;
     setUploadingImage(true);
     try {
-      const uploadedUrl = await uploadImageFile(file);
+      const uploadedUrl = await uploadImageFile(file, 'articles');
       editor.chain().focus().setImage({ src: uploadedUrl }).run();
       setPopoverMode('none');
       setUrlInput('');
@@ -177,8 +247,96 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   return (
     <div className="border border-border-subtle rounded-md bg-white overflow-hidden focus-within:border-primary transition-colors">
-      {/* Toolbar */}
-      <div className="bg-page-bg border-b border-border-subtle px-2.5 py-2 flex flex-wrap items-center">
+      {/* Row 1: Font Family, Font Size, Text Color, Highlight */}
+      <div className="bg-page-bg border-b border-border-subtle px-2.5 py-1.5 flex flex-wrap items-center text-xs">
+        <select
+          aria-label="Chọn font chữ"
+          title="Font chữ"
+          value={currentFont}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (!val) {
+              editor.chain().focus().unsetFontFamily().run();
+            } else {
+              editor.chain().focus().setFontFamily(val).run();
+            }
+          }}
+          className="h-7 px-2 bg-white border border-border-subtle rounded text-[11.5px] font-medium text-ink mr-1.5 mb-0.5 focus:border-primary focus:outline-none"
+        >
+          {FONT_OPTIONS.map((opt) => (
+            <option key={opt.label} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Chọn cỡ chữ"
+          title="Cỡ chữ"
+          value={currentFontSize}
+          onChange={(e) => {
+            const val = e.target.value;
+            if (!val) {
+              editor.chain().focus().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run();
+            } else {
+              editor.chain().focus().setMark('textStyle', { fontSize: val }).run();
+            }
+          }}
+          className="h-7 px-2 bg-white border border-border-subtle rounded text-[11.5px] font-medium text-ink mr-1.5 mb-0.5 focus:border-primary focus:outline-none"
+        >
+          {FONT_SIZE_OPTIONS.map((opt) => (
+            <option key={opt.label} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
+        <ToolbarDivider />
+
+        {/* Text Color Swatches + Native Picker */}
+        <div className="flex items-center mr-1.5 mb-0.5">
+          <span className="text-[11px] font-semibold text-ink-muted mr-1.5">
+            Màu chữ:
+          </span>
+          {TEXT_COLOR_PRESETS.map((preset) => (
+            <button
+              key={preset.color}
+              type="button"
+              title={preset.label}
+              onClick={() => editor.chain().focus().setColor(preset.color).run()}
+              className={`w-4 h-4 rounded-full mr-1 border transition-transform hover:scale-110 ${
+                currentColor.toLowerCase() === preset.color.toLowerCase()
+                  ? 'border-ink ring-1 ring-primary'
+                  : 'border-slate-300'
+              }`}
+              style={{ backgroundColor: preset.color }}
+            />
+          ))}
+          <input
+            type="color"
+            title="Chọn màu chữ tùy ý"
+            value={currentColor}
+            onChange={(e) => editor.chain().focus().setColor(e.target.value).run()}
+            className="w-6 h-6 p-0 border border-border-subtle rounded cursor-pointer bg-white ml-0.5"
+          />
+        </div>
+
+        <ToolbarDivider />
+
+        {/* Highlight toggle */}
+        <ToolbarBtn
+          onClick={() =>
+            editor.chain().focus().toggleHighlight({ color: '#FEF08A' }).run()
+          }
+          active={editor.isActive('highlight')}
+          title="Tô nền vàng nổi bật"
+        >
+          <LuHighlighter className="w-3.5 h-3.5" />
+        </ToolbarBtn>
+      </div>
+
+      {/* Row 2: Formatting, Headings, Alignment, Lists, Media */}
+      <div className="bg-page-bg/60 border-b border-border-subtle px-2.5 py-1.5 flex flex-wrap items-center">
         {/* Undo / Redo */}
         <ToolbarBtn
           onClick={() => editor.chain().focus().undo().run()}
@@ -308,7 +466,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         <ToolbarBtn
           onClick={() => openPopover('image')}
           active={popoverMode === 'image'}
-          title="Chèn ảnh minh họa (URL)"
+          title="Chèn ảnh minh họa (Upload / URL)"
         >
           <LuImage className="w-3.5 h-3.5" />
         </ToolbarBtn>
@@ -365,7 +523,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             }}
             placeholder={
               popoverMode === 'image'
-                ? '/uploads/anh-minh-hoa.jpg hoặc https://...'
+                ? '/uploads/articles/... hoặc https://...'
                 : 'https://... (để trống để gỡ liên kết)'
             }
             className="flex-1 min-w-[180px] h-8 px-2.5 bg-white border border-border-subtle rounded mr-2"

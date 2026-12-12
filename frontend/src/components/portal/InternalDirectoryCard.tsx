@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   LuArchive,
   LuBookOpen,
@@ -11,8 +11,8 @@ import {
   LuMonitor,
   LuQrCode,
   LuServer,
-} from 'react-icons/lu';
-import { InternalLink } from '../../types';
+} from "react-icons/lu";
+import { InternalLink } from "../../types";
 
 interface InternalDirectoryCardProps {
   links: InternalLink[];
@@ -20,40 +20,42 @@ interface InternalDirectoryCardProps {
 
 function renderLinkIcon(title: string) {
   const lower = title.toLowerCase();
-  if (lower.includes('văn bản')) {
+  if (lower.includes("văn bản")) {
     return <LuFileText className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('chỉ đạo') || lower.includes('điều hành') || lower.includes('hệ thông tin')) {
+  if (lower.includes("chỉ đạo") || lower.includes("điều hành")) {
     return <LuMonitor className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('trắc nghiệm') || lower.includes('thi')) {
+  if (lower.includes("trắc nghiệm") || lower.includes("thi")) {
     return <LuClipboardCheck className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('báo ban') || lower.includes('báo cáo')) {
+  if (lower.includes("báo ban") || lower.includes("báo cáo")) {
     return <LuClipboardList className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('thư viện') || lower.includes('tài liệu')) {
+  if (lower.includes("thư viện") || lower.includes("tài liệu")) {
     return <LuBookOpen className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('qr')) {
+  if (lower.includes("qr")) {
     return <LuQrCode className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('kho') || lower.includes('lưu trữ')) {
+  if (lower.includes("kho") || lower.includes("lưu trữ")) {
     return <LuArchive className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('thư điện tử') || lower.includes('mail')) {
+  if (lower.includes("thư điện tử") || lower.includes("mail")) {
     return <LuMail className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('trung đoàn')) {
+  if (lower.includes("trung đoàn")) {
     return <LuBuilding2 className="w-[18px] h-[18px]" />;
   }
-  if (lower.includes('quản lý')) {
+  if (lower.includes("quản lý")) {
     return <LuServer className="w-[18px] h-[18px]" />;
   }
   return <LuGlobe className="w-[18px] h-[18px]" />;
 }
 
-export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({ links }) => {
+export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({
+  links,
+}) => {
   const activeLinks = links
     .filter((item) => item.is_active)
     .slice()
@@ -69,9 +71,9 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({ li
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group tech-circuit-bg flex items-center px-3.5 py-3 rounded-md shadow-sm hover:shadow-md text-white"
+              className="group internal-link-tab flex items-center px-3.5 py-3.5 min-h-[54px] rounded-md shadow-sm hover:shadow-md text-white"
             >
-              <span className="mr-2.5 text-white/95 group-hover:text-accent flex-shrink-0 transition-colors">
+              <span className="mr-3 w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white group-hover:text-accent flex-shrink-0 transition-colors">
                 {renderLinkIcon(link.title)}
               </span>
               <span className="text-[13px] font-semibold text-white group-hover:text-accent leading-snug transition-colors">

@@ -22,11 +22,12 @@ import { CmsLeadershipPage } from './pages/cms/CmsLeadershipPage';
 import { CmsHistoryPage } from './pages/cms/CmsHistoryPage';
 import { CmsBannersPage } from './pages/cms/CmsBannersPage';
 import { CmsUsersPage } from './pages/cms/CmsUsersPage';
+import { CmsAuditLogsPage } from './pages/cms/CmsAuditLogsPage';
 import { CmsSettingsPage } from './pages/cms/CmsSettingsPage';
 import { CmsProfilePage } from './pages/cms/CmsProfilePage';
 
 const SubpageContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="max-w-[1180px] mx-auto px-4 py-6">{children}</div>
+  <div className="max-w-[1300px] mx-auto px-4 py-6">{children}</div>
 );
 
 const ScrollToTop: React.FC = () => {
@@ -226,6 +227,14 @@ export const App: React.FC = () => {
               element={
                 <RoleGuard allowed={['admin']}>
                   <CmsUsersPage />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="audit-logs"
+              element={
+                <RoleGuard allowed={['admin']}>
+                  <CmsAuditLogsPage />
                 </RoleGuard>
               }
             />

@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { LuPlus, LuTrash2 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
 import { ImageUploadField } from '../../components/cms/ImageUploadField';
+import { CmsPagination } from '../../components/cms/CmsPagination';
+import { ConfirmModal } from '../../components/cms/ConfirmModal';
+import { USE_MOCK_API, cmsApi } from '../../api';
 import { MediaItem, MediaType } from '../../types';
 
 export const CmsMediaPage: React.FC = () => {
@@ -13,36 +16,109 @@ export const CmsMediaPage: React.FC = () => {
   );
   const [duration, setDuration] = useState('05:00');
   const [description, setDescription] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 9;
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'add' }
+    | { type: 'toggle'; item: MediaItem }
+    | { type: 'delete'; item: MediaItem }
+    | null
+  >(null);
+
+  const paginatedMedia = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return mediaItems.slice(start, start + pageSize);
+  }, [mediaItems, page]);
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    const nextId = mediaItems.reduce((m, i) => Math.max(m, i.id), 0) + 1;
-    const item: MediaItem = {
-      id: nextId,
-      title: title.trim(),
-      media_type: mediaType,
-      thumbnail_url: thumbnailUrl.trim(),
-      media_url: '#',
-      description: description.trim() || title.trim(),
-      duration: duration.trim(),
-      sort_order: nextId,
-      is_active: true,
-      created_at: new Date().toISOString(),
-    };
-    setMediaItems((prev) => [item, ...prev]);
-    setTitle('');
-    setDescription('');
+    setConfirmAction({ type: 'add' });
   };
 
   const toggleActive = (id: number) => {
-    setMediaItems((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, is_active: !m.is_active } : m))
-    );
+    const target = mediaItems.find((m) => m.id === id);
+    if (!target) return;
+    setConfirmAction({ type: 'toggle', item: target });
   };
 
   const removeItem = (id: number) => {
-    setMediaItems((prev) => prev.filter((m) => m.id !== id));
+    const target = mediaItems.find((m) => m.id === id);
+    if (!target) return;
+    setConfirmAction({ type: 'delete', item: target });
+  };
+
+  const executeConfirmAction = async () => {
+    if (!confirmAction) return;
+    const action = confirmAction;
+    setConfirmAction(null);
+
+    if (action.type === 'add') {
+      if (!USE_MOCK_API) {
+        try {
+          const created = await cmsApi.media.create({
+            title: title.trim(),
+            media_type: mediaType,
+            thumbnail_url: thumbnailUrl.trim(),
+            media_url: '#',
+            description: description.trim() || title.trim(),
+            duration: duration.trim(),
+            is_active: true,
+          });
+          setMediaItems((prev) => [created, ...prev]);
+          setTitle('');
+          setDescription('');
+        } catch {}
+        return;
+      }
+      const nextId = mediaItems.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+      const item: MediaItem = {
+        id: nextId,
+        title: title.trim(),
+        media_type: mediaType,
+        thumbnail_url: thumbnailUrl.trim(),
+        media_url: '#',
+        description: description.trim() || title.trim(),
+        duration: duration.trim(),
+        sort_order: nextId,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+      setMediaItems((prev) => [item, ...prev]);
+      setTitle('');
+      setDescription('');
+      return;
+    }
+
+    if (action.type === 'toggle') {
+      const id = action.item.id;
+      if (!USE_MOCK_API) {
+        try {
+          const updated = await cmsApi.media.update(id, {
+            ...action.item,
+            is_active: !action.item.is_active,
+          });
+          setMediaItems((prev) => prev.map((m) => (m.id === id ? updated : m)));
+        } catch {}
+        return;
+      }
+      setMediaItems((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, is_active: !m.is_active } : m))
+      );
+      return;
+    }
+
+    if (action.type === 'delete') {
+      const id = action.item.id;
+      if (!USE_MOCK_API) {
+        try {
+          await cmsApi.media.remove(id);
+        } catch {
+          return;
+        }
+      }
+      setMediaItems((prev) => prev.filter((m) => m.id !== id));
+    }
   };
 
   return (
@@ -102,6 +178,7 @@ export const CmsMediaPage: React.FC = () => {
           <div className="w-full md:w-3/12 px-2 mb-3">
             <ImageUploadField
               label="Ảnh đại diện"
+              category="media"
               value={thumbnailUrl}
               onChange={setThumbnailUrl}
               compact
@@ -128,7 +205,7 @@ export const CmsMediaPage: React.FC = () => {
 
       {/* Media List */}
       <div className="-mx-2.5 flex flex-wrap">
-        {mediaItems.map((item) => (
+        {paginatedMedia.map((item) => (
           <div key={item.id} className="w-full md:w-1/2 lg:w-1/3 px-2.5 mb-5">
             <div className="bg-white rounded-md border border-border-subtle shadow-sm overflow-hidden h-full flex flex-col">
               <div className="ratio-16-9">
@@ -171,6 +248,43 @@ export const CmsMediaPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      <div className="bg-white rounded-md border border-slate-200/80 shadow-sm overflow-hidden">
+        <CmsPagination
+          page={page}
+          pageSize={pageSize}
+          totalItems={mediaItems.length}
+          onPageChange={setPage}
+        />
+      </div>
+
+      <ConfirmModal
+        open={confirmAction !== null}
+        title={
+          confirmAction?.type === 'delete'
+            ? 'Xác nhận xóa tác phẩm đa phương tiện'
+            : confirmAction?.type === 'toggle'
+            ? 'Xác nhận thay đổi trạng thái hiển thị'
+            : 'Xác nhận thêm đa phương tiện'
+        }
+        message={
+          confirmAction?.type === 'delete'
+            ? `Bạn có chắc chắn muốn xóa "${confirmAction.item.title}"?`
+            : confirmAction?.type === 'toggle'
+            ? `${confirmAction.item.is_active ? 'Ẩn' : 'Hiển thị'} tác phẩm "${confirmAction.item.title}" trên Trang chủ?`
+            : `Thêm mới tác phẩm "${title.trim()}" vào khối Đa phương tiện?`
+        }
+        confirmLabel={
+          confirmAction?.type === 'delete'
+            ? 'Xóa tác phẩm'
+            : confirmAction?.type === 'toggle'
+            ? 'Xác nhận'
+            : 'Thêm mới'
+        }
+        variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
+        onConfirm={executeConfirmAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };

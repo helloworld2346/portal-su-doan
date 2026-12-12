@@ -25,9 +25,9 @@ export const LatestNewsBox: React.FC<LatestNewsBoxProps> = ({ articles }) => {
 
       {/* Vertical Timeline List directly on page canvas */}
       <div className="flex-1 pl-1">
-        <ul className="relative border-l-2 border-primary/30 pl-4 h-full flex flex-col justify-between">
-          {articles.map((article) => (
-            <li key={article.id} className="relative pb-3.5 last:pb-0">
+        <ul className="relative border-l-2 border-primary/30 pl-4 flex flex-col">
+          {articles.slice(0, 6).map((article) => (
+            <li key={article.id} className="relative pb-2.5 last:pb-0">
               <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-page-bg border-2 border-primary" />
 
               <div className="text-[11px] font-bold text-primary-dark tabular-nums mb-0.5">

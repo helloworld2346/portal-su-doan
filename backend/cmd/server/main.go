@@ -9,6 +9,8 @@ import (
 	"portal-su-doan/backend/internal/config"
 	"portal-su-doan/backend/internal/database"
 	"portal-su-doan/backend/internal/handlers"
+	"portal-su-doan/backend/internal/middleware"
+	"portal-su-doan/backend/internal/models"
 
 	"github.com/gin-gonic/gin"
 )
@@ -94,6 +96,37 @@ func main() {
 		pub.GET("/unit-histories/:slug", publicHandler.GetUnitHistoryBySlug)
 		pub.POST("/stats/hit", publicHandler.RecordVisitHit)
 		pub.GET("/stats/summary", publicHandler.GetStatsSummary)
+	}
+
+	// Auth & Personal Profile API (BE Phase 3)
+	authHandler := handlers.NewAuthHandler(db, cfg)
+	authGroup := api.Group("/auth")
+	{
+		authGroup.POST("/login", authHandler.Login)
+		authProtected := authGroup.Group("")
+		authProtected.Use(middleware.RequireAuth(db, cfg.JWTSecret))
+		{
+			authProtected.GET("/me", authHandler.Me)
+			authProtected.PUT("/profile", authHandler.UpdateProfile)
+			authProtected.PUT("/password", authHandler.ChangePassword)
+		}
+	}
+
+	// Protected CMS API (RBAC 3 Roles)
+	cms := api.Group("/cms")
+	cms.Use(middleware.RequireAuth(db, cfg.JWTSecret))
+	{
+		// Admin-only User & Password Reset Management
+		userHandler := handlers.NewUserHandler(db)
+		adminUsers := cms.Group("/users")
+		adminUsers.Use(middleware.RequireRoles(models.RoleAdmin))
+		{
+			adminUsers.GET("", userHandler.List)
+			adminUsers.POST("", userHandler.Create)
+			adminUsers.PUT("/:id", userHandler.Update)
+			adminUsers.DELETE("/:id", userHandler.Delete)
+			adminUsers.POST("/:id/reset-password", userHandler.ResetPassword)
+		}
 	}
 
 	addr := ":" + cfg.Port

@@ -399,7 +399,7 @@ func seedInternalLinks(db *gorm.DB) error {
 
 	links := []models.InternalLink{
 		{Title: "Quản lý văn bản", IPAddress: "quanlyvanban.bqp", URL: "https://quanlyvanban.bqp", UnitGroup: "Phần mềm điều hành", SortOrder: 1, IsActive: true},
-		{Title: "Hệ thông tin chỉ đạo - điều hành", IPAddress: "htt.qk7.bqp", URL: "http://htt.qk7.bqp", UnitGroup: "Phần mềm điều hành", SortOrder: 2, IsActive: true},
+		{Title: "Chỉ đạo - điều hành", IPAddress: "htt.qk7.bqp", URL: "http://htt.qk7.bqp", UnitGroup: "Phần mềm điều hành", SortOrder: 2, IsActive: true},
 		{Title: "Báo ban ngày", IPAddress: "10.10.1.10", URL: "http://10.10.1.10", UnitGroup: "Hệ thống nội bộ", SortOrder: 3, IsActive: true},
 		{Title: "Thư viện số", IPAddress: "10.10.1.20", URL: "http://10.10.1.20", UnitGroup: "Tài nguyên & Học liệu", SortOrder: 4, IsActive: true},
 		{Title: "Mã QR", IPAddress: "10.10.1.30", URL: "http://10.10.1.30", UnitGroup: "Hệ thống nội bộ", SortOrder: 5, IsActive: true},

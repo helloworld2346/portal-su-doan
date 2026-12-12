@@ -25,6 +25,7 @@ import {
   LuVideo,
 } from "react-icons/lu";
 import { useAppStore } from "../../context/AppStoreContext";
+import { USE_MOCK_API } from "../../api";
 import { UserRole } from "../../types";
 import { QUAN_HIEU_DATA_URI } from "../../assets/placeholders";
 
@@ -372,28 +373,32 @@ export const CmsLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center text-xs flex-shrink-0">
-            <span className="text-[11px] font-semibold text-ink-muted mr-2 hidden lg:inline">
-              Vai trò thử nghiệm:
-            </span>
-            <div className="inline-flex bg-[#F1F5F9] p-0.5 rounded border border-slate-200/80 mr-3">
-              {(["admin", "editor", "contributor"] as UserRole[]).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => {
-                    loginAsRole(r);
-                    navigate("/cms");
-                  }}
-                  className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
-                    currentUser.role === r
-                      ? "bg-white text-primary-dark shadow-sm"
-                      : "text-ink-muted hover:text-ink"
-                  }`}
-                >
-                  {ROLE_LABELS[r].short}
-                </button>
-              ))}
-            </div>
+            {USE_MOCK_API && (
+              <>
+                <span className="text-[11px] font-semibold text-ink-muted mr-2 hidden lg:inline">
+                  Vai trò thử nghiệm:
+                </span>
+                <div className="inline-flex bg-[#F1F5F9] p-0.5 rounded border border-slate-200/80 mr-3">
+                  {(["admin", "editor", "contributor"] as UserRole[]).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => {
+                        loginAsRole(r);
+                        navigate("/cms");
+                      }}
+                      className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
+                        currentUser.role === r
+                          ? "bg-white text-primary-dark shadow-sm"
+                          : "text-ink-muted hover:text-ink"
+                      }`}
+                    >
+                      {ROLE_LABELS[r].short}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
 
             <Link
               to="/cms/profile"

@@ -9,6 +9,7 @@ import {
   LuUser,
 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { USE_MOCK_API, authApi } from '../../api';
 import { UserRole } from '../../types';
 
 const ROLE_TEXT: Record<UserRole, string> = {
@@ -56,10 +57,10 @@ export const CmsProfilePage: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) return;
-    updateCurrentUserProfile({
+    await updateCurrentUserProfile({
       full_name: fullName.trim(),
       rank: rank.trim(),
       position: position.trim(),
@@ -71,7 +72,7 @@ export const CmsProfilePage: React.FC = () => {
     window.setTimeout(() => setProfileSaved(false), 2500);
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdError('');
     setPwdSaved(false);
@@ -82,6 +83,20 @@ export const CmsProfilePage: React.FC = () => {
     if (newPwd !== confirmPwd) {
       setPwdError('Mật khẩu xác nhận không khớp.');
       return;
+    }
+    if (!USE_MOCK_API) {
+      try {
+        await authApi.changePassword({
+          current_password: oldPwd,
+          new_password: newPwd,
+        });
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+          'Không thể đổi mật khẩu. Vui lòng kiểm tra lại mật khẩu hiện tại.';
+        setPwdError(msg);
+        return;
+      }
     }
     setOldPwd('');
     setNewPwd('');

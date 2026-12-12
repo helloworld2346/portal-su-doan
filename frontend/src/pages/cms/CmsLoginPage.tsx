@@ -6,15 +6,16 @@ import { QUAN_HIEU_DATA_URI } from '../../assets/placeholders';
 import { USE_MOCK_API } from '../../api';
 
 export const CmsLoginPage: React.FC = () => {
-  const { settings, loginDemo, loginAsRole } = useAppStore();
+  const { settings, loginDemo, loginWithCredentials, loginAsRole } = useAppStore();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [logoSrc, setLogoSrc] = useState('/logo-su-doan-5.png');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!username.trim() || !password.trim()) {
@@ -28,6 +29,20 @@ export const CmsLoginPage: React.FC = () => {
         return;
       }
       navigate('/cms');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await loginWithCredentials(username, password);
+      navigate('/cms');
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        'Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản và mật khẩu.';
+      setError(msg);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -136,9 +151,10 @@ export const CmsLoginPage: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full h-10 rounded bg-primary hover:bg-primary-dark text-white text-sm font-bold tracking-wide transition-colors shadow-sm"
+              disabled={submitting}
+              className="w-full h-10 rounded bg-primary hover:bg-primary-dark disabled:opacity-60 text-white text-sm font-bold tracking-wide transition-colors shadow-sm"
             >
-              Đăng nhập hệ thống
+              {submitting ? 'Đang xác thực...' : 'Đăng nhập hệ thống'}
             </button>
 
             {/* Quick Demo Role Switcher (only shown in Mock / Dev mode) */}

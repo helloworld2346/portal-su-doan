@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LuCheck,
   LuKeyRound,
@@ -10,6 +10,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
+import { USE_MOCK_API, cmsUsersApi } from '../../api';
 import { User, UserRole } from '../../types';
 
 const ROLE_META: Record<UserRole, { label: string; cls: string }> = {
@@ -54,29 +55,66 @@ export const CmsUsersPage: React.FC = () => {
     window.setTimeout(() => setToast(''), 3500);
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (USE_MOCK_API) return;
+    let active = true;
+    cmsUsersApi
+      .list()
+      .then((list) => {
+        if (active) setUsers(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [setUsers]);
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     const uname = username.trim().toLowerCase();
     if (!uname || !fullName.trim()) return;
-    if (users.some((u) => u.username.toLowerCase() === uname)) {
-      setError('Tên đăng nhập đã tồn tại.');
-      return;
+
+    if (!USE_MOCK_API) {
+      try {
+        const created = await cmsUsersApi.create({
+          username: uname,
+          full_name: fullName.trim(),
+          rank: rank.trim(),
+          position: position.trim(),
+          unit: unit.trim() || 'Cơ quan Sư đoàn 5',
+          phone: phone.trim(),
+          role,
+        });
+        setUsers((prev) => [...prev, created]);
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+          'Không thể tạo tài khoản.';
+        setError(msg);
+        return;
+      }
+    } else {
+      if (users.some((u) => u.username.toLowerCase() === uname)) {
+        setError('Tên đăng nhập đã tồn tại.');
+        return;
+      }
+      const next: User = {
+        id: Date.now(),
+        username: uname,
+        full_name: fullName.trim(),
+        rank: rank.trim(),
+        position: position.trim(),
+        unit: unit.trim() || 'Cơ quan Sư đoàn 5',
+        phone: phone.trim(),
+        avatar_url: '',
+        role,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+      setUsers((prev) => [...prev, next]);
     }
-    const next: User = {
-      id: Date.now(),
-      username: uname,
-      full_name: fullName.trim(),
-      rank: rank.trim(),
-      position: position.trim(),
-      unit: unit.trim() || 'Cơ quan Sư đoàn 5',
-      phone: phone.trim(),
-      avatar_url: '',
-      role,
-      is_active: true,
-      created_at: new Date().toISOString(),
-    };
-    setUsers((prev) => [...prev, next]);
+
     setUsername('');
     setFullName('');
     setRank('');
@@ -93,12 +131,23 @@ export const CmsUsersPage: React.FC = () => {
     setResetError('');
   };
 
-  const handleConfirmReset = (e: React.FormEvent) => {
+  const handleConfirmReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetTarget) return;
     if (tempPassword.trim().length < 6) {
       setResetError('Mật khẩu cấp lại phải có tối thiểu 6 ký tự.');
       return;
+    }
+    if (!USE_MOCK_API) {
+      try {
+        await cmsUsersApi.resetPassword(resetTarget.id, tempPassword.trim());
+      } catch (err: unknown) {
+        const msg =
+          (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+          'Không thể cấp lại mật khẩu.';
+        setResetError(msg);
+        return;
+      }
     }
     showToast(
       `Đã cấp lại mật khẩu mới (${tempPassword.trim()}) cho tài khoản "${resetTarget.username}".`
@@ -107,21 +156,48 @@ export const CmsUsersPage: React.FC = () => {
     setTempPassword('');
   };
 
-  const changeRole = (id: number, newRole: UserRole) => {
+  const changeRole = async (id: number, newRole: UserRole) => {
+    if (!USE_MOCK_API) {
+      try {
+        const updated = await cmsUsersApi.update(id, { role: newRole });
+        setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+        return;
+      } catch {
+        return;
+      }
+    }
     setUsers((prev) =>
       prev.map((u) => (u.id === id ? { ...u, role: newRole } : u))
     );
   };
 
-  const toggleLock = (id: number) => {
+  const toggleLock = async (id: number) => {
     if (currentUser && currentUser.id === id) return;
+    const target = users.find((u) => u.id === id);
+    if (!target) return;
+    if (!USE_MOCK_API) {
+      try {
+        const updated = await cmsUsersApi.update(id, { is_active: !target.is_active });
+        setUsers((prev) => prev.map((u) => (u.id === id ? updated : u)));
+        return;
+      } catch {
+        return;
+      }
+    }
     setUsers((prev) =>
       prev.map((u) => (u.id === id ? { ...u, is_active: !u.is_active } : u))
     );
   };
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: number) => {
     if (currentUser && currentUser.id === id) return;
+    if (!USE_MOCK_API) {
+      try {
+        await cmsUsersApi.remove(id);
+      } catch {
+        return;
+      }
+    }
     setUsers((prev) => prev.filter((u) => u.id !== id));
   };
 

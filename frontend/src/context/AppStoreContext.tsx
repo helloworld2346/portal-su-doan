@@ -17,7 +17,13 @@ import {
   MOCK_HOME_DATA,
 } from '../data/mockData';
 import { UNIT_HISTORY_PROFILES } from '../data/mockUnitIntroData';
-import { AUTH_TOKEN_STORAGE_KEY, USE_MOCK_API, VisitorStatsSummary, portalApi } from '../api';
+import {
+  AUTH_TOKEN_STORAGE_KEY,
+  USE_MOCK_API,
+  VisitorStatsSummary,
+  authApi,
+  portalApi,
+} from '../api';
 
 const SESSION_STORAGE_KEY = 'portal_su_doan_cms_user';
 
@@ -156,10 +162,11 @@ interface AppStoreValue {
   // Auth
   currentUser: User | null;
   loginDemo: (username: string) => User | null;
+  loginWithCredentials: (username: string, password: string) => Promise<User>;
   loginAsRole: (role: UserRole) => User;
   updateCurrentUserProfile: (
     patch: Pick<User, 'full_name' | 'rank' | 'position' | 'unit' | 'phone' | 'avatar_url'>
-  ) => void;
+  ) => Promise<void>;
   logout: () => void;
 
   // Live Portal + CMS Data
@@ -224,10 +231,27 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     today: 1286,
   });
 
-  // When running against real Go backend (VITE_USE_MOCK_API=false), hydrate from Public API
+  // When running against real Go backend (VITE_USE_MOCK_API=false), hydrate Auth session & Public API
   useEffect(() => {
     if (USE_MOCK_API) return;
     let active = true;
+
+    const existingToken = window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    if (existingToken) {
+      authApi
+        .getMe()
+        .then((me) => {
+          if (!active) return;
+          setCurrentUser(me);
+          window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(me));
+        })
+        .catch(() => {
+          if (!active) return;
+          setCurrentUser(null);
+          window.localStorage.removeItem(SESSION_STORAGE_KEY);
+          window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+        });
+    }
 
     portalApi
       .getHomeData()
@@ -277,11 +301,18 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, []);
 
-  const persistUser = (user: User | null) => {
+  const persistUser = (user: User | null, token?: string) => {
     setCurrentUser(user);
     if (user) {
       window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
-      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, `demo-jwt-${user.role}-${user.id}`);
+      if (token) {
+        window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+      } else if (USE_MOCK_API) {
+        window.localStorage.setItem(
+          AUTH_TOKEN_STORAGE_KEY,
+          `demo-jwt-${user.role}-${user.id}`
+        );
+      }
     } else {
       window.localStorage.removeItem(SESSION_STORAGE_KEY);
       window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
@@ -297,6 +328,18 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     return found;
   };
 
+  const loginWithCredentials = async (
+    username: string,
+    password: string
+  ): Promise<User> => {
+    const session = await authApi.login({
+      username: username.trim(),
+      password,
+    });
+    persistUser(session.user, session.token);
+    return session.user;
+  };
+
   const loginAsRole = (role: UserRole): User => {
     const found = users.find((u) => u.role === role && u.is_active) || users[0];
     persistUser(found);
@@ -307,10 +350,17 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     persistUser(null);
   };
 
-  const updateCurrentUserProfile = (
+  const updateCurrentUserProfile = async (
     patch: Pick<User, 'full_name' | 'rank' | 'position' | 'unit' | 'phone' | 'avatar_url'>
   ) => {
     if (!currentUser) return;
+    if (!USE_MOCK_API) {
+      const updated = await authApi.updateProfile(patch);
+      setCurrentUser(updated);
+      window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      return;
+    }
     const updated: User = { ...currentUser, ...patch };
     persistUser(updated);
     setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
@@ -374,6 +424,7 @@ export const AppStoreProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         currentUser,
         loginDemo,
+        loginWithCredentials,
         loginAsRole,
         updateCurrentUserProfile,
         logout,

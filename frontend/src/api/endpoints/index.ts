@@ -4,6 +4,11 @@ export type {
   SearchArticlesParams,
   VisitorStatsSummary,
 } from './portal';
-export { AUTH_ENDPOINTS, authApi } from './auth';
-export type { LoginPayload } from './auth';
+export { AUTH_ENDPOINTS, authApi, cmsUsersApi } from './auth';
+export type {
+  ChangePasswordPayload,
+  CreateUserPayload,
+  LoginPayload,
+  UpdateProfilePayload,
+} from './auth';
 export { CMS_ENDPOINTS } from './cms';

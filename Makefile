@@ -1,4 +1,4 @@
-.PHONY: help fe-install fe-dev fe-build fe-preview check-chrome78 fe-verify clean
+.PHONY: help fe-install fe-dev fe-build fe-preview check-chrome78 fe-verify db-up db-down be-tidy be-run be-build be-test clean
 
 SHELL := /usr/bin/env bash
 
@@ -23,6 +23,24 @@ check-chrome78: ## Kiểm tra tự động luật tương thích Chrome 78+
 	bash scripts/check-chrome78.sh
 
 fe-verify: check-chrome78 fe-build ## Chạy kiểm tra Chrome 78 và build Frontend
+
+db-up: ## Khởi động PostgreSQL 16 cục bộ bằng Docker Compose
+	docker compose up -d postgres
+
+db-down: ## Dừng PostgreSQL 16 cục bộ
+	docker compose down
+
+be-tidy: ## Đồng bộ dependencies Go (go mod tidy)
+	cd backend && go mod tidy
+
+be-run: ## Chạy Go Backend server (http://localhost:8080)
+	cd backend && go run ./cmd/server
+
+be-build: ## Kiểm tra biên dịch toàn bộ Go Backend
+	cd backend && go build ./...
+
+be-test: ## Chạy unit tests Go Backend
+	cd backend && go test ./...
 
 clean: ## Xóa thư mục build tạm của Frontend
 	rm -rf frontend/dist

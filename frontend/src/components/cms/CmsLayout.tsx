@@ -1,5 +1,11 @@
-import React, { useState } from 'react';
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState } from "react";
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   LuBell,
   LuBookOpen,
@@ -17,10 +23,10 @@ import {
   LuUser,
   LuUsers,
   LuVideo,
-} from 'react-icons/lu';
-import { useAppStore } from '../../context/AppStoreContext';
-import { UserRole } from '../../types';
-import { QUAN_HIEU_DATA_URI } from '../../assets/placeholders';
+} from "react-icons/lu";
+import { useAppStore } from "../../context/AppStoreContext";
+import { UserRole } from "../../types";
+import { QUAN_HIEU_DATA_URI } from "../../assets/placeholders";
 
 interface NavItem {
   to: string;
@@ -28,164 +34,170 @@ interface NavItem {
   icon: React.ReactNode;
   roles: UserRole[];
   exact?: boolean;
-  group: 'editorial' | 'portal' | 'system';
+  group: "editorial" | "portal" | "system";
 }
 
-const ROLE_LABELS: Record<UserRole, { name: string; short: string; badgeClass: string }> = {
+const ROLE_LABELS: Record<
+  UserRole,
+  { name: string; short: string; badgeClass: string }
+> = {
   admin: {
-    name: 'Quản trị viên',
-    short: 'Admin',
-    badgeClass: 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]',
+    name: "Quản trị viên",
+    short: "Admin",
+    badgeClass: "bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]",
   },
   editor: {
-    name: 'Biên tập viên',
-    short: 'Biên tập',
-    badgeClass: 'bg-[#E6F4F9] text-[#186885] border border-[#BAE0EE]',
+    name: "Biên tập viên",
+    short: "Biên tập",
+    badgeClass: "bg-[#E6F4F9] text-[#186885] border border-[#BAE0EE]",
   },
   contributor: {
-    name: 'Cộng tác viên',
-    short: 'CTV',
-    badgeClass: 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]',
+    name: "Cộng tác viên",
+    short: "CTV",
+    badgeClass: "bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]",
   },
 };
 
-const GROUP_TITLES: Record<'editorial' | 'portal' | 'system', string> = {
-  editorial: 'Tòa soạn & Xuất bản',
-  portal: 'Cấu trúc Cổng thông tin',
-  system: 'Hệ thống & Cá nhân',
+const GROUP_TITLES: Record<"editorial" | "portal" | "system", string> = {
+  editorial: "Tòa soạn & Xuất bản",
+  portal: "Cấu trúc Cổng thông tin",
+  system: "Hệ thống & Cá nhân",
 };
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
-  if (parts.length <= 1) return (parts[0] || 'CB').slice(0, 2).toUpperCase();
+  if (parts.length <= 1) return (parts[0] || "CB").slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export const CmsLayout: React.FC = () => {
-  const { currentUser, settings, articles, logout, loginAsRole } = useAppStore();
+  const { currentUser, settings, articles, logout, loginAsRole } =
+    useAppStore();
   const location = useLocation();
   const navigate = useNavigate();
-  const [logoSrc, setLogoSrc] = useState('/logo-su-doan-5.png');
+  const [logoSrc, setLogoSrc] = useState("/logo-su-doan-5.png");
 
   if (!currentUser) {
     return <Navigate to="/cms/login" replace />;
   }
 
-  const pendingCount = articles.filter((a) => a.status === 'pending').length;
+  const pendingCount = articles.filter((a) => a.status === "pending").length;
 
   const navItems: NavItem[] = [
     {
-      to: '/cms',
-      label: 'Tổng quan & Thống kê',
+      to: "/cms",
+      label: "Tổng quan & Thống kê",
       icon: <LuLayoutDashboard className="w-4 h-4" />,
-      roles: ['admin', 'editor', 'contributor'],
+      roles: ["admin", "editor", "contributor"],
       exact: true,
-      group: 'editorial',
+      group: "editorial",
     },
     {
-      to: '/cms/articles',
-      label: 'Quản lý Bài viết',
+      to: "/cms/articles",
+      label: "Quản lý Bài viết",
       icon: <LuFileText className="w-4 h-4" />,
-      roles: ['admin', 'editor', 'contributor'],
-      group: 'editorial',
+      roles: ["admin", "editor", "contributor"],
+      group: "editorial",
     },
     {
-      to: '/cms/notices',
-      label: 'Thông báo nội bộ',
+      to: "/cms/notices",
+      label: "Thông báo nội bộ",
       icon: <LuBell className="w-4 h-4" />,
-      roles: ['admin', 'editor'],
-      group: 'editorial',
+      roles: ["admin", "editor"],
+      group: "editorial",
     },
     {
-      to: '/cms/media',
-      label: 'Đa phương tiện',
+      to: "/cms/media",
+      label: "Đa phương tiện",
       icon: <LuVideo className="w-4 h-4" />,
-      roles: ['admin', 'editor'],
-      group: 'editorial',
+      roles: ["admin", "editor"],
+      group: "editorial",
     },
     {
-      to: '/cms/menus',
-      label: 'Menu / Navbar 2 cấp',
+      to: "/cms/menus",
+      label: "Menu / Navbar 2 cấp",
       icon: <LuMenu className="w-4 h-4" />,
-      roles: ['admin'],
-      group: 'portal',
+      roles: ["admin"],
+      group: "portal",
     },
     {
-      to: '/cms/links',
-      label: 'Trang liên kết nội bộ',
+      to: "/cms/links",
+      label: "Trang liên kết nội bộ",
       icon: <LuLink2 className="w-4 h-4" />,
-      roles: ['admin'],
-      group: 'portal',
+      roles: ["admin"],
+      group: "portal",
     },
     {
-      to: '/cms/categories',
-      label: 'Chuyên mục tin tức',
+      to: "/cms/categories",
+      label: "Chuyên mục tin tức",
       icon: <LuFolder className="w-4 h-4" />,
-      roles: ['admin'],
-      group: 'portal',
+      roles: ["admin"],
+      group: "portal",
     },
     {
-      to: '/cms/leadership',
-      label: 'Thủ trưởng & Cơ cấu',
+      to: "/cms/leadership",
+      label: "Thủ trưởng & Cơ cấu",
       icon: <LuShield className="w-4 h-4" />,
-      roles: ['admin', 'editor'],
-      group: 'portal',
+      roles: ["admin", "editor"],
+      group: "portal",
     },
     {
-      to: '/cms/history',
-      label: 'Lịch sử đơn vị',
+      to: "/cms/history",
+      label: "Lịch sử đơn vị",
       icon: <LuBookOpen className="w-4 h-4" />,
-      roles: ['admin', 'editor'],
-      group: 'portal',
+      roles: ["admin", "editor"],
+      group: "portal",
     },
     {
-      to: '/cms/banners',
-      label: 'Quản lý Banner',
+      to: "/cms/banners",
+      label: "Quản lý Banner",
       icon: <LuImage className="w-4 h-4" />,
-      roles: ['admin', 'editor'],
-      group: 'portal',
+      roles: ["admin", "editor"],
+      group: "portal",
     },
     {
-      to: '/cms/users',
-      label: 'Người dùng & Phân quyền',
+      to: "/cms/users",
+      label: "Người dùng & Phân quyền",
       icon: <LuUsers className="w-4 h-4" />,
-      roles: ['admin'],
-      group: 'system',
+      roles: ["admin"],
+      group: "system",
     },
     {
-      to: '/cms/settings',
-      label: 'Cấu hình & Khẩu hiệu',
+      to: "/cms/settings",
+      label: "Cấu hình & Khẩu hiệu",
       icon: <LuSettings className="w-4 h-4" />,
-      roles: ['admin', 'editor'],
-      group: 'system',
+      roles: ["admin", "editor"],
+      group: "system",
     },
     {
-      to: '/cms/profile',
-      label: 'Hồ sơ tài khoản',
+      to: "/cms/profile",
+      label: "Hồ sơ tài khoản",
       icon: <LuUser className="w-4 h-4" />,
-      roles: ['admin', 'editor', 'contributor'],
-      group: 'system',
+      roles: ["admin", "editor", "contributor"],
+      group: "system",
     },
   ];
 
   const allowedNav = navItems.filter((item) =>
-    item.roles.includes(currentUser.role)
+    item.roles.includes(currentUser.role),
   );
   const currentNav =
     allowedNav.find((item) =>
-      item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to)
+      item.exact
+        ? location.pathname === item.to
+        : location.pathname.startsWith(item.to),
     ) || allowedNav[0];
   const roleInfo = ROLE_LABELS[currentUser.role];
 
   const handleLogout = () => {
     logout();
-    navigate('/cms/login');
+    navigate("/cms/login");
   };
 
-  const groups: Array<'editorial' | 'portal' | 'system'> = [
-    'editorial',
-    'portal',
-    'system',
+  const groups: Array<"editorial" | "portal" | "system"> = [
+    "editorial",
+    "portal",
+    "system",
   ];
 
   return (
@@ -195,7 +207,7 @@ export const CmsLayout: React.FC = () => {
         className="relative w-64 h-full flex-shrink-0 border-r border-slate-200/80 flex flex-col overflow-hidden"
         style={{
           background:
-            'linear-gradient(180deg, #F8FBFD 0%, #EEF6FA 52%, #E6F1F7 100%)',
+            "linear-gradient(180deg, #F8FBFD 0%, #EEF6FA 52%, #E6F1F7 100%)",
         }}
       >
         <img
@@ -248,8 +260,8 @@ export const CmsLayout: React.FC = () => {
                       ? location.pathname === item.to
                       : location.pathname.startsWith(item.to);
                     const showPendingBadge =
-                      item.to === '/cms/articles' &&
-                      currentUser.role !== 'contributor' &&
+                      item.to === "/cms/articles" &&
+                      currentUser.role !== "contributor" &&
                       pendingCount > 0;
                     return (
                       <li key={item.to}>
@@ -257,14 +269,14 @@ export const CmsLayout: React.FC = () => {
                           to={item.to}
                           className={`flex items-center justify-between px-3 py-2 rounded-md text-[13px] transition-colors ${
                             active
-                              ? 'bg-[#EBF6FA] text-primary-dark font-bold'
-                              : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-ink'
+                              ? "bg-[#EBF6FA] text-primary-dark font-bold"
+                              : "text-slate-600 font-medium hover:bg-slate-50 hover:text-ink"
                           }`}
                         >
                           <span className="flex items-center min-w-0">
                             <span
                               className={`mr-2.5 flex-shrink-0 ${
-                                active ? 'text-primary' : 'text-slate-400'
+                                active ? "text-primary" : "text-slate-400"
                               }`}
                             >
                               {item.icon}
@@ -306,7 +318,7 @@ export const CmsLayout: React.FC = () => {
             )}
             <div className="min-w-0 flex-1">
               <div className="text-xs font-bold text-ink truncate">
-                {currentUser.rank ? `${currentUser.rank} ` : ''}
+                {currentUser.rank ? `${currentUser.rank} ` : ""}
                 {currentUser.full_name}
               </div>
               <div className="text-[10.5px] text-ink-muted truncate">
@@ -350,7 +362,7 @@ export const CmsLayout: React.FC = () => {
             </span>
             <LuChevronRight className="w-3.5 h-3.5 text-ink-muted mx-1.5 hidden sm:inline" />
             <span className="text-sm font-bold text-ink truncate mr-3">
-              {currentNav?.label || 'Tổng quan'}
+              {currentNav?.label || "Tổng quan"}
             </span>
             <span
               className={`px-2.5 py-0.5 rounded text-[11px] font-bold flex-shrink-0 ${roleInfo.badgeClass}`}
@@ -364,18 +376,18 @@ export const CmsLayout: React.FC = () => {
               Vai trò thử nghiệm:
             </span>
             <div className="inline-flex bg-[#F1F5F9] p-0.5 rounded border border-slate-200/80 mr-3">
-              {(['admin', 'editor', 'contributor'] as UserRole[]).map((r) => (
+              {(["admin", "editor", "contributor"] as UserRole[]).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => {
                     loginAsRole(r);
-                    navigate('/cms');
+                    navigate("/cms");
                   }}
                   className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
                     currentUser.role === r
-                      ? 'bg-white text-primary-dark shadow-sm'
-                      : 'text-ink-muted hover:text-ink'
+                      ? "bg-white text-primary-dark shadow-sm"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {ROLE_LABELS[r].short}

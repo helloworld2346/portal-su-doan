@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { LuClock } from 'react-icons/lu';
-import { formatCurrentVietnameseDateTime } from '../../utils/format';
+import React, { useEffect, useMemo, useState } from "react";
+import { LuClock } from "react-icons/lu";
+import { formatCurrentVietnameseDateTime } from "../../utils/format";
 
 interface SloganMarqueeProps {
   slogan: string;
@@ -8,7 +8,7 @@ interface SloganMarqueeProps {
 
 export const SloganMarquee: React.FC<SloganMarqueeProps> = ({ slogan }) => {
   const [dateTimeText, setDateTimeText] = useState<string>(() =>
-    formatCurrentVietnameseDateTime()
+    formatCurrentVietnameseDateTime(),
   );
 
   useEffect(() => {
@@ -18,14 +18,14 @@ export const SloganMarquee: React.FC<SloganMarqueeProps> = ({ slogan }) => {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Split slogan by ★ (or •) so text renders in crisp red and star separators in gold
+  // Split slogan by ★, •, or | so text renders in crisp red and star separators in gold
   const segments = useMemo(
     () =>
       slogan
-        .split(/[★•]/)
+        .split(/[★•|]/)
         .map((part) => part.trim())
         .filter(Boolean),
-    [slogan]
+    [slogan],
   );
 
   const renderSegments = (keyPrefix: string) => (
@@ -35,7 +35,7 @@ export const SloganMarquee: React.FC<SloganMarqueeProps> = ({ slogan }) => {
           <span className="text-[#C81E1E] font-bold">{text}</span>
           <span
             aria-hidden="true"
-            className="mx-4 text-[#EAB308] text-sm leading-none"
+            className="mx-4 text-[#EAB308] text-lg leading-none pb-1"
           >
             ★
           </span>
@@ -51,8 +51,8 @@ export const SloganMarquee: React.FC<SloganMarqueeProps> = ({ slogan }) => {
         <div className="relative flex-1 min-w-0 pr-4">
           <div className="marquee-wrapper w-full">
             <div className="marquee-track text-[12.5px] tracking-wide">
-              {renderSegments('a')}
-              <span aria-hidden="true">{renderSegments('b')}</span>
+              {renderSegments("a")}
+              <span aria-hidden="true">{renderSegments("b")}</span>
             </div>
           </div>
           <div
@@ -60,7 +60,7 @@ export const SloganMarquee: React.FC<SloganMarqueeProps> = ({ slogan }) => {
             className="pointer-events-none absolute top-0 right-4 bottom-0 w-14"
             style={{
               background:
-                'linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 70%, #ffffff 100%)',
+                "linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 70%, #ffffff 100%)",
             }}
           />
         </div>

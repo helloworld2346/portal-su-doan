@@ -11,7 +11,20 @@ export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
   banners,
 }) => {
   const items = banners && banners.length > 0 ? banners : [];
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return (
+      <section aria-label="Sự kiện và chuyên đề nổi bật" className="mt-5 animate-pulse">
+        {Array.from({ length: 2 }).map((_, idx) => (
+          <div
+            key={idx}
+            className={`rounded-md bg-slate-200/85 border border-border-subtle/70 h-[136px] ${
+              idx === 0 ? 'mb-3.5' : ''
+            }`}
+          />
+        ))}
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Sự kiện và chuyên đề nổi bật" className="mt-5">

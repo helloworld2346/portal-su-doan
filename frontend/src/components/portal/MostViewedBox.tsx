@@ -11,8 +11,6 @@ interface MostViewedBoxProps {
  * Editorial Top-5 Ranked Card: #1 Featured Thumbnail + #2-#5 Serif Numbered List.
  */
 export const MostViewedBox: React.FC<MostViewedBoxProps> = ({ articles }) => {
-  if (articles.length === 0) return null;
-
   const topOne = articles[0];
   const rest = articles.slice(1, 5);
 
@@ -27,6 +25,34 @@ export const MostViewedBox: React.FC<MostViewedBoxProps> = ({ articles }) => {
           Top 5
         </span>
       </div>
+
+      {!topOne ? (
+        <div className="flex-1 flex flex-col animate-pulse">
+          <div className="p-4 border-b border-border-subtle/70">
+            <div className="ratio-16-9 rounded bg-slate-200/90 mb-3" />
+            <div className="h-4 w-full rounded bg-slate-200 mb-1.5" />
+            <div className="h-4 w-4/5 rounded bg-slate-200 mb-2" />
+            <div className="h-3 w-28 rounded bg-slate-200/80" />
+          </div>
+          <ul className="divide-y divide-border-subtle/60 flex-1">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <li key={idx} className="px-4 py-3">
+                <div className="flex items-start">
+                  <span className="font-serif text-2xl font-black text-slate-200 leading-none mr-3 mt-0.5 flex-shrink-0 tabular-nums">
+                    0{idx + 2}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="h-3.5 w-full rounded bg-slate-200 mb-1.5" />
+                    <div className="h-3.5 w-3/4 rounded bg-slate-200 mb-1.5" />
+                    <div className="h-2.5 w-24 rounded bg-slate-200/80" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <>
 
       {/* #1 Featured Visual Card */}
       <div className="p-4 border-b border-border-subtle/70">
@@ -75,6 +101,8 @@ export const MostViewedBox: React.FC<MostViewedBoxProps> = ({ articles }) => {
           </li>
         ))}
       </ul>
+        </>
+      )}
     </section>
   );
 };

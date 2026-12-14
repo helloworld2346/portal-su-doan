@@ -36,6 +36,7 @@ export interface Category {
   parent_id: number | null;
   sort_order: number;
   show_on_home: boolean;
+  home_layout?: 'column' | 'featured_split';
 }
 
 export type ArticleStatus = 'draft' | 'pending' | 'published' | 'rejected' | 'hidden';
@@ -89,6 +90,7 @@ export interface MediaItem {
   title: string;
   media_type: MediaType;
   thumbnail_url: string;
+  gallery_urls?: string[];
   media_url: string;
   description: string;
   duration: string;

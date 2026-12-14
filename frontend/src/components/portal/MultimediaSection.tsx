@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LuCamera,
   LuChartPie,
+  LuChevronLeft,
+  LuChevronRight,
   LuHeadphones,
   LuLayoutGrid,
   LuPlay,
@@ -45,6 +47,7 @@ function getTypeLabel(type: MediaType): string {
 export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) => {
   const [filter, setFilter] = useState<MediaFilter>('all');
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
+  const [previewIndex, setPreviewIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
 
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -198,14 +201,34 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
           }`}
         >
           <div className="flex" style={{ width: 'max-content' }}>
-            {loopedItems.map((item, idx) => (
+            {loopedItems.length === 0
+              ? Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="w-[350px] sm:w-[410px] flex-shrink-0 px-3 animate-pulse"
+                  >
+                    <div className="rounded-md overflow-hidden bg-black/25 border border-white/15 shadow-xl">
+                      <div className="ratio-3-2 bg-white/10" />
+                      <div className="p-5">
+                        <div className="h-4 w-11/12 rounded bg-white/15 mb-2" />
+                        <div className="h-4 w-3/4 rounded bg-white/15 mb-3" />
+                        <div className="h-3 w-full rounded bg-white/10 mb-1.5" />
+                        <div className="h-3 w-5/6 rounded bg-white/10" />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              : loopedItems.map((item, idx) => (
               <div
                 key={`${item.id}-${idx}`}
                 className="w-[350px] sm:w-[410px] flex-shrink-0 px-3"
               >
                 <button
                   type="button"
-                  onClick={() => handleCardClick(item)}
+                  onClick={() => {
+                    setPreviewIndex(0);
+                    handleCardClick(item);
+                  }}
                   onDragStart={(e) => e.preventDefault()}
                   className="group block w-full text-left rounded-md overflow-hidden bg-black/25 border border-white/15 hover:border-accent/80 shadow-xl transition-all"
                 >
@@ -280,13 +303,106 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
               </button>
             </div>
 
-            <div className="ratio-16-9">
-              <img
-                src={previewItem.thumbnail_url}
-                alt={previewItem.title}
-                className="ratio-inner"
-              />
-            </div>
+            {(() => {
+              const hasMediaUrl =
+                Boolean(previewItem.media_url) && previewItem.media_url !== '#';
+
+              if (previewItem.media_type === 'video' && hasMediaUrl) {
+                const ytMatch = previewItem.media_url.match(
+                  /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/
+                );
+                if (ytMatch) {
+                  return (
+                    <div className="ratio-16-9 relative bg-black">
+                      <iframe
+                        src={`https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`}
+                        title={previewItem.title}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        className="ratio-inner border-0"
+                      />
+                    </div>
+                  );
+                }
+                return (
+                  <div className="bg-black">
+                    <video
+                      src={previewItem.media_url}
+                      poster={previewItem.thumbnail_url || undefined}
+                      controls
+                      autoPlay
+                      className="w-full max-h-[65vh] mx-auto block bg-black"
+                    />
+                  </div>
+                );
+              }
+
+              if (previewItem.media_type === 'podcast' && hasMediaUrl) {
+                return (
+                  <div className="bg-black/95 p-4">
+                    {previewItem.thumbnail_url && (
+                      <div className="ratio-16-9 relative bg-black rounded overflow-hidden mb-3">
+                        <img
+                          src={previewItem.thumbnail_url}
+                          alt={previewItem.title}
+                          className="ratio-inner object-contain"
+                        />
+                      </div>
+                    )}
+                    <audio
+                      src={previewItem.media_url}
+                      controls
+                      autoPlay
+                      className="w-full"
+                    />
+                  </div>
+                );
+              }
+
+              const gallery =
+                previewItem.gallery_urls && previewItem.gallery_urls.length > 0
+                  ? previewItem.gallery_urls
+                  : previewItem.thumbnail_url
+                  ? [previewItem.thumbnail_url]
+                  : [];
+              const safeIdx = gallery.length > 0 ? previewIndex % gallery.length : 0;
+              const currentSrc = gallery[safeIdx] || previewItem.thumbnail_url;
+              return (
+                <>
+                  <div className="bg-black/95 max-h-[70vh] overflow-y-auto p-3 sm:p-4">
+                    {gallery.length <= 1 ? (
+                      <div className="ratio-16-9 relative bg-black rounded overflow-hidden">
+                        <img
+                          src={gallery[0] || previewItem.thumbnail_url}
+                          alt={previewItem.title}
+                          className="ratio-inner object-contain"
+                        />
+                      </div>
+                    ) : (
+                      <div>
+                        {gallery.map((gUrl, idx) => (
+                          <div
+                            key={`${gUrl}-${idx}`}
+                            className={idx < gallery.length - 1 ? 'mb-3' : ''}
+                          >
+                            <div className="relative bg-black rounded overflow-hidden border border-white/10">
+                              <img
+                                src={gUrl}
+                                alt={`${previewItem.title} - Ảnh ${idx + 1}`}
+                                className="w-full max-h-[58vh] object-contain mx-auto block"
+                              />
+                              <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/70 text-white text-[11px] font-bold tabular-nums">
+                                {idx + 1} / {gallery.length}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
 
             <div className="p-5">
               <h3 className="font-serif text-lg font-bold text-accent leading-snug">

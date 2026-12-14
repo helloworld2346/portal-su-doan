@@ -222,6 +222,9 @@ func (h *CmsResourceHandler) CreateCategory(c *gin.Context) {
 		return
 	}
 	item.ID = 0
+	if item.HomeLayout != "featured_split" {
+		item.HomeLayout = "column"
+	}
 	if err := h.DB.Create(&item).Error; err != nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "Slug chuyên mục đã tồn tại hoặc dữ liệu không hợp lệ"})
 		return
@@ -250,6 +253,11 @@ func (h *CmsResourceHandler) UpdateCategory(c *gin.Context) {
 	existing.Description = strings.TrimSpace(payload.Description)
 	existing.ShowOnHome = payload.ShowOnHome
 	existing.SortOrder = payload.SortOrder
+	if payload.HomeLayout == "featured_split" {
+		existing.HomeLayout = "featured_split"
+	} else if payload.HomeLayout == "column" || existing.HomeLayout == "" {
+		existing.HomeLayout = "column"
+	}
 	h.DB.Save(&existing)
 	c.JSON(http.StatusOK, existing)
 }

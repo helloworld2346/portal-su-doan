@@ -66,14 +66,25 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({
     <section aria-label="Trang liên kết" className="h-full flex flex-col">
       {/* Individual Tech-Circuit Primary Tabs (crisp subtle corners rounded-md) */}
       <ul className="flex flex-col">
-        {activeLinks.map((link) => {
+        {activeLinks.length === 0
+          ? Array.from({ length: 7 }).map((_, idx) => (
+              <li key={idx} className="mb-2 last:mb-0">
+                <div className="flex items-center px-3.5 py-3.5 min-h-[54px] rounded-md bg-primary/15 border border-primary/10 animate-pulse">
+                  <div className="mr-3 w-8 h-8 rounded bg-primary/20 flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="h-3 bg-primary/20 rounded w-4/5" />
+                  </div>
+                </div>
+              </li>
+            ))
+          : activeLinks.map((link) => {
           const isInternalRoute = link.url.startsWith("/");
           const innerContent = (
             <>
               <span className="mr-3 w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white group-hover:text-accent flex-shrink-0 transition-colors">
                 {renderLinkIcon(link.title)}
               </span>
-              <span className="text-[13px] font-semibold text-white group-hover:text-accent leading-snug transition-colors">
+              <span className="text-[12.5px] font-bold uppercase tracking-wide text-white group-hover:text-accent leading-snug transition-colors">
                 {link.title}
               </span>
             </>

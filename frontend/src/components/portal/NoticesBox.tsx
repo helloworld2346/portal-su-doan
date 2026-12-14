@@ -21,8 +21,6 @@ function getDayMonth(isoString: string): { day: string; month: string } {
  * Official Dispatch-style Internal Notices Card (crimson header + calendar date badges).
  */
 export const NoticesBox: React.FC<NoticesBoxProps> = ({ notices }) => {
-  if (notices.length === 0) return null;
-
   return (
     <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm overflow-hidden h-full flex flex-col">
       {/* Official Crimson Header */}
@@ -44,7 +42,23 @@ export const NoticesBox: React.FC<NoticesBoxProps> = ({ notices }) => {
       </div>
 
       {/* Notices with Compact Date Tiles (max 5 newest) */}
-      <ul className="divide-y divide-border-subtle/60">
+      {notices.length === 0 ? (
+        <ul className="divide-y divide-border-subtle/60 animate-pulse flex-1">
+          {Array.from({ length: 5 }).map((_, idx) => (
+            <li key={idx} className="px-4 py-3">
+              <div className="flex items-start">
+                <div className="w-11 h-11 flex-shrink-0 mr-3 rounded bg-slate-200/90" />
+                <div className="flex-1 min-w-0">
+                  <div className="h-3.5 w-full rounded bg-slate-200 mb-1.5" />
+                  <div className="h-3.5 w-4/5 rounded bg-slate-200 mb-2" />
+                  <div className="h-2.5 w-24 rounded bg-slate-200/80" />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ul className="divide-y divide-border-subtle/60">
         {notices.slice(0, 5).map((notice, idx) => {
           const { day, month } = getDayMonth(notice.published_at);
           return (
@@ -80,7 +94,8 @@ export const NoticesBox: React.FC<NoticesBoxProps> = ({ notices }) => {
             </li>
           );
         })}
-      </ul>
+        </ul>
+      )}
     </section>
   );
 };

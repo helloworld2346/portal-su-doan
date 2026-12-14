@@ -53,6 +53,7 @@ type Category struct {
 	ParentID    *uint     `gorm:"index" json:"parent_id"`
 	SortOrder   int       `gorm:"not null;default:0" json:"sort_order"`
 	ShowOnHome  bool      `gorm:"not null;default:true" json:"show_on_home"`
+	HomeLayout  string    `gorm:"size:30;not null;default:'column'" json:"home_layout"` // column | featured_split
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
@@ -96,8 +97,9 @@ type MediaItem struct {
 	ID           uint      `gorm:"primaryKey" json:"id"`
 	Title        string    `gorm:"size:300;not null" json:"title"`
 	MediaType    string    `gorm:"size:20;index;not null;default:'video'" json:"media_type"` // video | photo | infographic | podcast
-	ThumbnailURL string    `gorm:"size:500;default:''" json:"thumbnail_url"`
-	MediaURL     string    `gorm:"size:500;default:''" json:"media_url"`
+	ThumbnailURL string         `gorm:"size:500;default:''" json:"thumbnail_url"`
+	GalleryURLs  datatypes.JSON `gorm:"type:jsonb;not null;default:'[]'" json:"gallery_urls"`
+	MediaURL     string         `gorm:"size:500;default:''" json:"media_url"`
 	Description  string    `gorm:"type:text;default:''" json:"description"`
 	Duration     string    `gorm:"size:40;default:''" json:"duration"`
 	SortOrder    int       `gorm:"not null;default:0" json:"sort_order"`

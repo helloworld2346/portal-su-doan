@@ -2,7 +2,7 @@ import React from 'react';
 import { Article, HomeData } from '../types';
 import { InternalDirectoryCard } from '../components/portal/InternalDirectoryCard';
 import { FeaturedNewsBlock } from '../components/portal/FeaturedNewsBlock';
-import { CommanderBox } from '../components/portal/CommanderBox';
+import { LatestNewsBox } from '../components/portal/LatestNewsBox';
 import { MultimediaSection } from '../components/portal/MultimediaSection';
 import { CategoryBlocksSection } from '../components/portal/CategoryBlocksSection';
 
@@ -83,12 +83,12 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
             <InternalDirectoryCard links={data.internal_links} />
           </div>
 
-          <div className="w-full lg:w-[58%] px-2.5 mb-5 lg:mb-0 flex flex-col">
+          <div className="w-full lg:w-[54%] px-2.5 mb-5 lg:mb-0 flex flex-col">
             <FeaturedNewsBlock articles={sortedFeatured} />
           </div>
 
-          <div className="w-full lg:w-[22%] px-2.5 flex flex-col">
-            <CommanderBox settings={data.settings} />
+          <div className="w-full lg:w-[26%] px-2.5 flex flex-col">
+            <LatestNewsBox articles={dedupedLatest} />
           </div>
         </div>
       </div>

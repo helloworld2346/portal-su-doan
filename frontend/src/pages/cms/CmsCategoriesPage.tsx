@@ -24,6 +24,7 @@ export const CmsCategoriesPage: React.FC = () => {
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
   const [showOnHome, setShowOnHome] = useState(true);
+  const [homeLayout, setHomeLayout] = useState<'column' | 'featured_split'>('column');
   const [confirmAction, setConfirmAction] = useState<
     | { type: 'save' }
     | { type: 'toggleHome'; cat: Category }
@@ -37,6 +38,7 @@ export const CmsCategoriesPage: React.FC = () => {
     setSlug('');
     setDescription('');
     setShowOnHome(true);
+    setHomeLayout('column');
   };
 
   const handleNameChange = (val: string) => {
@@ -52,6 +54,7 @@ export const CmsCategoriesPage: React.FC = () => {
     setSlug(cat.slug);
     setDescription(cat.description);
     setShowOnHome(cat.show_on_home);
+    setHomeLayout(cat.home_layout === 'featured_split' ? 'featured_split' : 'column');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -85,6 +88,7 @@ export const CmsCategoriesPage: React.FC = () => {
           slug: finalSlug,
           description: description.trim(),
           show_on_home: showOnHome,
+          home_layout: homeLayout,
           sort_order: categories.length + 1,
         };
         try {
@@ -112,6 +116,7 @@ export const CmsCategoriesPage: React.FC = () => {
                   slug: finalSlug,
                   description: description.trim(),
                   show_on_home: showOnHome,
+                  home_layout: homeLayout,
                 }
               : c
           )
@@ -125,6 +130,7 @@ export const CmsCategoriesPage: React.FC = () => {
           parent_id: null,
           sort_order: categories.length + 1,
           show_on_home: showOnHome,
+          home_layout: homeLayout,
         };
         setCategories((prev) => [...prev, next]);
       }
@@ -241,8 +247,8 @@ export const CmsCategoriesPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-3">
-          <label className="inline-flex items-center cursor-pointer select-none">
+        <div className="mt-3 flex flex-wrap items-center justify-between">
+          <label className="inline-flex items-center cursor-pointer select-none mb-2 sm:mb-0">
             <input
               type="checkbox"
               checked={showOnHome}
@@ -253,6 +259,26 @@ export const CmsCategoriesPage: React.FC = () => {
               Hiển thị khối chuyên mục này trên Trang chủ
             </span>
           </label>
+
+          {showOnHome && (
+            <div className="flex items-center">
+              <label className="font-semibold text-ink mr-2">
+                Kiểu bố cục Trang chủ:
+              </label>
+              <select
+                value={homeLayout}
+                onChange={(e) =>
+                  setHomeLayout(e.target.value as 'column' | 'featured_split')
+                }
+                className="h-8 px-2.5 bg-page-bg border border-border-subtle rounded text-xs font-medium text-ink"
+              >
+                <option value="column">Dạng cột (mặc định)</option>
+                <option value="featured_split">
+                  Dạng nổi bật (giống Tin tức Quân khu &amp; Sư đoàn)
+                </option>
+              </select>
+            </div>
+          )}
         </div>
       </form>
 
@@ -266,6 +292,7 @@ export const CmsCategoriesPage: React.FC = () => {
               <th className="py-3 px-4">Slug</th>
               <th className="py-3 px-4 text-center">Số bài viết</th>
               <th className="py-3 px-4 text-center">Hiện Trang chủ</th>
+              <th className="py-3 px-4 text-center">Kiểu bố cục</th>
               <th className="py-3 px-4 text-right">Thao tác</th>
             </tr>
           </thead>
@@ -301,6 +328,23 @@ export const CmsCategoriesPage: React.FC = () => {
                     >
                       {cat.show_on_home ? 'Hiển thị' : 'Ẩn'}
                     </button>
+                  </td>
+                  <td className="py-3 px-4 text-center">
+                    {cat.show_on_home ? (
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
+                          cat.home_layout === 'featured_split'
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-sky-50 text-sky-800'
+                        }`}
+                      >
+                        {cat.home_layout === 'featured_split'
+                          ? 'Nổi bật (2 cột)'
+                          : 'Dạng cột'}
+                      </span>
+                    ) : (
+                      <span className="text-ink-muted">—</span>
+                    )}
                   </td>
                   <td className="py-3 px-4 text-right whitespace-nowrap">
                     <button

@@ -1,27 +1,32 @@
-import React, { useMemo, useState } from 'react';
-import { LuPlus, LuTrash2 } from 'react-icons/lu';
-import { useAppStore } from '../../context/AppStoreContext';
-import { ImageUploadField } from '../../components/cms/ImageUploadField';
-import { CmsPagination } from '../../components/cms/CmsPagination';
-import { ConfirmModal } from '../../components/cms/ConfirmModal';
-import { USE_MOCK_API, cmsApi } from '../../api';
-import { MediaItem, MediaType } from '../../types';
+import React, { useMemo, useState } from "react";
+import { LuPlus, LuTrash2, LuUpload, LuX } from "react-icons/lu";
+import { useAppStore } from "../../context/AppStoreContext";
+import { ImageUploadField } from "../../components/cms/ImageUploadField";
+import { CmsPagination } from "../../components/cms/CmsPagination";
+import { ConfirmModal } from "../../components/cms/ConfirmModal";
+import { USE_MOCK_API, cmsApi } from "../../api";
+import { uploadImageFile } from "../../utils/upload";
+import { MediaItem, MediaType } from "../../types";
 
 export const CmsMediaPage: React.FC = () => {
   const { mediaItems, setMediaItems } = useAppStore();
-  const [title, setTitle] = useState('');
-  const [mediaType, setMediaType] = useState<MediaType>('video');
+  const [title, setTitle] = useState("");
+  const [mediaType, setMediaType] = useState<MediaType>("video");
   const [thumbnailUrl, setThumbnailUrl] = useState(
-    'https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_7211_20261210081448092_ca13a253.JPG.webp'
+    "https://baoquankhu7.vn/Upload/tin-tuc/2026/12/10/thumb/IMG_7211_20261210081448092_ca13a253.JPG.webp",
   );
-  const [duration, setDuration] = useState('05:00');
-  const [description, setDescription] = useState('');
+  const [duration, setDuration] = useState("05:00");
+  const [description, setDescription] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [uploadingGallery, setUploadingGallery] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 9;
   const [confirmAction, setConfirmAction] = useState<
-    | { type: 'add' }
-    | { type: 'toggle'; item: MediaItem }
-    | { type: 'delete'; item: MediaItem }
+    | { type: "add" }
+    | { type: "toggle"; item: MediaItem }
+    | { type: "delete"; item: MediaItem }
     | null
   >(null);
 
@@ -33,19 +38,19 @@ export const CmsMediaPage: React.FC = () => {
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
-    setConfirmAction({ type: 'add' });
+    setConfirmAction({ type: "add" });
   };
 
   const toggleActive = (id: number) => {
     const target = mediaItems.find((m) => m.id === id);
     if (!target) return;
-    setConfirmAction({ type: 'toggle', item: target });
+    setConfirmAction({ type: "toggle", item: target });
   };
 
   const removeItem = (id: number) => {
     const target = mediaItems.find((m) => m.id === id);
     if (!target) return;
-    setConfirmAction({ type: 'delete', item: target });
+    setConfirmAction({ type: "delete", item: target });
   };
 
   const executeConfirmAction = async () => {
@@ -53,21 +58,27 @@ export const CmsMediaPage: React.FC = () => {
     const action = confirmAction;
     setConfirmAction(null);
 
-    if (action.type === 'add') {
+    if (action.type === "add") {
+      const mainThumb = thumbnailUrl.trim() || galleryUrls[0] || "";
+      const finalGallery =
+        galleryUrls.length > 0 ? galleryUrls : mainThumb ? [mainThumb] : [];
       if (!USE_MOCK_API) {
         try {
           const created = await cmsApi.media.create({
             title: title.trim(),
             media_type: mediaType,
-            thumbnail_url: thumbnailUrl.trim(),
-            media_url: '#',
+            thumbnail_url: mainThumb,
+            gallery_urls: finalGallery,
+            media_url: mediaUrl.trim() || "#",
             description: description.trim() || title.trim(),
             duration: duration.trim(),
             is_active: true,
           });
           setMediaItems((prev) => [created, ...prev]);
-          setTitle('');
-          setDescription('');
+          setTitle("");
+          setDescription("");
+          setMediaUrl("");
+          setGalleryUrls([]);
         } catch {}
         return;
       }
@@ -76,8 +87,9 @@ export const CmsMediaPage: React.FC = () => {
         id: nextId,
         title: title.trim(),
         media_type: mediaType,
-        thumbnail_url: thumbnailUrl.trim(),
-        media_url: '#',
+        thumbnail_url: mainThumb,
+        gallery_urls: finalGallery,
+        media_url: mediaUrl.trim() || "#",
         description: description.trim() || title.trim(),
         duration: duration.trim(),
         sort_order: nextId,
@@ -85,12 +97,14 @@ export const CmsMediaPage: React.FC = () => {
         created_at: new Date().toISOString(),
       };
       setMediaItems((prev) => [item, ...prev]);
-      setTitle('');
-      setDescription('');
+      setTitle("");
+      setDescription("");
+      setMediaUrl("");
+      setGalleryUrls([]);
       return;
     }
 
-    if (action.type === 'toggle') {
+    if (action.type === "toggle") {
       const id = action.item.id;
       if (!USE_MOCK_API) {
         try {
@@ -103,12 +117,12 @@ export const CmsMediaPage: React.FC = () => {
         return;
       }
       setMediaItems((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, is_active: !m.is_active } : m))
+        prev.map((m) => (m.id === id ? { ...m, is_active: !m.is_active } : m)),
       );
       return;
     }
 
-    if (action.type === 'delete') {
+    if (action.type === "delete") {
       const id = action.item.id;
       if (!USE_MOCK_API) {
         try {
@@ -128,7 +142,8 @@ export const CmsMediaPage: React.FC = () => {
           Quản lý Đa phương tiện
         </h1>
         <p className="mt-1 text-xs text-ink-muted">
-          Thêm, ẩn/hiện hoặc xóa Video, Phóng sự ảnh, Infographic và Podcast hiển thị trên dải Đa phương tiện Trang chủ.
+          Thêm, ẩn/hiện hoặc xóa Video, Phóng sự ảnh, Infographic và Podcast
+          hiển thị trên dải Đa phương tiện Trang chủ.
         </p>
       </div>
 
@@ -156,7 +171,21 @@ export const CmsMediaPage: React.FC = () => {
             <label className="block font-semibold mb-1">Loại</label>
             <select
               value={mediaType}
-              onChange={(e) => setMediaType(e.target.value as MediaType)}
+              onChange={(e) => {
+                const nextType = e.target.value as MediaType;
+                setMediaType(nextType);
+                if (nextType === "photo") {
+                  setDuration(
+                    galleryUrls.length > 0
+                      ? `${galleryUrls.length} ảnh`
+                      : "Phóng sự ảnh",
+                  );
+                } else if (nextType === "infographic") {
+                  setDuration("Infographic");
+                } else {
+                  setDuration("05:00");
+                }
+              }}
               className="w-full h-9 px-2 bg-page-bg border border-border-subtle rounded"
             >
               <option value="video">Video</option>
@@ -166,7 +195,9 @@ export const CmsMediaPage: React.FC = () => {
             </select>
           </div>
           <div className="w-1/2 md:w-2/12 px-2 mb-3">
-            <label className="block font-semibold mb-1">Thời lượng / Nhãn</label>
+            <label className="block font-semibold mb-1">
+              Thời lượng / Nhãn
+            </label>
             <input
               type="text"
               value={duration}
@@ -185,6 +216,123 @@ export const CmsMediaPage: React.FC = () => {
             />
           </div>
         </div>
+
+        {(mediaType === "video" || mediaType === "podcast") && (
+          <div className="mb-3 p-3 rounded bg-page-bg/70 border border-border-subtle/80">
+            <label className="block font-semibold text-ink mb-1.5">
+              {mediaType === "video"
+                ? "Đường dẫn Video (MP4 / YouTube) hoặc tải tệp video"
+                : "Đường dẫn Audio Podcast (MP3 / WAV) hoặc tải tệp âm thanh"}
+            </label>
+            <div className="flex flex-wrap items-center">
+              <input
+                type="text"
+                value={mediaUrl}
+                onChange={(e) => setMediaUrl(e.target.value)}
+                placeholder={
+                  mediaType === "video"
+                    ? "https://... hoặc /uploads/...mp4 hoặc link YouTube"
+                    : "https://... hoặc /uploads/...mp3"
+                }
+                className="flex-1 min-w-[220px] h-9 px-3 bg-white border border-border-subtle rounded mr-2 mb-1 sm:mb-0"
+              />
+              <label className="inline-flex items-center h-9 px-3 rounded bg-white border border-border-subtle hover:border-primary text-primary-dark font-bold cursor-pointer">
+                <LuUpload className="w-3.5 h-3.5 mr-1.5" />
+                <span>
+                  {uploadingMedia
+                    ? "Đang tải..."
+                    : mediaType === "video"
+                      ? "Tải Video"
+                      : "Tải Audio"}
+                </span>
+                <input
+                  type="file"
+                  accept={mediaType === "video" ? "video/*" : "audio/*"}
+                  disabled={uploadingMedia}
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setUploadingMedia(true);
+                    try {
+                      const url = await uploadImageFile(file, "media");
+                      setMediaUrl(url);
+                    } finally {
+                      setUploadingMedia(false);
+                      e.target.value = "";
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Multi-image gallery uploader */}
+        <div className="mb-3 p-3 rounded bg-page-bg/70 border border-border-subtle/80">
+          <div className="flex flex-wrap items-center justify-between mb-2">
+            <span className="font-semibold text-ink">
+              Bộ sưu tập nhiều ảnh ({galleryUrls.length} ảnh đã chọn)
+            </span>
+            <label className="inline-flex items-center px-3 py-1 rounded bg-white border border-border-subtle hover:border-primary text-primary-dark font-bold cursor-pointer">
+              <LuUpload className="w-3.5 h-3.5 mr-1.5" />
+              <span>
+                {uploadingGallery ? "Đang tải ảnh..." : "Chọn nhiều ảnh"}
+              </span>
+              <input
+                type="file"
+                multiple
+                accept="image/*"
+                disabled={uploadingGallery}
+                className="hidden"
+                onChange={async (e) => {
+                  const files = e.target.files
+                    ? Array.from(e.target.files)
+                    : [];
+                  if (files.length === 0) return;
+                  setUploadingGallery(true);
+                  try {
+                    const uploaded: string[] = [];
+                    for (const f of files) {
+                      const url = await uploadImageFile(f, "media");
+                      uploaded.push(url);
+                    }
+                    setGalleryUrls((prev) => [...prev, ...uploaded]);
+                    if (!thumbnailUrl && uploaded[0])
+                      setThumbnailUrl(uploaded[0]);
+                  } finally {
+                    setUploadingGallery(false);
+                    e.target.value = "";
+                  }
+                }}
+              />
+            </label>
+          </div>
+          {galleryUrls.length > 0 && (
+            <div className="-mx-1 flex flex-wrap">
+              {galleryUrls.map((url, idx) => (
+                <div key={`${url}-${idx}`} className="px-1 mb-2 relative">
+                  <img
+                    src={url}
+                    alt={`Ảnh ${idx + 1}`}
+                    className="w-16 h-12 object-cover rounded border border-border-subtle"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGalleryUrls((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                    className="absolute -top-1.5 -right-0.5 w-4 h-4 rounded-full bg-[#B91C1C] text-white flex items-center justify-center"
+                    title="Xóa ảnh này"
+                  >
+                    <LuX className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
           <input
             type="text"
@@ -209,7 +357,11 @@ export const CmsMediaPage: React.FC = () => {
           <div key={item.id} className="w-full md:w-1/2 lg:w-1/3 px-2.5 mb-5">
             <div className="bg-white rounded-md border border-border-subtle shadow-sm overflow-hidden h-full flex flex-col">
               <div className="ratio-16-9">
-                <img src={item.thumbnail_url} alt={item.title} className="ratio-inner" />
+                <img
+                  src={item.thumbnail_url}
+                  alt={item.title}
+                  className="ratio-inner"
+                />
                 <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-ink/80 text-accent text-[10px] font-bold uppercase">
                   {item.media_type}
                 </span>
@@ -229,11 +381,11 @@ export const CmsMediaPage: React.FC = () => {
                     onClick={() => toggleActive(item.id)}
                     className={`px-2.5 py-1 rounded font-bold text-[11px] ${
                       item.is_active
-                        ? 'bg-[#DCFCE7] text-[#166534]'
-                        : 'bg-page-bg text-ink-muted'
+                        ? "bg-[#DCFCE7] text-[#166534]"
+                        : "bg-page-bg text-ink-muted"
                     }`}
                   >
-                    {item.is_active ? 'Đang hiển thị' : 'Đang ẩn'}
+                    {item.is_active ? "Đang hiển thị" : "Đang ẩn"}
                   </button>
                   <button
                     type="button"
@@ -261,27 +413,27 @@ export const CmsMediaPage: React.FC = () => {
       <ConfirmModal
         open={confirmAction !== null}
         title={
-          confirmAction?.type === 'delete'
-            ? 'Xác nhận xóa tác phẩm đa phương tiện'
-            : confirmAction?.type === 'toggle'
-            ? 'Xác nhận thay đổi trạng thái hiển thị'
-            : 'Xác nhận thêm đa phương tiện'
+          confirmAction?.type === "delete"
+            ? "Xác nhận xóa tác phẩm đa phương tiện"
+            : confirmAction?.type === "toggle"
+              ? "Xác nhận thay đổi trạng thái hiển thị"
+              : "Xác nhận thêm đa phương tiện"
         }
         message={
-          confirmAction?.type === 'delete'
+          confirmAction?.type === "delete"
             ? `Bạn có chắc chắn muốn xóa "${confirmAction.item.title}"?`
-            : confirmAction?.type === 'toggle'
-            ? `${confirmAction.item.is_active ? 'Ẩn' : 'Hiển thị'} tác phẩm "${confirmAction.item.title}" trên Trang chủ?`
-            : `Thêm mới tác phẩm "${title.trim()}" vào khối Đa phương tiện?`
+            : confirmAction?.type === "toggle"
+              ? `${confirmAction.item.is_active ? "Ẩn" : "Hiển thị"} tác phẩm "${confirmAction.item.title}" trên Trang chủ?`
+              : `Thêm mới tác phẩm "${title.trim()}" vào khối Đa phương tiện?`
         }
         confirmLabel={
-          confirmAction?.type === 'delete'
-            ? 'Xóa tác phẩm'
-            : confirmAction?.type === 'toggle'
-            ? 'Xác nhận'
-            : 'Thêm mới'
+          confirmAction?.type === "delete"
+            ? "Xóa tác phẩm"
+            : confirmAction?.type === "toggle"
+              ? "Xác nhận"
+              : "Thêm mới"
         }
-        variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
+        variant={confirmAction?.type === "delete" ? "danger" : "primary"}
         onConfirm={executeConfirmAction}
         onCancel={() => setConfirmAction(null)}
       />

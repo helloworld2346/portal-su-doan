@@ -20,6 +20,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Quản trị viên',
   editor: 'Biên tập viên',
   contributor: 'Cộng tác viên',
+  archive: 'Lưu trữ đơn vị',
 };
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({
@@ -187,11 +188,13 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                   )}
                   <div className="mt-3.5 flex items-center">
                     <Link
-                      to="/cms"
+                      to={currentUser.role === 'archive' ? '/kho-luu-tru' : '/cms'}
                       className="flex-1 inline-flex items-center justify-center h-8 px-3 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm mr-2"
                     >
                       <LuLayoutDashboard className="w-3.5 h-3.5 mr-1.5" />
-                      <span>Vào CMS</span>
+                      <span>
+                        {currentUser.role === 'archive' ? 'Kho lưu trữ' : 'Vào CMS'}
+                      </span>
                     </Link>
                     <button
                       type="button"
@@ -206,17 +209,17 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
               ) : (
                 <div className="rounded-md bg-white/10 border border-white/15 p-4">
                   <div className="text-xs font-bold uppercase tracking-wider text-white">
-                    Quản trị nội dung
+                    Đăng nhập hệ thống
                   </div>
                   <p className="mt-1.5 text-[11.5px] text-white/75 leading-relaxed">
-                    Dành cho Ban Biên tập, Cộng tác viên và Quản trị viên hệ thống trên mạng nội bộ.
+                    Dành cho Ban Biên tập, Cộng tác viên, Quản trị viên và Tài khoản lưu trữ đơn vị trên mạng nội bộ.
                   </p>
                   <Link
                     to="/cms/login"
                     className="mt-4 w-full inline-flex items-center justify-center h-9 px-4 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm"
                   >
                     <LuLock className="w-3.5 h-3.5 mr-1.5" />
-                    <span>Đăng nhập CMS</span>
+                    <span>Đăng nhập nội bộ</span>
                   </Link>
                 </div>
               )}

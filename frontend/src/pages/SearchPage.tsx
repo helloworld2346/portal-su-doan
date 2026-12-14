@@ -111,7 +111,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
       }
       return true;
     });
-  }, [searchParams]);
+  }, [searchParams, remoteResults, homeData]);
 
   return (
     <div className="max-w-[960px] mx-auto">

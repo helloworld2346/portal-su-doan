@@ -18,6 +18,7 @@ const ROLE_TEXT: Record<UserRole, string> = {
   admin: 'Quản trị viên (Admin)',
   editor: 'Biên tập viên',
   contributor: 'Cộng tác viên',
+  archive: 'Lưu trữ đơn vị',
 };
 
 function getInitials(name: string): string {

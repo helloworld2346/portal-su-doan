@@ -33,6 +33,8 @@ type chunkUploadSession struct {
 	TempPath       string
 	UploadedByID   uint
 	UploadedByName string
+	IsPrivate      bool
+	OwnerID        *uint
 	CreatedAt      time.Time
 }
 
@@ -66,6 +68,23 @@ func (h *ArchiveHandler) InitChunkUpload(c *gin.Context) {
 		return
 	}
 
+	user := middleware.CurrentUser(c)
+	var parentFolder *models.ArchiveItem
+	if req.ParentID != nil && *req.ParentID > 0 {
+		var parent models.ArchiveItem
+		if err := h.DB.First(&parent, *req.ParentID).Error; err != nil || !parent.IsFolder {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích không tồn tại"})
+			return
+		}
+		parentFolder = &parent
+	} else {
+		req.ParentID = nil
+	}
+	if !h.canWriteFolder(user, parentFolder) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải tệp lên thư mục này"})
+		return
+	}
+
 	tmpDir := filepath.Join(h.Cfg.UploadDir, "archive", ".tmp")
 	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo thư mục tạm trên máy chủ"})
@@ -81,12 +100,17 @@ func (h *ArchiveHandler) InitChunkUpload(c *gin.Context) {
 	}
 	_ = f.Close()
 
-	user := middleware.CurrentUser(c)
 	uploaderID := uint(0)
 	uploaderName := "Quản trị viên"
 	if user != nil {
 		uploaderID = user.ID
 		uploaderName = user.FullName
+	}
+
+	isPrivate := parentFolder != nil && parentFolder.IsPrivate
+	var ownerID *uint
+	if isPrivate {
+		ownerID = parentFolder.OwnerID
 	}
 
 	ext := strings.ToLower(filepath.Ext(origName))
@@ -106,6 +130,8 @@ func (h *ArchiveHandler) InitChunkUpload(c *gin.Context) {
 		TempPath:       tmpPath,
 		UploadedByID:   uploaderID,
 		UploadedByName: uploaderName,
+		IsPrivate:      isPrivate,
+		OwnerID:        ownerID,
 		CreatedAt:      time.Now(),
 	}
 
@@ -222,6 +248,8 @@ func (h *ArchiveHandler) CompleteChunkUpload(c *gin.Context) {
 		DownloadCount:  0,
 		UploadedByID:   sess.UploadedByID,
 		UploadedByName: sess.UploadedByName,
+		IsPrivate:      sess.IsPrivate,
+		OwnerID:        sess.OwnerID,
 	}
 	if err := h.DB.Create(&item).Error; err != nil {
 		_ = os.Remove(finalPath)

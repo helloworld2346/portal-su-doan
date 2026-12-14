@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"portal-su-doan/backend/internal/config"
@@ -40,20 +41,141 @@ type archiveBreadcrumb struct {
 	Name string `json:"name"`
 }
 
+func (h *ArchiveHandler) canReadItem(user *models.User, item *models.ArchiveItem) bool {
+	if item == nil || !item.IsPrivate {
+		return true
+	}
+	if user == nil {
+		return false
+	}
+	if user.Role == models.RoleAdmin {
+		return true
+	}
+	return item.OwnerID != nil && *item.OwnerID == user.ID
+}
+
+func (h *ArchiveHandler) canWriteFolder(user *models.User, folder *models.ArchiveItem) bool {
+	if user == nil {
+		return false
+	}
+	if user.Role == models.RoleAdmin {
+		return true
+	}
+	if folder == nil || !folder.IsPrivate {
+		// Public shared archive: only Admin & Editor may modify
+		return user.Role == models.RoleEditor
+	}
+	// Private folder: only owner (or Admin above)
+	return folder.OwnerID != nil && *folder.OwnerID == user.ID
+}
+
+func (h *ArchiveHandler) scopeReadable(q *gorm.DB, user *models.User) *gorm.DB {
+	if user == nil {
+		return q.Where("is_private = ?", false)
+	}
+	if user.Role == models.RoleAdmin {
+		return q
+	}
+	return q.Where("is_private = ? OR owner_id = ?", false, user.ID)
+}
+
+var privateRootMu sync.Mutex
+
+func (h *ArchiveHandler) ensurePrivateRootForUser(u models.User) *models.ArchiveItem {
+	var existing []models.ArchiveItem
+	h.DB.Where("is_folder = ? AND is_private = ? AND parent_id IS NULL AND owner_id = ?", true, true, u.ID).
+		Order("id ASC").
+		Find(&existing)
+	if len(existing) > 0 {
+		primary := existing[0]
+		// Clean up any duplicate root folders created by earlier race conditions
+		for _, dup := range existing[1:] {
+			h.DB.Model(&models.ArchiveItem{}).Where("parent_id = ?", dup.ID).Update("parent_id", primary.ID)
+			h.DB.Delete(&models.ArchiveItem{}, dup.ID)
+		}
+		return &primary
+	}
+	label := strings.TrimSpace(u.Unit)
+	if label == "" {
+		label = strings.TrimSpace(u.FullName)
+	}
+	if label == "" {
+		label = u.Username
+	}
+	ownerID := u.ID
+	root := models.ArchiveItem{
+		ParentID:       nil,
+		Name:           label,
+		IsFolder:       true,
+		IsPrivate:      true,
+		OwnerID:        &ownerID,
+		UploadedByID:   u.ID,
+		UploadedByName: u.FullName,
+	}
+	if err := h.DB.Create(&root).Error; err != nil {
+		return nil
+	}
+	return &root
+}
+
+func (h *ArchiveHandler) ensurePrivateRoots(user *models.User) {
+	if user == nil {
+		return
+	}
+	privateRootMu.Lock()
+	defer privateRootMu.Unlock()
+
+	if user.Role == models.RoleAdmin {
+		// Remove orphaned private items belonging to deleted accounts
+		var orphans []models.ArchiveItem
+		h.DB.Where("is_private = ? AND owner_id IS NOT NULL AND owner_id NOT IN (SELECT id FROM users)", true).
+			Find(&orphans)
+		for _, item := range orphans {
+			if !item.IsFolder && item.FilePath != "" {
+				_ = os.Remove(item.FilePath)
+			}
+			h.DB.Delete(&models.ArchiveItem{}, item.ID)
+		}
+
+		var archiveUsers []models.User
+		h.DB.Where("role = ? AND is_active = ?", models.RoleArchive, true).Find(&archiveUsers)
+		for _, u := range archiveUsers {
+			h.ensurePrivateRootForUser(u)
+		}
+		return
+	}
+	if user.Role == models.RoleArchive {
+		h.ensurePrivateRootForUser(*user)
+	}
+}
+
 // GetTree returns all folders and aggregate storage stats for the sidebar tree.
 func (h *ArchiveHandler) GetTree(c *gin.Context) {
+	user := middleware.CurrentUser(c)
+	h.ensurePrivateRoots(user)
+
 	var folders []models.ArchiveItem
-	h.DB.Where("is_folder = ?", true).Order("name ASC").Find(&folders)
+	h.scopeReadable(h.DB.Model(&models.ArchiveItem{}), user).
+		Where("is_folder = ?", true).
+		Order("is_private ASC, name ASC").
+		Find(&folders)
 
 	var totalFolders int64
 	var totalFiles int64
 	var totalSize int64
 	var totalDownloads int64
 
-	h.DB.Model(&models.ArchiveItem{}).Where("is_folder = ?", true).Count(&totalFolders)
-	h.DB.Model(&models.ArchiveItem{}).Where("is_folder = ?", false).Count(&totalFiles)
-	h.DB.Model(&models.ArchiveItem{}).Where("is_folder = ?", false).Select("COALESCE(SUM(file_size), 0)").Scan(&totalSize)
-	h.DB.Model(&models.ArchiveItem{}).Where("is_folder = ?", false).Select("COALESCE(SUM(download_count), 0)").Scan(&totalDownloads)
+	statsScope := func() *gorm.DB {
+		if user != nil && user.Role == models.RoleArchive {
+			return h.DB.Model(&models.ArchiveItem{}).Where("is_private = ? AND owner_id = ?", true, user.ID)
+		}
+		return h.DB.Model(&models.ArchiveItem{}).Where("is_private = ?", false)
+	}
+
+	statsScope().Where("is_folder = ?", true).Count(&totalFolders)
+	statsScope().Where("is_folder = ?", false).Count(&totalFiles)
+	statsScope().Where("is_folder = ?", false).Select("COALESCE(SUM(file_size), 0)").Scan(&totalSize)
+	statsScope().Where("is_folder = ?", false).Select("COALESCE(SUM(download_count), 0)").Scan(&totalDownloads)
 
 	c.JSON(http.StatusOK, gin.H{
 		"folders": folders,
@@ -68,6 +190,9 @@ func (h *ArchiveHandler) GetTree(c *gin.Context) {
 
 // ListItems lists folders and files inside a parent folder, or searches globally when q is non-empty.
 func (h *ArchiveHandler) ListItems(c *gin.Context) {
+	user := middleware.CurrentUser(c)
+	h.ensurePrivateRoots(user)
+
 	q := strings.TrimSpace(c.Query("q"))
 	parentStr := strings.TrimSpace(c.Query("parent_id"))
 	sortField := strings.TrimSpace(c.DefaultQuery("sort", "name"))
@@ -102,18 +227,25 @@ func (h *ArchiveHandler) ListItems(c *gin.Context) {
 		parentID = &u
 
 		var folder models.ArchiveItem
-		if err := h.DB.First(&folder, u).Error; err == nil && folder.IsFolder {
-			currentFolder = &folder
-			breadcrumbs = h.buildBreadcrumbs(folder.ID)
+		if err := h.DB.First(&folder, u).Error; err != nil || !folder.IsFolder {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Thư mục không tồn tại"})
+			return
 		}
+		if !h.canReadItem(user, &folder) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền truy cập thư mục riêng tư này"})
+			return
+		}
+		currentFolder = &folder
+		breadcrumbs = h.buildBreadcrumbs(folder.ID)
 	}
 
-	query := h.DB.Model(&models.ArchiveItem{})
+	query := h.scopeReadable(h.DB.Model(&models.ArchiveItem{}), user)
 	if q != "" {
 		like := "%" + q + "%"
 		query = query.Where("name ILIKE ?", like)
 	} else if parentID == nil {
-		query = query.Where("parent_id IS NULL")
+		// Root view of "Tài liệu dùng chung" shows public root items only (private roots live in their own sidebar section)
+		query = query.Where("parent_id IS NULL AND is_private = ?", false)
 	} else {
 		query = query.Where("parent_id = ?", *parentID)
 	}
@@ -201,6 +333,10 @@ func (h *ArchiveHandler) DownloadItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tệp tin"})
 		return
 	}
+	if !h.canReadItem(middleware.CurrentUser(c), &item) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải tài liệu riêng tư này"})
+		return
+	}
 	if item.IsFolder {
 		h.streamFolderZip(c, item)
 		return
@@ -282,6 +418,10 @@ func (h *ArchiveHandler) PreviewItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tệp tin"})
 		return
 	}
+	if !h.canReadItem(middleware.CurrentUser(c), &item) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền xem tài liệu riêng tư này"})
+		return
+	}
 	if item.IsFolder || item.FilePath == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Mục này không hỗ trợ xem trước"})
 		return
@@ -322,17 +462,24 @@ func (h *ArchiveHandler) CreateFolder(c *gin.Context) {
 		return
 	}
 
+	user := middleware.CurrentUser(c)
+	var parentFolder *models.ArchiveItem
 	if req.ParentID != nil && *req.ParentID > 0 {
 		var parent models.ArchiveItem
 		if err := h.DB.First(&parent, *req.ParentID).Error; err != nil || !parent.IsFolder {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục cha không tồn tại"})
 			return
 		}
+		parentFolder = &parent
 	} else {
 		req.ParentID = nil
 	}
 
-	user := middleware.CurrentUser(c)
+	if !h.canWriteFolder(user, parentFolder) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tạo thư mục tại vị trí này"})
+		return
+	}
+
 	uploaderID := uint(0)
 	uploaderName := "Quản trị viên"
 	if user != nil {
@@ -340,10 +487,19 @@ func (h *ArchiveHandler) CreateFolder(c *gin.Context) {
 		uploaderName = user.FullName
 	}
 
+	isPrivate := false
+	var ownerID *uint
+	if parentFolder != nil && parentFolder.IsPrivate {
+		isPrivate = true
+		ownerID = parentFolder.OwnerID
+	}
+
 	folder := models.ArchiveItem{
 		ParentID:       req.ParentID,
 		Name:           name,
 		IsFolder:       true,
+		IsPrivate:      isPrivate,
+		OwnerID:        ownerID,
 		UploadedByID:   uploaderID,
 		UploadedByName: uploaderName,
 	}
@@ -367,14 +523,33 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 	}
 
 	var parentID *uint
+	var parentFolder *models.ArchiveItem
 	if pidStr := strings.TrimSpace(c.Query("parent_id")); pidStr != "" && pidStr != "0" && pidStr != "root" {
 		if pid, err := strconv.ParseUint(pidStr, 10, 64); err == nil {
 			u := uint(pid)
+			var parent models.ArchiveItem
+			if err := h.DB.First(&parent, u).Error; err != nil || !parent.IsFolder {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích không tồn tại"})
+				return
+			}
 			parentID = &u
+			parentFolder = &parent
 		}
 	}
 
 	user := middleware.CurrentUser(c)
+	if !h.canWriteFolder(user, parentFolder) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải tệp lên thư mục này"})
+		return
+	}
+
+	isPrivate := false
+	var ownerID *uint
+	if parentFolder != nil && parentFolder.IsPrivate {
+		isPrivate = true
+		ownerID = parentFolder.OwnerID
+	}
+
 	uploaderID := uint(0)
 	uploaderName := "Quản trị viên"
 	if user != nil {
@@ -476,6 +651,8 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 			DownloadCount:  0,
 			UploadedByID:   uploaderID,
 			UploadedByName: uploaderName,
+			IsPrivate:      isPrivate,
+			OwnerID:        ownerID,
 		}
 		if err := h.DB.Create(&item).Error; err != nil {
 			_ = os.Remove(diskPath)
@@ -511,6 +688,15 @@ func (h *ArchiveHandler) RenameItem(c *gin.Context) {
 	var item models.ArchiveItem
 	if err := h.DB.First(&item, uint(id)).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy mục cần đổi tên"})
+		return
+	}
+	user := middleware.CurrentUser(c)
+	if !h.canWriteFolder(user, &item) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền đổi tên mục này"})
+		return
+	}
+	if item.IsPrivate && item.ParentID == nil && user.Role != models.RoleAdmin {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Không thể đổi tên thư mục gốc riêng tư của đơn vị"})
 		return
 	}
 
@@ -549,6 +735,15 @@ func (h *ArchiveHandler) DeleteItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy mục cần xóa"})
 		return
 	}
+	user := middleware.CurrentUser(c)
+	if !h.canWriteFolder(user, &item) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền xóa mục này"})
+		return
+	}
+	if item.IsPrivate && item.ParentID == nil && user.Role != models.RoleAdmin {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Không thể xóa thư mục gốc riêng tư của đơn vị"})
+		return
+	}
 
 	h.deleteRecursive(item)
 	RecordAudit(h.DB, c, nil, "delete", "archive", fmt.Sprint(item.ID), fmt.Sprintf("Xóa mục lưu trữ: %s", item.Name))
@@ -585,6 +780,11 @@ func (h *ArchiveHandler) MoveItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy mục cần di chuyển"})
 		return
 	}
+	user := middleware.CurrentUser(c)
+	if !h.canWriteFolder(user, &item) || (item.IsPrivate && item.ParentID == nil && user.Role != models.RoleAdmin) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền di chuyển mục này"})
+		return
+	}
 
 	var req targetFolderRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -592,12 +792,14 @@ func (h *ArchiveHandler) MoveItem(c *gin.Context) {
 		return
 	}
 
+	var targetFolder *models.ArchiveItem
 	if req.TargetParentID != nil && *req.TargetParentID > 0 {
 		var target models.ArchiveItem
 		if err := h.DB.First(&target, *req.TargetParentID).Error; err != nil || !target.IsFolder {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích không tồn tại"})
 			return
 		}
+		targetFolder = &target
 		// Prevent moving a folder into itself or one of its descendants
 		if item.IsFolder {
 			if target.ID == item.ID || h.isDescendant(item.ID, target.ID) {
@@ -607,6 +809,10 @@ func (h *ArchiveHandler) MoveItem(c *gin.Context) {
 		}
 	} else {
 		req.TargetParentID = nil
+	}
+	if !h.canWriteFolder(user, targetFolder) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền di chuyển vào thư mục đích này"})
+		return
 	}
 
 	item.ParentID = req.TargetParentID
@@ -649,6 +855,11 @@ func (h *ArchiveHandler) CopyItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy mục cần sao chép"})
 		return
 	}
+	user := middleware.CurrentUser(c)
+	if !h.canReadItem(user, &item) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền sao chép mục này"})
+		return
+	}
 
 	var req targetFolderRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -656,12 +867,14 @@ func (h *ArchiveHandler) CopyItem(c *gin.Context) {
 		return
 	}
 
+	var targetFolder *models.ArchiveItem
 	if req.TargetParentID != nil && *req.TargetParentID > 0 {
 		var target models.ArchiveItem
 		if err := h.DB.First(&target, *req.TargetParentID).Error; err != nil || !target.IsFolder {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích không tồn tại"})
 			return
 		}
+		targetFolder = &target
 		if item.IsFolder && (target.ID == item.ID || h.isDescendant(item.ID, target.ID)) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Không thể sao chép thư mục vào chính nó hoặc thư mục con"})
 			return
@@ -669,8 +882,11 @@ func (h *ArchiveHandler) CopyItem(c *gin.Context) {
 	} else {
 		req.TargetParentID = nil
 	}
+	if !h.canWriteFolder(user, targetFolder) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền dán vào thư mục đích này"})
+		return
+	}
 
-	user := middleware.CurrentUser(c)
 	uploaderID := item.UploadedByID
 	uploaderName := item.UploadedByName
 	if user != nil {
@@ -678,7 +894,13 @@ func (h *ArchiveHandler) CopyItem(c *gin.Context) {
 		uploaderName = user.FullName
 	}
 
-	copied, err := h.copyRecursive(item, req.TargetParentID, uploaderID, uploaderName, true)
+	targetIsPrivate := targetFolder != nil && targetFolder.IsPrivate
+	var targetOwnerID *uint
+	if targetIsPrivate {
+		targetOwnerID = targetFolder.OwnerID
+	}
+
+	copied, err := h.copyRecursive(item, req.TargetParentID, uploaderID, uploaderName, targetIsPrivate, targetOwnerID, true)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể sao chép mục: " + err.Error()})
 		return
@@ -688,7 +910,7 @@ func (h *ArchiveHandler) CopyItem(c *gin.Context) {
 	c.JSON(http.StatusCreated, copied)
 }
 
-func (h *ArchiveHandler) copyRecursive(src models.ArchiveItem, targetParentID *uint, uploaderID uint, uploaderName string, isRoot bool) (models.ArchiveItem, error) {
+func (h *ArchiveHandler) copyRecursive(src models.ArchiveItem, targetParentID *uint, uploaderID uint, uploaderName string, isPrivate bool, ownerID *uint, isRoot bool) (models.ArchiveItem, error) {
 	newName := src.Name
 	sameParent := (src.ParentID == nil && targetParentID == nil) ||
 		(src.ParentID != nil && targetParentID != nil && *src.ParentID == *targetParentID)
@@ -711,6 +933,8 @@ func (h *ArchiveHandler) copyRecursive(src models.ArchiveItem, targetParentID *u
 		DownloadCount:  0,
 		UploadedByID:   uploaderID,
 		UploadedByName: uploaderName,
+		IsPrivate:      isPrivate,
+		OwnerID:        ownerID,
 	}
 
 	if !src.IsFolder && src.FilePath != "" {
@@ -755,7 +979,7 @@ func (h *ArchiveHandler) copyRecursive(src models.ArchiveItem, targetParentID *u
 		var children []models.ArchiveItem
 		h.DB.Where("parent_id = ?", src.ID).Find(&children)
 		for _, child := range children {
-			_, _ = h.copyRecursive(child, &cloned.ID, uploaderID, uploaderName, false)
+			_, _ = h.copyRecursive(child, &cloned.ID, uploaderID, uploaderName, isPrivate, ownerID, false)
 		}
 	}
 

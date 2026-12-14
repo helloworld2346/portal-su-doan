@@ -104,11 +104,15 @@ func main() {
 		pub.POST("/stats/hit", publicHandler.RecordVisitHit)
 		pub.GET("/stats/summary", publicHandler.GetStatsSummary)
 
-		// Online Archive Explorer (Public browse, preview & download)
-		pub.GET("/archive/tree", archiveHandler.GetTree)
-		pub.GET("/archive/items", archiveHandler.ListItems)
-		pub.GET("/archive/items/:id/download", archiveHandler.DownloadItem)
-		pub.GET("/archive/items/:id/preview", archiveHandler.PreviewItem)
+		// Online Archive Explorer (Public browse + OptionalAuth for Private Unit Folders)
+		archiveRead := pub.Group("/archive")
+		archiveRead.Use(middleware.OptionalAuth(db, cfg.JWTSecret))
+		{
+			archiveRead.GET("/tree", archiveHandler.GetTree)
+			archiveRead.GET("/items", archiveHandler.ListItems)
+			archiveRead.GET("/items/:id/download", archiveHandler.DownloadItem)
+			archiveRead.GET("/items/:id/preview", archiveHandler.PreviewItem)
+		}
 	}
 
 	// Auth & Personal Profile API (BE Phase 3)
@@ -129,20 +133,39 @@ func main() {
 	cms := api.Group("/cms")
 	cms.Use(middleware.RequireAuth(db, cfg.JWTSecret))
 	{
-		// Categorized Disk Upload (all authenticated CMS roles: ./uploads/<category>/YYYY/MM/<uuid>.<ext>)
-		uploadHandler := handlers.NewUploadHandler(cfg)
-		cms.POST("/upload", uploadHandler.Upload)
+		// Categorized Disk Upload & Articles (Admin, Editor, Contributor — archive-only accounts blocked)
+		newsGroup := cms.Group("")
+		newsGroup.Use(middleware.RequireRoles(models.RoleAdmin, models.RoleEditor, models.RoleContributor))
+		{
+			uploadHandler := handlers.NewUploadHandler(cfg)
+			newsGroup.POST("/upload", uploadHandler.Upload)
 
-		// Articles & Workflow (Admin, Editor, Contributor with handler-level ownership/status enforcement)
-		articleHandler := handlers.NewCmsArticleHandler(db)
-		cms.GET("/articles", articleHandler.List)
-		cms.POST("/articles", articleHandler.Create)
-		cms.PUT("/articles/:id", articleHandler.Update)
-		cms.DELETE("/articles/:id", articleHandler.Delete)
-		cms.POST("/articles/:id/submit", articleHandler.Submit)
-		cms.POST("/articles/:id/publish", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Publish)
-		cms.POST("/articles/:id/reject", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Reject)
-		cms.POST("/articles/:id/hide", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Hide)
+			articleHandler := handlers.NewCmsArticleHandler(db)
+			newsGroup.GET("/articles", articleHandler.List)
+			newsGroup.POST("/articles", articleHandler.Create)
+			newsGroup.PUT("/articles/:id", articleHandler.Update)
+			newsGroup.DELETE("/articles/:id", articleHandler.Delete)
+			newsGroup.POST("/articles/:id/submit", articleHandler.Submit)
+			newsGroup.POST("/articles/:id/publish", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Publish)
+			newsGroup.POST("/articles/:id/reject", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Reject)
+			newsGroup.POST("/articles/:id/hide", middleware.RequireRoles(models.RoleAdmin, models.RoleEditor), articleHandler.Hide)
+		}
+
+		// Online Archive Write Management (Admin, Editor, and Archive unit accounts — handler enforces private/public ownership)
+		archiveWrite := cms.Group("/archive")
+		archiveWrite.Use(middleware.RequireRoles(models.RoleAdmin, models.RoleEditor, models.RoleArchive))
+		{
+			archiveWrite.POST("/folders", archiveHandler.CreateFolder)
+			archiveWrite.POST("/upload", archiveHandler.UploadFiles)
+			archiveWrite.POST("/upload/init", archiveHandler.InitChunkUpload)
+			archiveWrite.POST("/upload/chunk", archiveHandler.UploadChunk)
+			archiveWrite.POST("/upload/complete", archiveHandler.CompleteChunkUpload)
+			archiveWrite.DELETE("/upload/:upload_id", archiveHandler.CancelChunkUpload)
+			archiveWrite.PUT("/items/:id", archiveHandler.RenameItem)
+			archiveWrite.POST("/items/:id/move", archiveHandler.MoveItem)
+			archiveWrite.POST("/items/:id/copy", archiveHandler.CopyItem)
+			archiveWrite.DELETE("/items/:id", archiveHandler.DeleteItem)
+		}
 
 		// Resource Handlers (Media, Menus, Internal Links, Categories, Settings, Unit Histories)
 		resHandler := handlers.NewCmsResourceHandler(db)
@@ -161,18 +184,6 @@ func main() {
 
 			editorGroup.GET("/unit-histories", resHandler.ListUnitHistories)
 			editorGroup.PUT("/unit-histories/:slug", resHandler.UpdateUnitHistory)
-
-			// Online Archive Management (Admin + Editor)
-			editorGroup.POST("/archive/folders", archiveHandler.CreateFolder)
-			editorGroup.POST("/archive/upload", archiveHandler.UploadFiles)
-			editorGroup.POST("/archive/upload/init", archiveHandler.InitChunkUpload)
-			editorGroup.POST("/archive/upload/chunk", archiveHandler.UploadChunk)
-			editorGroup.POST("/archive/upload/complete", archiveHandler.CompleteChunkUpload)
-			editorGroup.DELETE("/archive/upload/:upload_id", archiveHandler.CancelChunkUpload)
-			editorGroup.PUT("/archive/items/:id", archiveHandler.RenameItem)
-			editorGroup.POST("/archive/items/:id/move", archiveHandler.MoveItem)
-			editorGroup.POST("/archive/items/:id/copy", archiveHandler.CopyItem)
-			editorGroup.DELETE("/archive/items/:id", archiveHandler.DeleteItem)
 		}
 
 		// Admin-only: Users, Menus 2-level, Internal Links, Categories

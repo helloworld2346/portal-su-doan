@@ -290,7 +290,7 @@ func (h *PublicHandler) SearchArticles(c *gin.Context) {
 
 	if q != "" {
 		like := "%" + q + "%"
-		query = query.Where("title ILIKE ? OR sapo ILIKE ? OR content ILIKE ?", like, like, like)
+		query = query.Where("(title ILIKE ? OR sapo ILIKE ? OR content ILIKE ?)", like, like, like)
 	}
 	if category != "" && category != "all" {
 		query = query.Where("category_slug = ?", category)

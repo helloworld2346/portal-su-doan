@@ -59,6 +59,11 @@ const ROLE_LABELS: Record<
     short: "CTV",
     badgeClass: "bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]",
   },
+  archive: {
+    name: "Lưu trữ đơn vị",
+    short: "Lưu trữ",
+    badgeClass: "bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]",
+  },
 };
 
 const GROUP_TITLES: Record<"editorial" | "portal" | "system", string> = {
@@ -82,6 +87,9 @@ export const CmsLayout: React.FC = () => {
 
   if (!currentUser) {
     return <Navigate to="/cms/login" replace />;
+  }
+  if (currentUser.role === "archive") {
+    return <Navigate to="/kho-luu-tru" replace />;
   }
 
   const pendingCount = articles.filter((a) => a.status === "pending").length;

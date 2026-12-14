@@ -3,6 +3,7 @@ package handlers
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 
@@ -40,7 +41,7 @@ type createUserRequest struct {
 }
 
 func isValidRole(r models.UserRole) bool {
-	return r == models.RoleAdmin || r == models.RoleEditor || r == models.RoleContributor
+	return r == models.RoleAdmin || r == models.RoleEditor || r == models.RoleContributor || r == models.RoleArchive
 }
 
 func (h *UserHandler) Create(c *gin.Context) {
@@ -194,6 +195,16 @@ func (h *UserHandler) Delete(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tài khoản"})
 		return
 	}
+
+	// Clean up all private archive items and files owned by the deleted user
+	var privateItems []models.ArchiveItem
+	h.DB.Where("is_private = ? AND owner_id = ?", true, id).Find(&privateItems)
+	for _, item := range privateItems {
+		if !item.IsFolder && item.FilePath != "" {
+			_ = os.Remove(item.FilePath)
+		}
+	}
+	h.DB.Where("is_private = ? AND owner_id = ?", true, id).Delete(&models.ArchiveItem{})
 
 	RecordAudit(h.DB, c, nil, "delete", "user", fmt.Sprintf("%d", id), "Xóa tài khoản")
 	c.JSON(http.StatusOK, gin.H{"ok": true})

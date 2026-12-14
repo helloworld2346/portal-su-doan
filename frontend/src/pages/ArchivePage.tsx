@@ -1,5 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link } from "react-router-dom";
 import {
   LuArchive,
   LuArrowUp,
@@ -14,6 +20,7 @@ import {
   LuFolderPlus,
   LuHardDrive,
   LuInfo,
+  LuLock,
   LuPencil,
   LuRefreshCw,
   LuScissors,
@@ -21,21 +28,21 @@ import {
   LuTrash2,
   LuUpload,
   LuX,
-} from 'react-icons/lu';
-import { archiveApi } from '../api';
-import { useAppStore } from '../context/AppStoreContext';
-import { ConfirmModal } from '../components/cms/ConfirmModal';
-import { FileExplorerIcon } from '../components/archive/FileExplorerIcon';
-import { ArchiveBreadcrumb, ArchiveItem, ArchiveStats } from '../types';
-import { formatArticleDateTime } from '../utils/format';
+} from "react-icons/lu";
+import { archiveApi } from "../api";
+import { useAppStore } from "../context/AppStoreContext";
+import { ConfirmModal } from "../components/cms/ConfirmModal";
+import { FileExplorerIcon } from "../components/archive/FileExplorerIcon";
+import { ArchiveBreadcrumb, ArchiveItem, ArchiveStats } from "../types";
+import { formatArticleDateTime } from "../utils/format";
 
 function normalizeDisplayName(name: string): string {
-  return typeof name.normalize === 'function' ? name.normalize('NFC') : name;
+  return typeof name.normalize === "function" ? name.normalize("NFC") : name;
 }
 
 function formatFileSize(bytes: number): string {
-  if (!bytes || bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  if (!bytes || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
   let idx = 0;
   let val = bytes;
   while (val >= 1024 && idx < units.length - 1) {
@@ -46,24 +53,25 @@ function formatFileSize(bytes: number): string {
 }
 
 function getFileExt(name: string): string {
-  const parts = name.toLowerCase().split('.');
-  return parts.length > 1 ? parts[parts.length - 1] : '';
+  const parts = name.toLowerCase().split(".");
+  return parts.length > 1 ? parts[parts.length - 1] : "";
 }
 
 function isPreviewable(
-  item: ArchiveItem
-): 'image' | 'pdf' | 'video' | 'audio' | 'text' | null {
+  item: ArchiveItem,
+): "image" | "pdf" | "video" | "audio" | "text" | null {
   if (item.is_folder) return null;
   const ext = getFileExt(item.name);
-  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'].includes(ext)) return 'image';
-  if (ext === 'pdf' || item.mime_type === 'application/pdf') return 'pdf';
-  if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
-  if (['mp3', 'wav', 'm4a', 'flac'].includes(ext)) return 'audio';
-  if (['txt', 'md', 'json', 'xml', 'csv', 'log'].includes(ext)) return 'text';
+  if (["jpg", "jpeg", "png", "webp", "gif", "bmp"].includes(ext))
+    return "image";
+  if (ext === "pdf" || item.mime_type === "application/pdf") return "pdf";
+  if (["mp4", "webm", "ogg", "mov"].includes(ext)) return "video";
+  if (["mp3", "wav", "m4a", "flac"].includes(ext)) return "audio";
+  if (["txt", "md", "json", "xml", "csv", "log"].includes(ext)) return "text";
   return null;
 }
 
-function renderItemIcon(item: ArchiveItem, sizeClass = 'w-5 h-5') {
+function renderItemIcon(item: ArchiveItem, sizeClass = "w-5 h-5") {
   return <FileExplorerIcon item={item} className={sizeClass} />;
 }
 
@@ -89,8 +97,6 @@ function buildFolderTree(folders: ArchiveItem[]): TreeNode[] {
 
 export const ArchivePage: React.FC = () => {
   const { currentUser } = useAppStore();
-  const canManage =
-    currentUser?.role === 'admin' || currentUser?.role === 'editor';
 
   const [folders, setFolders] = useState<ArchiveItem[]>([]);
   const [stats, setStats] = useState<ArchiveStats>({
@@ -102,53 +108,75 @@ export const ArchivePage: React.FC = () => {
   const [items, setItems] = useState<ArchiveItem[]>([]);
   const [breadcrumbs, setBreadcrumbs] = useState<ArchiveBreadcrumb[]>([]);
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null);
+
+  const currentFolder = useMemo(
+    () =>
+      currentFolderId !== null
+        ? folders.find((f) => f.id === currentFolderId) || null
+        : null,
+    [folders, currentFolderId],
+  );
+
+  const canManage = useMemo(() => {
+    if (!currentUser) return false;
+    if (currentUser.role === "admin") return true;
+    if (currentFolder?.is_private) {
+      return currentFolder.owner_id === currentUser.id;
+    }
+    return currentUser.role === "editor";
+  }, [currentUser, currentFolder]);
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
+  const [publicExpanded, setPublicExpanded] = useState(true);
   const [selectedItem, setSelectedItem] = useState<ArchiveItem | null>(null);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortField, setSortField] = useState<
-    'name' | 'updated_at' | 'file_size' | 'download_count'
-  >('name');
-  const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('ASC');
+    "name" | "updated_at" | "file_size" | "download_count"
+  >("name");
+  const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("ASC");
   const [viewMode, setViewMode] = useState<
-    'details' | 'list' | 'tiles' | 'small' | 'medium' | 'large'
-  >('details');
+    "details" | "list" | "tiles" | "small" | "medium" | "large"
+  >("details");
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadSpeed, setUploadSpeed] = useState<number>(0);
   const [dragOver, setDragOver] = useState(false);
-  const [toast, setToast] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [toast, setToast] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   // Modals & Explorer States
   const [newFolderModalOpen, setNewFolderModalOpen] = useState(false);
-  const [newFolderParentId, setNewFolderParentId] = useState<number | null>(null);
-  const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderParentId, setNewFolderParentId] = useState<number | null>(
+    null,
+  );
+  const [newFolderName, setNewFolderName] = useState("");
   const [renameTarget, setRenameTarget] = useState<ArchiveItem | null>(null);
-  const [renameValue, setRenameValue] = useState('');
+  const [renameValue, setRenameValue] = useState("");
   const [previewItem, setPreviewItem] = useState<ArchiveItem | null>(null);
-  const [propertiesItem, setPropertiesItem] = useState<ArchiveItem | null>(null);
+  const [propertiesItem, setPropertiesItem] = useState<ArchiveItem | null>(
+    null,
+  );
 
   // Cut / Copy Clipboard state (Admin / Editor)
   const [clipboard, setClipboard] = useState<{
-    mode: 'cut' | 'copy';
+    mode: "cut" | "copy";
     item: ArchiveItem;
   } | null>(null);
 
   // Internal Drag & Drop state (Move files/folders into folders)
   const [draggingItem, setDraggingItem] = useState<ArchiveItem | null>(null);
   const [dropTargetFolderId, setDropTargetFolderId] = useState<
-    number | 'root' | null
+    number | "root" | null
   >(null);
 
   const handleItemDragStart = (e: React.DragEvent, item: ArchiveItem) => {
     if (!canManage) return;
     setDraggingItem(item);
-    e.dataTransfer.setData('application/x-archive-item-id', String(item.id));
-    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData("application/x-archive-item-id", String(item.id));
+    e.dataTransfer.effectAllowed = "move";
   };
 
   const handleItemDragEnd = () => {
@@ -158,17 +186,17 @@ export const ArchivePage: React.FC = () => {
 
   const handleFolderDragOver = (
     e: React.DragEvent,
-    targetId: number | 'root'
+    targetId: number | "root",
   ) => {
     if (!canManage || !draggingItem) return;
-    if (targetId !== 'root' && draggingItem.id === targetId) return;
+    if (targetId !== "root" && draggingItem.id === targetId) return;
     e.preventDefault();
     e.stopPropagation();
-    e.dataTransfer.dropEffect = 'move';
+    e.dataTransfer.dropEffect = "move";
     setDropTargetFolderId(targetId);
   };
 
-  const handleFolderDrop = (e: React.DragEvent, targetId: number | 'root') => {
+  const handleFolderDrop = (e: React.DragEvent, targetId: number | "root") => {
     if (!canManage || !draggingItem) return;
     e.preventDefault();
     e.stopPropagation();
@@ -176,13 +204,13 @@ export const ArchivePage: React.FC = () => {
     setDraggingItem(null);
     setDropTargetFolderId(null);
 
-    const destParentId = targetId === 'root' ? null : targetId;
+    const destParentId = targetId === "root" ? null : targetId;
     if (destParentId !== null && dragged.id === destParentId) return;
     if (dragged.parent_id === destParentId) return;
 
     setConfirmAction({
-      type: 'paste',
-      mode: 'cut',
+      type: "paste",
+      mode: "cut",
       item: dragged,
       targetFolderId: destParentId,
     });
@@ -196,10 +224,15 @@ export const ArchivePage: React.FC = () => {
   } | null>(null);
 
   const [confirmAction, setConfirmAction] = useState<
-    | { type: 'createFolder'; name: string }
-    | { type: 'rename'; item: ArchiveItem; newName: string }
-    | { type: 'delete'; item: ArchiveItem }
-    | { type: 'paste'; mode: 'cut' | 'copy'; item: ArchiveItem; targetFolderId: number | null }
+    | { type: "createFolder"; name: string }
+    | { type: "rename"; item: ArchiveItem; newName: string }
+    | { type: "delete"; item: ArchiveItem }
+    | {
+        type: "paste";
+        mode: "cut" | "copy";
+        item: ArchiveItem;
+        targetFolderId: number | null;
+      }
     | null
   >(null);
 
@@ -208,13 +241,13 @@ export const ArchivePage: React.FC = () => {
     if (!contextMenu) return;
     const handleClose = () => setContextMenu(null);
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setContextMenu(null);
+      if (e.key === "Escape") setContextMenu(null);
     };
-    window.addEventListener('click', handleClose);
-    window.addEventListener('keydown', handleKey);
+    window.addEventListener("click", handleClose);
+    window.addEventListener("keydown", handleKey);
     return () => {
-      window.removeEventListener('click', handleClose);
-      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener("click", handleClose);
+      window.removeEventListener("keydown", handleKey);
     };
   }, [contextMenu]);
 
@@ -246,7 +279,7 @@ export const ArchivePage: React.FC = () => {
     }
     setUploading(false);
     setUploadProgress(0);
-    showToast('Đã hủy quá trình tải tệp lên.');
+    showToast("Đã hủy quá trình tải tệp lên.");
   };
 
   const handleTogglePauseUpload = () => {
@@ -267,16 +300,18 @@ export const ArchivePage: React.FC = () => {
     const files = Array.from(fileList);
     setUploading(true);
     setUploadProgress(0);
-    setErrorMsg('');
+    setErrorMsg("");
     try {
       const folderCache = new Map<string, number | null>();
-      folderCache.set('', currentFolderId);
+      folderCache.set("", currentFolderId);
 
-      const ensureFolderPath = async (relDir: string): Promise<number | null> => {
+      const ensureFolderPath = async (
+        relDir: string,
+      ): Promise<number | null> => {
         if (folderCache.has(relDir)) return folderCache.get(relDir)!;
-        const parts = relDir.split('/').filter(Boolean);
+        const parts = relDir.split("/").filter(Boolean);
         let parentId = currentFolderId;
-        let acc = '';
+        let acc = "";
         for (const part of parts) {
           acc = acc ? `${acc}/${part}` : part;
           if (folderCache.has(acc)) {
@@ -295,9 +330,11 @@ export const ArchivePage: React.FC = () => {
 
       const groups = new Map<number | null, File[]>();
       for (const f of files) {
-        const rel = (f as File & { webkitRelativePath?: string }).webkitRelativePath || '';
-        const slashIdx = rel.lastIndexOf('/');
-        const relDir = slashIdx > 0 ? rel.slice(0, slashIdx) : '';
+        const rel =
+          (f as File & { webkitRelativePath?: string }).webkitRelativePath ||
+          "";
+        const slashIdx = rel.lastIndexOf("/");
+        const relDir = slashIdx > 0 ? rel.slice(0, slashIdx) : "";
         const targetId = await ensureFolderPath(relDir);
         const list = groups.get(targetId) || [];
         list.push(f);
@@ -313,10 +350,12 @@ export const ArchivePage: React.FC = () => {
           groupFiles,
           targetId,
           (pct) => {
-            const overall = Math.round(((done + (pct / 100) * groupFiles.length) / files.length) * 100);
+            const overall = Math.round(
+              ((done + (pct / 100) * groupFiles.length) / files.length) * 100,
+            );
             setUploadProgress(Math.min(100, overall));
           },
-          ctrl.signal
+          ctrl.signal,
         );
         done += groupFiles.length;
       }
@@ -324,8 +363,10 @@ export const ArchivePage: React.FC = () => {
       showToast(`Đã tải lên thư mục gồm ${files.length} tệp tin.`);
       await Promise.all([loadTree(), loadItems()]);
     } catch (err: unknown) {
-      if ((err as { name?: string })?.name !== 'CanceledError') {
-        setErrorMsg('Tải thư mục lên thất bại. Vui lòng kiểm tra dung lượng ổ đĩa máy chủ.');
+      if ((err as { name?: string })?.name !== "CanceledError") {
+        setErrorMsg(
+          "Tải thư mục lên thất bại. Vui lòng kiểm tra dung lượng ổ đĩa máy chủ.",
+        );
       }
     } finally {
       uploadAbortRef.current = null;
@@ -333,13 +374,13 @@ export const ArchivePage: React.FC = () => {
       setUploadPaused(false);
       setUploading(false);
       setUploadProgress(0);
-      if (folderInputRef.current) folderInputRef.current.value = '';
+      if (folderInputRef.current) folderInputRef.current.value = "";
     }
   };
 
   const showToast = (msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(''), 2800);
+    window.setTimeout(() => setToast(""), 2800);
   };
 
   useEffect(() => {
@@ -359,7 +400,7 @@ export const ArchivePage: React.FC = () => {
 
   const loadItems = useCallback(async () => {
     setLoading(true);
-    setErrorMsg('');
+    setErrorMsg("");
     try {
       const data = await archiveApi.listItems({
         parent_id: debouncedSearch ? null : currentFolderId,
@@ -371,7 +412,9 @@ export const ArchivePage: React.FC = () => {
       setBreadcrumbs(data.breadcrumbs || []);
       setSelectedItem(null);
     } catch {
-      setErrorMsg('Không thể tải danh sách tài liệu. Vui lòng kiểm tra kết nối máy chủ.');
+      setErrorMsg(
+        "Không thể tải danh sách tài liệu. Vui lòng kiểm tra kết nối máy chủ.",
+      );
     } finally {
       setLoading(false);
     }
@@ -385,11 +428,18 @@ export const ArchivePage: React.FC = () => {
     loadItems();
   }, [loadItems]);
 
-  const folderTree = useMemo(() => buildFolderTree(folders), [folders]);
+  const publicFolderTree = useMemo(
+    () => buildFolderTree(folders.filter((f) => !f.is_private)),
+    [folders],
+  );
+  const privateFolderTree = useMemo(
+    () => buildFolderTree(folders.filter((f) => Boolean(f.is_private))),
+    [folders],
+  );
 
   const openFolder = (folderId: number | null) => {
-    setSearch('');
-    setDebouncedSearch('');
+    setSearch("");
+    setDebouncedSearch("");
     setCurrentFolderId(folderId);
     if (folderId !== null) {
       setExpandedIds((prev) => ({ ...prev, [folderId]: true }));
@@ -410,19 +460,19 @@ export const ArchivePage: React.FC = () => {
   };
 
   const handleSortClick = (
-    field: 'name' | 'updated_at' | 'file_size' | 'download_count'
+    field: "name" | "updated_at" | "file_size" | "download_count",
   ) => {
     if (sortField === field) {
-      setSortOrder((prev) => (prev === 'ASC' ? 'DESC' : 'ASC'));
+      setSortOrder((prev) => (prev === "ASC" ? "DESC" : "ASC"));
     } else {
       setSortField(field);
-      setSortOrder(field === 'name' ? 'ASC' : 'DESC');
+      setSortOrder(field === "name" ? "ASC" : "DESC");
     }
   };
 
   const handleDownload = (item: ArchiveItem) => {
     const url = archiveApi.getDownloadUrl(item.id);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = item.is_folder ? `${item.name}.zip` : item.name;
     document.body.appendChild(a);
@@ -432,10 +482,13 @@ export const ArchivePage: React.FC = () => {
     if (!item.is_folder) {
       setItems((prev) =>
         prev.map((i) =>
-          i.id === item.id ? { ...i, download_count: i.download_count + 1 } : i
-        )
+          i.id === item.id ? { ...i, download_count: i.download_count + 1 } : i,
+        ),
       );
-      setStats((prev) => ({ ...prev, total_downloads: prev.total_downloads + 1 }));
+      setStats((prev) => ({
+        ...prev,
+        total_downloads: prev.total_downloads + 1,
+      }));
     }
   };
 
@@ -447,7 +500,7 @@ export const ArchivePage: React.FC = () => {
       await navigator.clipboard.writeText(shareUrl);
       showToast(`Đã sao chép đường dẫn "${item.name}"`);
     } catch {
-      window.prompt('Sao chép đường dẫn tài liệu:', shareUrl);
+      window.prompt("Sao chép đường dẫn tài liệu:", shareUrl);
     }
   };
 
@@ -466,7 +519,7 @@ export const ArchivePage: React.FC = () => {
     setUploading(true);
     setUploadProgress(0);
     setUploadSpeed(0);
-    setErrorMsg('');
+    setErrorMsg("");
     const ctrl = new AbortController();
     uploadAbortRef.current = ctrl;
     try {
@@ -478,14 +531,16 @@ export const ArchivePage: React.FC = () => {
           if (speed !== undefined) setUploadSpeed(speed);
         },
         ctrl.signal,
-        waitWhilePaused
+        waitWhilePaused,
       );
       showToast(`Đã tải lên thành công ${files.length} tệp tin.`);
       await Promise.all([loadTree(), loadItems()]);
     } catch (err: unknown) {
       const errName = (err as { name?: string })?.name;
-      if (errName !== 'CanceledError' && errName !== 'AbortError') {
-        setErrorMsg('Tải tệp lên thất bại. Vui lòng thử lại hoặc kiểm tra dung lượng ổ đĩa máy chủ.');
+      if (errName !== "CanceledError" && errName !== "AbortError") {
+        setErrorMsg(
+          "Tải tệp lên thất bại. Vui lòng thử lại hoặc kiểm tra dung lượng ổ đĩa máy chủ.",
+        );
       }
     } finally {
       uploadAbortRef.current = null;
@@ -494,7 +549,7 @@ export const ArchivePage: React.FC = () => {
       setUploading(false);
       setUploadProgress(0);
       setUploadSpeed(0);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -502,45 +557,45 @@ export const ArchivePage: React.FC = () => {
     e.preventDefault();
     const trimmed = normalizeDisplayName(newFolderName.trim());
     if (!trimmed) return;
-    setConfirmAction({ type: 'createFolder', name: trimmed });
+    setConfirmAction({ type: "createFolder", name: trimmed });
   };
 
   const handleRenameSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = normalizeDisplayName(renameValue.trim());
     if (!renameTarget || !trimmed) return;
-    setConfirmAction({ type: 'rename', item: renameTarget, newName: trimmed });
+    setConfirmAction({ type: "rename", item: renameTarget, newName: trimmed });
   };
 
   const executeConfirmAction = async () => {
     if (!confirmAction) return;
     const action = confirmAction;
     setConfirmAction(null);
-    setErrorMsg('');
+    setErrorMsg("");
 
     try {
-      if (action.type === 'createFolder') {
+      if (action.type === "createFolder") {
         await archiveApi.createFolder({
           parent_id: newFolderParentId,
           name: action.name,
         });
-        setNewFolderName('');
+        setNewFolderName("");
         setNewFolderModalOpen(false);
         showToast(`Đã tạo thư mục "${action.name}".`);
         await Promise.all([loadTree(), loadItems()]);
         return;
       }
 
-      if (action.type === 'rename') {
+      if (action.type === "rename") {
         await archiveApi.renameItem(action.item.id, action.newName);
         setRenameTarget(null);
-        setRenameValue('');
+        setRenameValue("");
         showToast(`Đã đổi tên thành "${action.newName}".`);
         await Promise.all([loadTree(), loadItems()]);
         return;
       }
 
-      if (action.type === 'delete') {
+      if (action.type === "delete") {
         await archiveApi.deleteItem(action.item.id);
         if (clipboard?.item.id === action.item.id) setClipboard(null);
         showToast(`Đã xóa "${action.item.name}".`);
@@ -548,8 +603,8 @@ export const ArchivePage: React.FC = () => {
         return;
       }
 
-      if (action.type === 'paste') {
-        if (action.mode === 'cut') {
+      if (action.type === "paste") {
+        if (action.mode === "cut") {
           await archiveApi.moveItem(action.item.id, action.targetFolderId);
           setClipboard(null);
           showToast(`Đã di chuyển "${action.item.name}" thành công.`);
@@ -560,7 +615,7 @@ export const ArchivePage: React.FC = () => {
         await Promise.all([loadTree(), loadItems()]);
       }
     } catch {
-      setErrorMsg('Thao tác không thành công. Vui lòng thử lại.');
+      setErrorMsg("Thao tác không thành công. Vui lòng thử lại.");
     }
   };
 
@@ -587,18 +642,22 @@ export const ArchivePage: React.FC = () => {
             style={{ paddingLeft: `${10 + depth * 16}px` }}
             className={`group flex items-center py-2 pr-3 rounded cursor-pointer text-[13px] transition-colors ${
               isDropTarget
-                ? 'bg-[#E6F4F9] ring-2 ring-primary text-primary-dark font-bold'
+                ? "bg-[#E6F4F9] ring-2 ring-primary text-primary-dark font-bold"
                 : isActive
-                ? 'bg-primary text-white font-bold shadow-sm'
-                : 'text-ink hover:bg-page-bg font-medium'
+                  ? "bg-primary text-white font-bold shadow-sm"
+                  : "text-ink hover:bg-page-bg font-medium"
             }`}
             title={normalizeDisplayName(node.name)}
           >
             <button
               type="button"
-              onClick={(e) => (hasChildren ? toggleExpand(node.id, e) : e.stopPropagation())}
+              onClick={(e) =>
+                hasChildren ? toggleExpand(node.id, e) : e.stopPropagation()
+              }
               className={`w-4 h-4 mr-1 flex items-center justify-center flex-shrink-0 ${
-                hasChildren ? 'opacity-80 hover:opacity-100' : 'opacity-0 pointer-events-none'
+                hasChildren
+                  ? "opacity-80 hover:opacity-100"
+                  : "opacity-0 pointer-events-none"
               }`}
               aria-label="Mở rộng"
             >
@@ -615,7 +674,9 @@ export const ArchivePage: React.FC = () => {
                 className="w-[18px] h-[18px]"
               />
             </span>
-            <span className="truncate flex-1">{normalizeDisplayName(node.name)}</span>
+            <span className="truncate flex-1">
+              {normalizeDisplayName(node.name)}
+            </span>
           </div>
           {hasChildren && isExpanded && (
             <div>{renderTreeNodes(node.children, depth + 1)}</div>
@@ -631,7 +692,8 @@ export const ArchivePage: React.FC = () => {
       <div
         className="rounded-md overflow-hidden shadow-sm border border-primary-dark/30 px-6 py-5 text-white"
         style={{
-          background: 'linear-gradient(135deg, #134E63 0%, #186885 52%, #2596be 100%)',
+          background:
+            "linear-gradient(135deg, #134E63 0%, #186885 52%, #2596be 100%)",
         }}
       >
         <div className="flex flex-wrap items-center justify-between">
@@ -647,7 +709,8 @@ export const ArchivePage: React.FC = () => {
                 Kho lưu trữ trực tuyến
               </h1>
               <p className="text-xs text-white/80 mt-0.5">
-                Tra cứu, tải xuống giáo án, văn bản, mẫu biểu và tư liệu nội bộ toàn Sư đoàn (hỗ trợ tệp lớn đến 10 GB).
+                Tra cứu, tải xuống giáo án, văn bản, mẫu biểu và tư liệu nội bộ
+                toàn Sư đoàn (hỗ trợ tệp lớn đến 10 GB).
               </p>
             </div>
           </div>
@@ -686,7 +749,7 @@ export const ArchivePage: React.FC = () => {
             <div className="px-1.5">
               <div className="px-3.5 py-2 rounded bg-white/10 border border-white/15 text-center min-w-[84px]">
                 <div className="text-base font-extrabold text-accent tabular-nums">
-                  {stats.total_downloads.toLocaleString('vi-VN')}
+                  {stats.total_downloads.toLocaleString("vi-VN")}
                 </div>
                 <div className="text-[10.5px] text-white/80 uppercase font-semibold">
                   Lượt tải
@@ -709,7 +772,7 @@ export const ArchivePage: React.FC = () => {
           <span>{errorMsg}</span>
           <button
             type="button"
-            onClick={() => setErrorMsg('')}
+            onClick={() => setErrorMsg("")}
             className="ml-3 text-[#991B1B] hover:opacity-75"
           >
             <LuX className="w-4 h-4" />
@@ -729,7 +792,7 @@ export const ArchivePage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setNewFolderParentId(currentFolderId);
-                    setNewFolderName('');
+                    setNewFolderName("");
                     setNewFolderModalOpen(true);
                   }}
                   className="inline-flex items-center px-3 py-1.5 mr-2 mb-1 sm:mb-0 rounded bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-colors"
@@ -745,7 +808,7 @@ export const ArchivePage: React.FC = () => {
                   className="inline-flex items-center px-3 py-1.5 mr-2 mb-1 sm:mb-0 rounded bg-[#1F5B37] hover:bg-[#174429] text-white text-xs font-bold transition-colors disabled:opacity-60"
                 >
                   <LuUpload className="w-3.5 h-3.5 mr-1.5" />
-                  {uploading ? `Đang tải (${uploadProgress}%)` : 'Tải tệp lên'}
+                  {uploading ? `Đang tải (${uploadProgress}%)` : "Tải tệp lên"}
                 </button>
                 <button
                   type="button"
@@ -800,7 +863,7 @@ export const ArchivePage: React.FC = () => {
                   className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-primary/40 bg-[#E6F4F9] hover:bg-primary hover:text-white text-primary-dark text-xs font-bold transition-colors"
                 >
                   <LuDownload className="w-3.5 h-3.5 mr-1" />
-                  {selectedItem.is_folder ? 'Tải thư mục (.zip)' : 'Tải xuống'}
+                  {selectedItem.is_folder ? "Tải thư mục (.zip)" : "Tải xuống"}
                 </button>
 
                 <button
@@ -817,8 +880,10 @@ export const ArchivePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setClipboard({ mode: 'cut', item: selectedItem });
-                        showToast(`Đã cắt "${selectedItem.name}". Mở thư mục đích và chọn Dán.`);
+                        setClipboard({ mode: "cut", item: selectedItem });
+                        showToast(
+                          `Đã cắt "${selectedItem.name}". Mở thư mục đích và chọn Dán.`,
+                        );
                       }}
                       className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                       title="Cắt (Di chuyển)"
@@ -830,8 +895,10 @@ export const ArchivePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setClipboard({ mode: 'copy', item: selectedItem });
-                        showToast(`Đã sao chép "${selectedItem.name}". Mở thư mục đích và chọn Dán.`);
+                        setClipboard({ mode: "copy", item: selectedItem });
+                        showToast(
+                          `Đã sao chép "${selectedItem.name}". Mở thư mục đích và chọn Dán.`,
+                        );
                       }}
                       className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                       title="Sao chép"
@@ -855,7 +922,7 @@ export const ArchivePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() =>
-                        setConfirmAction({ type: 'delete', item: selectedItem })
+                        setConfirmAction({ type: "delete", item: selectedItem })
                       }
                       className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#B91C1C] hover:text-white text-[#B91C1C] text-xs font-bold transition-colors"
                     >
@@ -883,7 +950,7 @@ export const ArchivePage: React.FC = () => {
                   type="button"
                   onClick={() =>
                     setConfirmAction({
-                      type: 'paste',
+                      type: "paste",
                       mode: clipboard.mode,
                       item: clipboard.item,
                       targetFolderId: currentFolderId,
@@ -892,7 +959,10 @@ export const ArchivePage: React.FC = () => {
                   className="inline-flex items-center font-bold hover:underline mr-2"
                 >
                   <LuClipboard className="w-3.5 h-3.5 mr-1" />
-                  Dán ({clipboard.mode === 'cut' ? 'Di chuyển' : 'Sao chép'}: {clipboard.item.name.slice(0, 22)}{clipboard.item.name.length > 22 ? '…' : ''})
+                  Dán ({clipboard.mode === "cut"
+                    ? "Di chuyển"
+                    : "Sao chép"}: {clipboard.item.name.slice(0, 22)}
+                  {clipboard.item.name.length > 22 ? "…" : ""})
                 </button>
                 <button
                   type="button"
@@ -920,7 +990,7 @@ export const ArchivePage: React.FC = () => {
               {search && (
                 <button
                   type="button"
-                  onClick={() => setSearch('')}
+                  onClick={() => setSearch("")}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
                 >
                   <LuX className="w-3.5 h-3.5" />
@@ -932,9 +1002,9 @@ export const ArchivePage: React.FC = () => {
               aria-label="Sắp xếp"
               value={`${sortField}:${sortOrder}`}
               onChange={(e) => {
-                const [f, o] = e.target.value.split(':') as [
-                  'name' | 'updated_at' | 'file_size' | 'download_count',
-                  'ASC' | 'DESC'
+                const [f, o] = e.target.value.split(":") as [
+                  "name" | "updated_at" | "file_size" | "download_count",
+                  "ASC" | "DESC",
                 ];
                 setSortField(f);
                 setSortOrder(o);
@@ -956,12 +1026,12 @@ export const ArchivePage: React.FC = () => {
               onChange={(e) =>
                 setViewMode(
                   e.target.value as
-                    | 'details'
-                    | 'list'
-                    | 'tiles'
-                    | 'small'
-                    | 'medium'
-                    | 'large'
+                    | "details"
+                    | "list"
+                    | "tiles"
+                    | "small"
+                    | "medium"
+                    | "large",
                 )
               }
               className="h-8 px-2.5 mb-1 sm:mb-0 bg-white border border-border-subtle rounded text-xs font-semibold text-ink focus:border-primary focus:outline-none"
@@ -982,20 +1052,20 @@ export const ArchivePage: React.FC = () => {
             <div className="flex items-center justify-between text-xs font-semibold text-primary-dark mb-1.5">
               <span>
                 {uploadPaused
-                  ? 'Đã tạm dừng hàng đợi tải lên...'
-                  : 'Đang tải tệp lên máy chủ nội bộ...'}
+                  ? "Đã tạm dừng hàng đợi tải lên..."
+                  : "Đang tải tệp lên máy chủ nội bộ..."}
               </span>
               <div className="flex items-center">
                 <span className="tabular-nums mr-3">
                   {uploadProgress}%
-                  {uploadSpeed > 0 ? ` • ${uploadSpeed.toFixed(1)} MB/s` : ''}
+                  {uploadSpeed > 0 ? ` • ${uploadSpeed.toFixed(1)} MB/s` : ""}
                 </span>
                 <button
                   type="button"
                   onClick={handleTogglePauseUpload}
                   className="px-2.5 py-0.5 rounded border border-primary/40 bg-white hover:bg-page-bg text-primary-dark text-[11px] font-bold mr-1.5"
                 >
-                  {uploadPaused ? 'Tiếp tục' : 'Tạm dừng'}
+                  {uploadPaused ? "Tiếp tục" : "Tạm dừng"}
                 </button>
                 <button
                   type="button"
@@ -1021,56 +1091,94 @@ export const ArchivePage: React.FC = () => {
           <aside className="w-full lg:w-[270px] flex-shrink-0 border-b lg:border-b-0 lg:border-r border-border-subtle bg-[#FAFBFD] p-3 flex flex-col">
             <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted px-2 mb-2 flex items-center">
               <LuHardDrive className="w-3.5 h-3.5 mr-1.5 text-primary" />
-              Cây thư mục lưu trữ
+              Kho lưu trữ trực tuyến
             </div>
 
             <div
               onClick={() => openFolder(null)}
               onContextMenu={(e) => openContextMenu(e, null)}
-              onDragOver={(e) => handleFolderDragOver(e, 'root')}
+              onDragOver={(e) => handleFolderDragOver(e, "root")}
               onDragLeave={() => {
-                if (dropTargetFolderId === 'root') setDropTargetFolderId(null);
+                if (dropTargetFolderId === "root") setDropTargetFolderId(null);
               }}
-              onDrop={(e) => handleFolderDrop(e, 'root')}
+              onDrop={(e) => handleFolderDrop(e, "root")}
               className={`flex items-center px-2.5 py-2 rounded cursor-pointer text-[13px] mb-1 transition-colors ${
-                dropTargetFolderId === 'root'
-                  ? 'bg-[#E6F4F9] ring-2 ring-primary text-primary-dark font-bold'
+                dropTargetFolderId === "root"
+                  ? "bg-[#E6F4F9] ring-2 ring-primary text-primary-dark font-bold"
                   : currentFolderId === null && !debouncedSearch
-                  ? 'bg-primary text-white font-bold shadow-sm'
-                  : 'text-ink hover:bg-page-bg font-bold'
+                    ? "bg-primary text-white font-bold shadow-sm"
+                    : "text-ink hover:bg-page-bg font-bold"
               }`}
             >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPublicExpanded((prev) => !prev);
+                }}
+                aria-label={
+                  publicExpanded
+                    ? "Thu gọn dữ liệu dùng chung"
+                    : "Mở rộng dữ liệu dùng chung"
+                }
+                className="w-4 h-4 mr-1 flex items-center justify-center flex-shrink-0 opacity-85 hover:opacity-100"
+              >
+                {publicExpanded ? (
+                  <LuChevronDown className="w-3.5 h-3.5" />
+                ) : (
+                  <LuChevronRight className="w-3.5 h-3.5" />
+                )}
+              </button>
               <span className="mr-2 flex-shrink-0">
                 <FileExplorerIcon
-                  item={{ is_folder: true, name: 'root', mime_type: '' }}
-                  isOpen
+                  item={{ is_folder: true, name: "root", mime_type: "" }}
+                  isOpen={publicExpanded}
                   className="w-[18px] h-[18px]"
                 />
               </span>
-              <span className="truncate">LƯU TRỮ TRỰC TUYẾN</span>
+              <span className="truncate">DỮ LIỆU DÙNG CHUNG</span>
             </div>
 
             <div className="flex-1 overflow-y-auto pr-1">
-              {renderTreeNodes(folderTree, 0)}
+              {publicExpanded && renderTreeNodes(publicFolderTree, 0)}
+
+              {privateFolderTree.length > 0 && (
+                <div className="mt-4 pt-3 border-t border-border-subtle/80">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800 px-2 mb-1.5 flex items-center">
+                    <LuLock className="w-3.5 h-3.5 mr-1.5 text-amber-700 flex-shrink-0" />
+                    <span className="truncate">
+                      {currentUser?.role === "admin"
+                        ? "Hồ sơ riêng các đơn vị"
+                        : "Tài liệu nội bộ đơn vị"}
+                    </span>
+                  </div>
+                  {renderTreeNodes(privateFolderTree, 0)}
+                </div>
+              )}
             </div>
 
-            {!canManage && (
+            {!currentUser ? (
               <div className="mt-4 pt-3 border-t border-border-subtle/80 text-[11px] text-ink-muted px-2">
-                Cán bộ quản trị cần tải tài liệu lên?{' '}
+                Đơn vị / Cán bộ cần truy cập thư mục riêng?{" "}
                 <Link
                   to="/cms/login"
                   className="text-primary-dark font-bold hover:underline"
                 >
-                  Đăng nhập CMS
+                  Đăng nhập
                 </Link>
               </div>
-            )}
+            ) : currentUser.role === "archive" && !currentFolder?.is_private ? (
+              <div className="mt-4 pt-3 border-t border-border-subtle/80 text-[11px] text-amber-800 bg-amber-50/80 rounded p-2">
+                Chọn thư mục dưới mục <strong>Tài liệu nội bộ đơn vị</strong> để
+                tải lên và quản lý tài liệu riêng.
+              </div>
+            ) : null}
           </aside>
 
           {/* RIGHT PANE: Breadcrumb + File List / Grid */}
           <div
             className={`flex-1 min-w-0 flex flex-col relative ${
-              dragOver ? 'bg-[#E6F4F9]/60' : 'bg-white'
+              dragOver ? "bg-[#E6F4F9]/60" : "bg-white"
             }`}
             onContextMenu={(e) => openContextMenu(e, null)}
             onDragOver={(e) => {
@@ -1086,7 +1194,11 @@ export const ArchivePage: React.FC = () => {
 
               // Recursively create folders & upload files when user drops OS folders
               const items = e.dataTransfer.items;
-              if (items && items.length > 0 && typeof items[0].webkitGetAsEntry === 'function') {
+              if (
+                items &&
+                items.length > 0 &&
+                typeof items[0].webkitGetAsEntry === "function"
+              ) {
                 const entries: FileSystemEntry[] = [];
                 for (let i = 0; i < items.length; i += 1) {
                   const entry = items[i].webkitGetAsEntry();
@@ -1096,51 +1208,73 @@ export const ArchivePage: React.FC = () => {
                 if (hasDirectory) {
                   setUploading(true);
                   setUploadProgress(0);
-                  setErrorMsg('');
+                  setErrorMsg("");
                   try {
                     const uploadEntry = async (
                       entry: FileSystemEntry,
-                      targetParentId: number | null
+                      targetParentId: number | null,
                     ): Promise<void> => {
                       if (entry.isFile) {
-                        const file = await new Promise<File>((resolve, reject) => {
-                          (entry as FileSystemFileEntry).file(resolve, reject);
-                        });
+                        const file = await new Promise<File>(
+                          (resolve, reject) => {
+                            (entry as FileSystemFileEntry).file(
+                              resolve,
+                              reject,
+                            );
+                          },
+                        );
                         await archiveApi.uploadFiles([file], targetParentId);
                       } else if (entry.isDirectory) {
                         const createdFolder = await archiveApi.createFolder({
                           parent_id: targetParentId,
                           name: normalizeDisplayName(entry.name),
                         });
-                        const reader = (entry as FileSystemDirectoryEntry).createReader();
-                        const children = await new Promise<FileSystemEntry[]>((resolve, reject) => {
-                          reader.readEntries(resolve, reject);
-                        });
+                        const reader = (
+                          entry as FileSystemDirectoryEntry
+                        ).createReader();
+                        const children = await new Promise<FileSystemEntry[]>(
+                          (resolve, reject) => {
+                            reader.readEntries(resolve, reject);
+                          },
+                        );
                         const childFiles: File[] = [];
                         for (const child of children) {
                           if (child.isFile) {
-                            const f = await new Promise<File>((resolve, reject) => {
-                              (child as FileSystemFileEntry).file(resolve, reject);
-                            });
+                            const f = await new Promise<File>(
+                              (resolve, reject) => {
+                                (child as FileSystemFileEntry).file(
+                                  resolve,
+                                  reject,
+                                );
+                              },
+                            );
                             childFiles.push(f);
                           } else if (child.isDirectory) {
                             await uploadEntry(child, createdFolder.id);
                           }
                         }
                         if (childFiles.length > 0) {
-                          await archiveApi.uploadFiles(childFiles, createdFolder.id, (pct) => {
-                            setUploadProgress(pct);
-                          });
+                          await archiveApi.uploadFiles(
+                            childFiles,
+                            createdFolder.id,
+                            (pct) => {
+                              setUploadProgress(pct);
+                            },
+                          );
                         }
                       }
                     };
                     for (const en of entries) {
                       await uploadEntry(en, currentFolderId);
                     }
-                    showToast('Đã tải lên thư mục và toàn bộ tệp tin bên trong.');
+                    showToast(
+                      "Đã tải lên thư mục và toàn bộ tệp tin bên trong.",
+                    );
                     await Promise.all([loadTree(), loadItems()]);
                   } catch {
-                    setErrorMsg('Tải thư mục lên thất bại. Vui lòng kiểm tra dung lượng ổ đĩa máy chủ.');
+                    setErrorMsg(
+                      "Tải thư mục lên thất bại. Vui lòng kiểm tra dung lượng ổ đĩa máy chủ.",
+                    );
                   } finally {
                     setUploading(false);
                     setUploadProgress(0);
@@ -1170,15 +1304,15 @@ export const ArchivePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => openFolder(null)}
-                  onDragOver={(e) => handleFolderDragOver(e, 'root')}
-                  onDrop={(e) => handleFolderDrop(e, 'root')}
+                  onDragOver={(e) => handleFolderDragOver(e, "root")}
+                  onDrop={(e) => handleFolderDrop(e, "root")}
                   className={`font-bold hover:underline px-1 rounded ${
-                    dropTargetFolderId === 'root'
-                      ? 'bg-[#E6F4F9] text-primary-dark ring-1 ring-primary'
-                      : 'text-primary-dark'
+                    dropTargetFolderId === "root"
+                      ? "bg-[#E6F4F9] text-primary-dark ring-1 ring-primary"
+                      : "text-primary-dark"
                   }`}
                 >
-                  LƯU TRỮ TRỰC TUYẾN
+                  DỮ LIỆU DÙNG CHUNG
                 </button>
                 {debouncedSearch ? (
                   <span className="ml-2 text-ink font-semibold">
@@ -1195,8 +1329,8 @@ export const ArchivePage: React.FC = () => {
                         onDrop={(e) => handleFolderDrop(e, bc.id)}
                         className={`font-semibold hover:text-primary-dark hover:underline px-1 rounded ${
                           dropTargetFolderId === bc.id
-                            ? 'bg-[#E6F4F9] text-primary-dark ring-1 ring-primary'
-                            : 'text-ink'
+                            ? "bg-[#E6F4F9] text-primary-dark ring-1 ring-primary"
+                            : "text-ink"
                         }`}
                       >
                         {normalizeDisplayName(bc.name)}
@@ -1216,7 +1350,8 @@ export const ArchivePage: React.FC = () => {
                     Thả tệp tin vào đây để tải lên thư mục hiện tại
                   </div>
                   <div className="text-xs text-ink-muted mt-1">
-                    Hỗ trợ PDF, Word, Excel, PowerPoint, RAR/ZIP, Ảnh, Video (tối đa 10 GB/tệp)
+                    Hỗ trợ PDF, Word, Excel, PowerPoint, RAR/ZIP, Ảnh, Video
+                    (tối đa 10 GB/tệp)
                   </div>
                 </div>
               </div>
@@ -1232,16 +1367,17 @@ export const ArchivePage: React.FC = () => {
                 <LuFolderOpen className="w-12 h-12 text-border-subtle mb-3" />
                 <div className="text-sm font-bold text-ink">
                   {debouncedSearch
-                    ? 'Không tìm thấy tệp tin hoặc thư mục phù hợp'
-                    : 'Thư mục này hiện chưa có tài liệu nào'}
+                    ? "Không tìm thấy tệp tin hoặc thư mục phù hợp"
+                    : "Thư mục này hiện chưa có tài liệu nào"}
                 </div>
                 {canManage && !debouncedSearch && (
                   <p className="text-xs text-ink-muted mt-1.5">
-                    Nhấn <strong>Tải tệp lên</strong> hoặc kéo thả tệp trực tiếp vào khu vực này để lưu trữ.
+                    Nhấn <strong>Tải tệp lên</strong> hoặc kéo thả tệp trực tiếp
+                    vào khu vực này để lưu trữ.
                   </p>
                 )}
               </div>
-            ) : viewMode === 'details' ? (
+            ) : viewMode === "details" ? (
               <div className="flex-1 overflow-x-hidden">
                 <table className="w-full table-fixed text-left border-collapse text-xs">
                   <thead>
@@ -1249,37 +1385,57 @@ export const ArchivePage: React.FC = () => {
                       <th className="py-2.5 px-4">
                         <button
                           type="button"
-                          onClick={() => handleSortClick('name')}
+                          onClick={() => handleSortClick("name")}
                           className="hover:text-primary-dark font-bold uppercase"
                         >
-                          Nội dung {sortField === 'name' ? (sortOrder === 'ASC' ? '↑' : '↓') : ''}
+                          Nội dung{" "}
+                          {sortField === "name"
+                            ? sortOrder === "ASC"
+                              ? "↑"
+                              : "↓"
+                            : ""}
                         </button>
                       </th>
                       <th className="py-2.5 px-3 w-36">
                         <button
                           type="button"
-                          onClick={() => handleSortClick('updated_at')}
+                          onClick={() => handleSortClick("updated_at")}
                           className="hover:text-primary-dark font-bold uppercase"
                         >
-                          Ngày sửa {sortField === 'updated_at' ? (sortOrder === 'ASC' ? '↑' : '↓') : ''}
+                          Ngày sửa{" "}
+                          {sortField === "updated_at"
+                            ? sortOrder === "ASC"
+                              ? "↑"
+                              : "↓"
+                            : ""}
                         </button>
                       </th>
                       <th className="py-2.5 px-3 w-28 text-right">
                         <button
                           type="button"
-                          onClick={() => handleSortClick('file_size')}
+                          onClick={() => handleSortClick("file_size")}
                           className="hover:text-primary-dark font-bold uppercase"
                         >
-                          Dung lượng {sortField === 'file_size' ? (sortOrder === 'ASC' ? '↑' : '↓') : ''}
+                          Dung lượng{" "}
+                          {sortField === "file_size"
+                            ? sortOrder === "ASC"
+                              ? "↑"
+                              : "↓"
+                            : ""}
                         </button>
                       </th>
                       <th className="py-2.5 px-3 w-20 text-center">
                         <button
                           type="button"
-                          onClick={() => handleSortClick('download_count')}
+                          onClick={() => handleSortClick("download_count")}
                           className="hover:text-primary-dark font-bold uppercase"
                         >
-                          Tải {sortField === 'download_count' ? (sortOrder === 'ASC' ? '↑' : '↓') : ''}
+                          Tải{" "}
+                          {sortField === "download_count"
+                            ? sortOrder === "ASC"
+                              ? "↑"
+                              : "↓"
+                            : ""}
                         </button>
                       </th>
                       <th className="py-2.5 px-4 w-36 text-right">Thao tác</th>
@@ -1288,8 +1444,11 @@ export const ArchivePage: React.FC = () => {
                   <tbody className="divide-y divide-border-subtle/60">
                     {items.map((item) => {
                       const isSelected = selectedItem?.id === item.id;
-                      const isCut = clipboard?.mode === 'cut' && clipboard.item.id === item.id;
-                      const isDropTarget = item.is_folder && dropTargetFolderId === item.id;
+                      const isCut =
+                        clipboard?.mode === "cut" &&
+                        clipboard.item.id === item.id;
+                      const isDropTarget =
+                        item.is_folder && dropTargetFolderId === item.id;
                       const previewKind = isPreviewable(item);
                       const displayName = normalizeDisplayName(item.name);
                       return (
@@ -1299,10 +1458,12 @@ export const ArchivePage: React.FC = () => {
                           onDragStart={(e) => handleItemDragStart(e, item)}
                           onDragEnd={handleItemDragEnd}
                           onDragOver={(e) => {
-                            if (item.is_folder) handleFolderDragOver(e, item.id);
+                            if (item.is_folder)
+                              handleFolderDragOver(e, item.id);
                           }}
                           onDragLeave={() => {
-                            if (dropTargetFolderId === item.id) setDropTargetFolderId(null);
+                            if (dropTargetFolderId === item.id)
+                              setDropTargetFolderId(null);
                           }}
                           onDrop={(e) => {
                             if (item.is_folder) handleFolderDrop(e, item.id);
@@ -1320,16 +1481,16 @@ export const ArchivePage: React.FC = () => {
                           }}
                           className={`cursor-pointer transition-colors ${
                             isDropTarget
-                              ? 'bg-[#D6EEF8] ring-2 ring-inset ring-primary'
+                              ? "bg-[#D6EEF8] ring-2 ring-inset ring-primary"
                               : isSelected
-                              ? 'bg-[#E6F4F9]'
-                              : 'hover:bg-page-bg/60'
-                          } ${isCut ? 'opacity-50' : ''}`}
+                                ? "bg-[#E6F4F9]"
+                                : "hover:bg-page-bg/60"
+                          } ${isCut ? "opacity-50" : ""}`}
                         >
                           <td className="py-2.5 px-4 overflow-hidden">
                             <div className="flex items-center min-w-0 w-full">
                               <span className="mr-2.5 flex-shrink-0">
-                                {renderItemIcon(item, 'w-6 h-6')}
+                                {renderItemIcon(item, "w-6 h-6")}
                               </span>
                               <button
                                 type="button"
@@ -1344,8 +1505,8 @@ export const ArchivePage: React.FC = () => {
                                 }}
                                 className={`min-w-0 flex-1 text-left truncate font-semibold transition-colors ${
                                   item.is_folder
-                                    ? 'text-ink hover:text-primary-dark'
-                                    : 'text-primary-dark hover:underline'
+                                    ? "text-ink hover:text-primary-dark"
+                                    : "text-primary-dark hover:underline"
                                 }`}
                               >
                                 {displayName}
@@ -1360,7 +1521,7 @@ export const ArchivePage: React.FC = () => {
                               <span className="inline-flex items-center px-2 py-0.5 rounded bg-page-bg text-[11px] font-semibold">
                                 {item.file_size > 0
                                   ? formatFileSize(item.file_size)
-                                  : 'Thư mục'}
+                                  : "Thư mục"}
                               </span>
                             ) : (
                               <span className="font-medium text-ink">
@@ -1396,7 +1557,11 @@ export const ArchivePage: React.FC = () => {
                                 handleDownload(item);
                               }}
                               className="p-1.5 rounded text-[#1F5B37] hover:bg-white mr-1"
-                              title={item.is_folder ? 'Tải thư mục (.zip)' : 'Tải xuống'}
+                              title={
+                                item.is_folder
+                                  ? "Tải thư mục (.zip)"
+                                  : "Tải xuống"
+                              }
                             >
                               <LuDownload className="w-3.5 h-3.5" />
                             </button>
@@ -1429,7 +1594,7 @@ export const ArchivePage: React.FC = () => {
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    setConfirmAction({ type: 'delete', item });
+                                    setConfirmAction({ type: "delete", item });
                                   }}
                                   className="p-1.5 rounded text-[#B91C1C] hover:bg-[#FEE2E2]"
                                   title="Xóa"
@@ -1445,27 +1610,35 @@ export const ArchivePage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
-            ) : viewMode === 'list' ? (
+            ) : viewMode === "list" ? (
               /* Compact Multi-Column List View */
               <div className="p-4 flex-1">
                 <div className="-mx-2 flex flex-wrap">
                   {items.map((item) => {
                     const isSelected = selectedItem?.id === item.id;
-                    const isCut = clipboard?.mode === 'cut' && clipboard.item.id === item.id;
-                    const isDropTarget = item.is_folder && dropTargetFolderId === item.id;
+                    const isCut =
+                      clipboard?.mode === "cut" &&
+                      clipboard.item.id === item.id;
+                    const isDropTarget =
+                      item.is_folder && dropTargetFolderId === item.id;
                     const previewKind = isPreviewable(item);
                     const displayName = normalizeDisplayName(item.name);
                     return (
-                      <div key={item.id} className="w-full sm:w-1/2 xl:w-1/3 px-2 mb-1.5">
+                      <div
+                        key={item.id}
+                        className="w-full sm:w-1/2 xl:w-1/3 px-2 mb-1.5"
+                      >
                         <div
                           draggable={canManage}
                           onDragStart={(e) => handleItemDragStart(e, item)}
                           onDragEnd={handleItemDragEnd}
                           onDragOver={(e) => {
-                            if (item.is_folder) handleFolderDragOver(e, item.id);
+                            if (item.is_folder)
+                              handleFolderDragOver(e, item.id);
                           }}
                           onDragLeave={() => {
-                            if (dropTargetFolderId === item.id) setDropTargetFolderId(null);
+                            if (dropTargetFolderId === item.id)
+                              setDropTargetFolderId(null);
                           }}
                           onDrop={(e) => {
                             if (item.is_folder) handleFolderDrop(e, item.id);
@@ -1477,19 +1650,19 @@ export const ArchivePage: React.FC = () => {
                             item.is_folder
                               ? openFolder(item.id)
                               : previewKind
-                              ? setPreviewItem(item)
-                              : handleDownload(item)
+                                ? setPreviewItem(item)
+                                : handleDownload(item)
                           }
                           className={`flex items-center px-2.5 py-2 rounded border cursor-pointer transition-colors ${
                             isDropTarget
-                              ? 'border-primary bg-[#D6EEF8] ring-2 ring-primary'
+                              ? "border-primary bg-[#D6EEF8] ring-2 ring-primary"
                               : isSelected
-                              ? 'border-primary bg-[#E6F4F9]'
-                              : 'border-transparent hover:border-border-subtle hover:bg-page-bg/60'
-                          } ${isCut ? 'opacity-50' : ''}`}
+                                ? "border-primary bg-[#E6F4F9]"
+                                : "border-transparent hover:border-border-subtle hover:bg-page-bg/60"
+                          } ${isCut ? "opacity-50" : ""}`}
                         >
                           <span className="mr-2 flex-shrink-0">
-                            {renderItemIcon(item, 'w-5 h-5')}
+                            {renderItemIcon(item, "w-5 h-5")}
                           </span>
                           <span className="text-xs font-semibold text-ink truncate flex-1 min-w-0">
                             {displayName}
@@ -1513,27 +1686,35 @@ export const ArchivePage: React.FC = () => {
                   })}
                 </div>
               </div>
-            ) : viewMode === 'tiles' ? (
+            ) : viewMode === "tiles" ? (
               /* Tiles View (Horizontal Cards with Icon + Details) */
               <div className="p-4 flex-1">
                 <div className="-mx-2 flex flex-wrap">
                   {items.map((item) => {
                     const isSelected = selectedItem?.id === item.id;
-                    const isCut = clipboard?.mode === 'cut' && clipboard.item.id === item.id;
-                    const isDropTarget = item.is_folder && dropTargetFolderId === item.id;
+                    const isCut =
+                      clipboard?.mode === "cut" &&
+                      clipboard.item.id === item.id;
+                    const isDropTarget =
+                      item.is_folder && dropTargetFolderId === item.id;
                     const previewKind = isPreviewable(item);
                     const displayName = normalizeDisplayName(item.name);
                     return (
-                      <div key={item.id} className="w-full md:w-1/2 xl:w-1/3 px-2 mb-3">
+                      <div
+                        key={item.id}
+                        className="w-full md:w-1/2 xl:w-1/3 px-2 mb-3"
+                      >
                         <div
                           draggable={canManage}
                           onDragStart={(e) => handleItemDragStart(e, item)}
                           onDragEnd={handleItemDragEnd}
                           onDragOver={(e) => {
-                            if (item.is_folder) handleFolderDragOver(e, item.id);
+                            if (item.is_folder)
+                              handleFolderDragOver(e, item.id);
                           }}
                           onDragLeave={() => {
-                            if (dropTargetFolderId === item.id) setDropTargetFolderId(null);
+                            if (dropTargetFolderId === item.id)
+                              setDropTargetFolderId(null);
                           }}
                           onDrop={(e) => {
                             if (item.is_folder) handleFolderDrop(e, item.id);
@@ -1545,19 +1726,19 @@ export const ArchivePage: React.FC = () => {
                             item.is_folder
                               ? openFolder(item.id)
                               : previewKind
-                              ? setPreviewItem(item)
-                              : handleDownload(item)
+                                ? setPreviewItem(item)
+                                : handleDownload(item)
                           }
                           className={`flex items-center p-3 rounded-md border cursor-pointer transition-all ${
                             isDropTarget
-                              ? 'border-primary bg-[#D6EEF8] ring-2 ring-primary'
+                              ? "border-primary bg-[#D6EEF8] ring-2 ring-primary"
                               : isSelected
-                              ? 'border-primary bg-[#E6F4F9]/70 shadow-sm'
-                              : 'border-border-subtle bg-white hover:border-primary/60 hover:shadow-sm'
-                          } ${isCut ? 'opacity-50' : ''}`}
+                                ? "border-primary bg-[#E6F4F9]/70 shadow-sm"
+                                : "border-border-subtle bg-white hover:border-primary/60 hover:shadow-sm"
+                          } ${isCut ? "opacity-50" : ""}`}
                         >
                           <div className="w-11 h-11 rounded bg-page-bg flex items-center justify-center mr-3 flex-shrink-0">
-                            {renderItemIcon(item, 'w-8 h-8')}
+                            {renderItemIcon(item, "w-8 h-8")}
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="text-[13px] font-bold text-ink truncate">
@@ -1567,7 +1748,7 @@ export const ArchivePage: React.FC = () => {
                               {item.is_folder
                                 ? item.file_size > 0
                                   ? `Thư mục • ${formatFileSize(item.file_size)}`
-                                  : 'Thư mục'
+                                  : "Thư mục"
                                 : `${formatFileSize(item.file_size)} • ${item.download_count} lượt tải`}
                             </div>
                             <div className="text-[10.5px] text-ink-muted/80 tabular-nums">
@@ -1599,28 +1780,31 @@ export const ArchivePage: React.FC = () => {
                 <div className="-mx-2 flex flex-wrap">
                   {items.map((item) => {
                     const isSelected = selectedItem?.id === item.id;
-                    const isCut = clipboard?.mode === 'cut' && clipboard.item.id === item.id;
-                    const isDropTarget = item.is_folder && dropTargetFolderId === item.id;
+                    const isCut =
+                      clipboard?.mode === "cut" &&
+                      clipboard.item.id === item.id;
+                    const isDropTarget =
+                      item.is_folder && dropTargetFolderId === item.id;
                     const previewKind = isPreviewable(item);
                     const displayName = normalizeDisplayName(item.name);
                     const colClass =
-                      viewMode === 'small'
-                        ? 'w-1/2 sm:w-1/3 md:w-1/4 xl:w-1/6'
-                        : viewMode === 'medium'
-                        ? 'w-1/2 sm:w-1/3 xl:w-1/4'
-                        : 'w-full sm:w-1/2 xl:w-1/3';
+                      viewMode === "small"
+                        ? "w-1/2 sm:w-1/3 md:w-1/4 xl:w-1/6"
+                        : viewMode === "medium"
+                          ? "w-1/2 sm:w-1/3 xl:w-1/4"
+                          : "w-full sm:w-1/2 xl:w-1/3";
                     const iconWrapClass =
-                      viewMode === 'small'
-                        ? 'w-11 h-11 mb-2'
-                        : viewMode === 'medium'
-                        ? 'w-16 h-16 mb-2.5'
-                        : 'w-full h-36 mb-3';
+                      viewMode === "small"
+                        ? "w-11 h-11 mb-2"
+                        : viewMode === "medium"
+                          ? "w-16 h-16 mb-2.5"
+                          : "w-full h-36 mb-3";
                     const iconSizeClass =
-                      viewMode === 'small'
-                        ? 'w-8 h-8'
-                        : viewMode === 'medium'
-                        ? 'w-12 h-12'
-                        : 'w-16 h-16';
+                      viewMode === "small"
+                        ? "w-8 h-8"
+                        : viewMode === "medium"
+                          ? "w-12 h-12"
+                          : "w-16 h-16";
 
                     return (
                       <div key={item.id} className={`${colClass} px-2 mb-3.5`}>
@@ -1629,10 +1813,12 @@ export const ArchivePage: React.FC = () => {
                           onDragStart={(e) => handleItemDragStart(e, item)}
                           onDragEnd={handleItemDragEnd}
                           onDragOver={(e) => {
-                            if (item.is_folder) handleFolderDragOver(e, item.id);
+                            if (item.is_folder)
+                              handleFolderDragOver(e, item.id);
                           }}
                           onDragLeave={() => {
-                            if (dropTargetFolderId === item.id) setDropTargetFolderId(null);
+                            if (dropTargetFolderId === item.id)
+                              setDropTargetFolderId(null);
                           }}
                           onDrop={(e) => {
                             if (item.is_folder) handleFolderDrop(e, item.id);
@@ -1644,21 +1830,21 @@ export const ArchivePage: React.FC = () => {
                             item.is_folder
                               ? openFolder(item.id)
                               : previewKind
-                              ? setPreviewItem(item)
-                              : handleDownload(item)
+                                ? setPreviewItem(item)
+                                : handleDownload(item)
                           }
                           className={`h-full rounded-md border p-3 cursor-pointer transition-all flex flex-col items-center text-center ${
                             isDropTarget
-                              ? 'border-primary bg-[#D6EEF8] ring-2 ring-primary'
+                              ? "border-primary bg-[#D6EEF8] ring-2 ring-primary"
                               : isSelected
-                              ? 'border-primary bg-[#E6F4F9]/60 shadow-sm'
-                              : 'border-border-subtle bg-white hover:border-primary/60 hover:shadow-sm'
-                          } ${isCut ? 'opacity-50' : ''}`}
+                                ? "border-primary bg-[#E6F4F9]/60 shadow-sm"
+                                : "border-border-subtle bg-white hover:border-primary/60 hover:shadow-sm"
+                          } ${isCut ? "opacity-50" : ""}`}
                         >
                           <div
                             className={`${iconWrapClass} rounded bg-page-bg flex items-center justify-center overflow-hidden flex-shrink-0`}
                           >
-                            {viewMode === 'large' && previewKind === 'image' ? (
+                            {viewMode === "large" && previewKind === "image" ? (
                               <img
                                 src={archiveApi.getPreviewUrl(item.id)}
                                 alt={displayName}
@@ -1678,7 +1864,7 @@ export const ArchivePage: React.FC = () => {
                               {item.is_folder
                                 ? item.file_size > 0
                                   ? formatFileSize(item.file_size)
-                                  : 'Thư mục'
+                                  : "Thư mục"
                                 : formatFileSize(item.file_size)}
                             </span>
                             {!item.is_folder && (
@@ -1767,7 +1953,7 @@ export const ArchivePage: React.FC = () => {
           >
             <div className="px-5 py-3.5 border-b border-border-subtle flex items-center justify-between">
               <h3 className="font-serif text-base font-bold text-ink">
-                Đổi tên {renameTarget.is_folder ? 'thư mục' : 'tệp tin'}
+                Đổi tên {renameTarget.is_folder ? "thư mục" : "tệp tin"}
               </h3>
               <button
                 type="button"
@@ -1815,7 +2001,7 @@ export const ArchivePage: React.FC = () => {
           <div className="bg-white rounded-md shadow-2xl border border-slate-200 w-full max-w-5xl h-[85vh] flex flex-col overflow-hidden">
             <div className="px-5 py-3 border-b border-border-subtle flex items-center justify-between bg-page-bg">
               <div className="flex items-center min-w-0 mr-4">
-                {renderItemIcon(previewItem, 'w-5 h-5 mr-2 flex-shrink-0')}
+                {renderItemIcon(previewItem, "w-5 h-5 mr-2 flex-shrink-0")}
                 <span className="font-bold text-sm text-ink truncate">
                   {previewItem.name}
                 </span>
@@ -1839,23 +2025,23 @@ export const ArchivePage: React.FC = () => {
               </div>
             </div>
             <div className="flex-1 bg-[#1A242F] flex items-center justify-center overflow-auto p-4">
-              {isPreviewable(previewItem) === 'image' ? (
+              {isPreviewable(previewItem) === "image" ? (
                 <img
                   src={archiveApi.getPreviewUrl(previewItem.id)}
                   alt={previewItem.name}
                   className="max-w-full max-h-full object-contain rounded shadow"
                 />
-              ) : isPreviewable(previewItem) === 'video' ? (
+              ) : isPreviewable(previewItem) === "video" ? (
                 <video
                   src={archiveApi.getPreviewUrl(previewItem.id)}
                   controls
                   autoPlay
                   className="max-w-full max-h-full rounded shadow bg-black"
                 />
-              ) : isPreviewable(previewItem) === 'audio' ? (
+              ) : isPreviewable(previewItem) === "audio" ? (
                 <div className="bg-white rounded-md p-6 shadow-xl w-full max-w-md text-center">
                   <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-page-bg flex items-center justify-center">
-                    {renderItemIcon(previewItem, 'w-10 h-10')}
+                    {renderItemIcon(previewItem, "w-10 h-10")}
                   </div>
                   <div className="font-bold text-sm text-ink mb-4 break-words">
                     {normalizeDisplayName(previewItem.name)}
@@ -1962,7 +2148,7 @@ export const ArchivePage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setNewFolderParentId(contextMenu.item!.id);
-                        setNewFolderName('');
+                        setNewFolderName("");
                         setNewFolderModalOpen(true);
                         setContextMenu(null);
                       }}
@@ -1975,7 +2161,7 @@ export const ArchivePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setClipboard({ mode: 'cut', item: contextMenu.item! });
+                      setClipboard({ mode: "cut", item: contextMenu.item! });
                       showToast(`Đã cắt "${contextMenu.item!.name}".`);
                       setContextMenu(null);
                     }}
@@ -1988,7 +2174,7 @@ export const ArchivePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setClipboard({ mode: 'copy', item: contextMenu.item! });
+                      setClipboard({ mode: "copy", item: contextMenu.item! });
                       showToast(`Đã sao chép "${contextMenu.item!.name}".`);
                       setContextMenu(null);
                     }}
@@ -2003,7 +2189,7 @@ export const ArchivePage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setConfirmAction({
-                          type: 'paste',
+                          type: "paste",
                           mode: clipboard.mode,
                           item: clipboard.item,
                           targetFolderId: contextMenu.item!.id,
@@ -2033,7 +2219,10 @@ export const ArchivePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setConfirmAction({ type: 'delete', item: contextMenu.item! });
+                      setConfirmAction({
+                        type: "delete",
+                        item: contextMenu.item!,
+                      });
                       setContextMenu(null);
                     }}
                     className="w-full px-3.5 py-2 text-left hover:bg-[#FEF2F2] text-[#B91C1C] font-semibold flex items-center"
@@ -2066,7 +2255,7 @@ export const ArchivePage: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setNewFolderParentId(currentFolderId);
-                      setNewFolderName('');
+                      setNewFolderName("");
                       setNewFolderModalOpen(true);
                       setContextMenu(null);
                     }}
@@ -2091,7 +2280,7 @@ export const ArchivePage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setConfirmAction({
-                          type: 'paste',
+                          type: "paste",
                           mode: clipboard.mode,
                           item: clipboard.item,
                           targetFolderId: currentFolderId,
@@ -2132,7 +2321,7 @@ export const ArchivePage: React.FC = () => {
               <div className="flex items-center">
                 <LuInfo className="w-4 h-4 text-primary mr-2" />
                 <h3 className="font-serif text-base font-bold text-ink">
-                  Thuộc tính {propertiesItem.is_folder ? 'thư mục' : 'tệp tin'}
+                  Thuộc tính {propertiesItem.is_folder ? "thư mục" : "tệp tin"}
                 </h3>
               </div>
               <button
@@ -2147,7 +2336,7 @@ export const ArchivePage: React.FC = () => {
             <div className="p-5 space-y-3">
               <div className="flex items-center pb-3 border-b border-border-subtle/70">
                 <div className="w-11 h-11 rounded bg-page-bg flex items-center justify-center mr-3 flex-shrink-0">
-                  {renderItemIcon(propertiesItem, 'w-6 h-6')}
+                  {renderItemIcon(propertiesItem, "w-6 h-6")}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-sm text-ink break-words">
@@ -2155,8 +2344,8 @@ export const ArchivePage: React.FC = () => {
                   </div>
                   <div className="text-[11px] text-ink-muted mt-0.5">
                     {propertiesItem.is_folder
-                      ? 'Thư mục lưu trữ'
-                      : `Định dạng: .${getFileExt(propertiesItem.name).toUpperCase() || 'FILE'}`}
+                      ? "Thư mục lưu trữ"
+                      : `Định dạng: .${getFileExt(propertiesItem.name).toUpperCase() || "FILE"}`}
                   </div>
                 </div>
               </div>
@@ -2165,25 +2354,25 @@ export const ArchivePage: React.FC = () => {
                 <div className="flex justify-between">
                   <span className="text-ink-muted">Dung lượng (Size):</span>
                   <span className="font-bold text-ink tabular-nums">
-                    {formatFileSize(propertiesItem.file_size)}{' '}
+                    {formatFileSize(propertiesItem.file_size)}{" "}
                     <span className="text-[11px] font-normal text-ink-muted">
-                      ({propertiesItem.file_size.toLocaleString('vi-VN')} bytes)
+                      ({propertiesItem.file_size.toLocaleString("vi-VN")} bytes)
                     </span>
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-ink-muted">Vị trí:</span>
                   <span className="font-semibold text-ink text-right max-w-[230px] truncate">
-                    LƯU TRỮ TRỰC TUYẾN
+                    DỮ LIỆU DÙNG CHUNG
                     {breadcrumbs.length > 0
-                      ? ` / ${breadcrumbs.map((b) => b.name).join(' / ')}`
-                      : ''}
+                      ? ` / ${breadcrumbs.map((b) => b.name).join(" / ")}`
+                      : ""}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-ink-muted">Người tải lên:</span>
                   <span className="font-semibold text-ink">
-                    {propertiesItem.uploaded_by_name || 'Ban Quản trị'}
+                    {propertiesItem.uploaded_by_name || "Ban Quản trị"}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -2202,7 +2391,8 @@ export const ArchivePage: React.FC = () => {
                   <div className="flex justify-between">
                     <span className="text-ink-muted">Lượt tải xuống:</span>
                     <span className="font-bold text-primary-dark tabular-nums">
-                      {propertiesItem.download_count.toLocaleString('vi-VN')} lượt
+                      {propertiesItem.download_count.toLocaleString("vi-VN")}{" "}
+                      lượt
                     </span>
                   </div>
                 )}
@@ -2236,41 +2426,41 @@ export const ArchivePage: React.FC = () => {
       <ConfirmModal
         open={confirmAction !== null}
         title={
-          confirmAction?.type === 'delete'
-            ? 'Xác nhận xóa mục lưu trữ'
-            : confirmAction?.type === 'rename'
-            ? 'Xác nhận đổi tên'
-            : confirmAction?.type === 'paste'
-            ? confirmAction.mode === 'cut'
-              ? 'Xác nhận di chuyển (Cắt → Dán)'
-              : 'Xác nhận sao chép (Copy → Dán)'
-            : 'Xác nhận tạo thư mục mới'
+          confirmAction?.type === "delete"
+            ? "Xác nhận xóa mục lưu trữ"
+            : confirmAction?.type === "rename"
+              ? "Xác nhận đổi tên"
+              : confirmAction?.type === "paste"
+                ? confirmAction.mode === "cut"
+                  ? "Xác nhận di chuyển (Cắt → Dán)"
+                  : "Xác nhận sao chép (Copy → Dán)"
+                : "Xác nhận tạo thư mục mới"
         }
         message={
-          confirmAction?.type === 'delete'
+          confirmAction?.type === "delete"
             ? confirmAction.item.is_folder
               ? `Bạn có chắc chắn muốn xóa thư mục "${confirmAction.item.name}" và toàn bộ tệp tin bên trong? Hành động này không thể hoàn tác.`
               : `Bạn có chắc chắn muốn xóa tệp tin "${confirmAction.item.name}"?`
-            : confirmAction?.type === 'rename'
-            ? `Đổi tên "${confirmAction.item.name}" thành "${confirmAction.newName}"?`
-            : confirmAction?.type === 'paste'
-            ? confirmAction.mode === 'cut'
-              ? `Di chuyển "${confirmAction.item.name}" vào thư mục đích đã chọn?`
-              : `Sao chép "${confirmAction.item.name}" vào thư mục đích đã chọn?`
-            : `Tạo thư mục mới "${confirmAction?.name}" trong thư mục hiện tại?`
+            : confirmAction?.type === "rename"
+              ? `Đổi tên "${confirmAction.item.name}" thành "${confirmAction.newName}"?`
+              : confirmAction?.type === "paste"
+                ? confirmAction.mode === "cut"
+                  ? `Di chuyển "${confirmAction.item.name}" vào thư mục đích đã chọn?`
+                  : `Sao chép "${confirmAction.item.name}" vào thư mục đích đã chọn?`
+                : `Tạo thư mục mới "${confirmAction?.name}" trong thư mục hiện tại?`
         }
         confirmLabel={
-          confirmAction?.type === 'delete'
-            ? 'Xóa vĩnh viễn'
-            : confirmAction?.type === 'rename'
-            ? 'Lưu tên mới'
-            : confirmAction?.type === 'paste'
-            ? confirmAction.mode === 'cut'
-              ? 'Di chuyển ngay'
-              : 'Sao chép ngay'
-            : 'Tạo thư mục'
+          confirmAction?.type === "delete"
+            ? "Xóa vĩnh viễn"
+            : confirmAction?.type === "rename"
+              ? "Lưu tên mới"
+              : confirmAction?.type === "paste"
+                ? confirmAction.mode === "cut"
+                  ? "Di chuyển ngay"
+                  : "Sao chép ngay"
+                : "Tạo thư mục"
         }
-        variant={confirmAction?.type === 'delete' ? 'danger' : 'primary'}
+        variant={confirmAction?.type === "delete" ? "danger" : "primary"}
         onConfirm={executeConfirmAction}
         onCancel={() => setConfirmAction(null)}
       />

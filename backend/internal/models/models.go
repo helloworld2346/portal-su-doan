@@ -13,6 +13,7 @@ const (
 	RoleAdmin       UserRole = "admin"
 	RoleEditor      UserRole = "editor"
 	RoleContributor UserRole = "contributor"
+	RoleArchive     UserRole = "archive"
 )
 
 type User struct {

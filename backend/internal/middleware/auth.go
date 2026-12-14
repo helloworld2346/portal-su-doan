@@ -98,7 +98,31 @@ func RequireAuth(db *gorm.DB, secret string) gin.HandlerFunc {
 	}
 }
 
-// RequireRoles enforces 3-role RBAC (admin / editor / contributor).
+// OptionalAuth attaches the authenticated user if a valid Bearer header or ?token= query param is present,
+// otherwise continues as an anonymous public request.
+func OptionalAuth(db *gorm.DB, secret string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		rawToken := ""
+		authHeader := strings.TrimSpace(c.GetHeader("Authorization"))
+		if strings.HasPrefix(strings.ToLower(authHeader), "bearer ") {
+			rawToken = strings.TrimSpace(authHeader[7:])
+		} else if qToken := strings.TrimSpace(c.Query("token")); qToken != "" {
+			rawToken = qToken
+		}
+
+		if rawToken != "" {
+			if claims, err := ParseToken(rawToken, secret); err == nil {
+				var user models.User
+				if err := db.First(&user, claims.UserID).Error; err == nil && user.IsActive {
+					c.Set(ContextUserKey, &user)
+				}
+			}
+		}
+		c.Next()
+	}
+}
+
+// RequireRoles enforces RBAC (admin / editor / contributor / archive).
 func RequireRoles(allowed ...models.UserRole) gin.HandlerFunc {
 	allowedSet := make(map[models.UserRole]bool, len(allowed))
 	for _, r := range allowed {

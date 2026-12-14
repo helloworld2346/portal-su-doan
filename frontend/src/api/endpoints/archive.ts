@@ -1,5 +1,5 @@
 import { AxiosProgressEvent } from 'axios';
-import { httpClient } from '../clients';
+import { AUTH_TOKEN_STORAGE_KEY, httpClient } from '../clients';
 import {
   ArchiveItem,
   ArchiveListResponse,
@@ -15,11 +15,25 @@ const getApiBase = (): string => {
   return base.replace(/\/+$/, '');
 };
 
+const withAuthQuery = (url: string): string => {
+  try {
+    const token = window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+    if (token) {
+      return `${url}?token=${encodeURIComponent(token)}`;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return url;
+};
+
 export const ARCHIVE_ENDPOINTS = {
   TREE: '/public/archive/tree',
   ITEMS: '/public/archive/items',
-  DOWNLOAD: (id: number) => `${getApiBase()}/public/archive/items/${id}/download`,
-  PREVIEW: (id: number) => `${getApiBase()}/public/archive/items/${id}/preview`,
+  DOWNLOAD: (id: number) =>
+    withAuthQuery(`${getApiBase()}/public/archive/items/${id}/download`),
+  PREVIEW: (id: number) =>
+    withAuthQuery(`${getApiBase()}/public/archive/items/${id}/preview`),
   CREATE_FOLDER: '/cms/archive/folders',
   UPLOAD: '/cms/archive/upload',
   UPLOAD_INIT: '/cms/archive/upload/init',

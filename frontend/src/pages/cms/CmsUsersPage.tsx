@@ -19,6 +19,7 @@ const ROLE_META: Record<UserRole, { label: string; cls: string }> = {
   admin: { label: 'Admin', cls: 'bg-[#8B1A1A] text-white' },
   editor: { label: 'Biên tập viên', cls: 'bg-primary text-white' },
   contributor: { label: 'Cộng tác viên', cls: 'bg-[#1F5B37] text-white' },
+  archive: { label: 'Lưu trữ đơn vị', cls: 'bg-[#B45309] text-white' },
 };
 
 function generateTempPassword(): string {
@@ -350,6 +351,7 @@ export const CmsUsersPage: React.FC = () => {
               className="w-full h-9 px-2 bg-page-bg border border-border-subtle rounded"
             >
               <option value="contributor">Cộng tác viên</option>
+              <option value="archive">Lưu trữ đơn vị (Chỉ Kho lưu trữ)</option>
               <option value="editor">Biên tập viên</option>
               <option value="admin">Admin</option>
             </select>
@@ -440,6 +442,9 @@ export const CmsUsersPage: React.FC = () => {
                       </option>
                       <option value="contributor" className="bg-white text-ink">
                         Cộng tác viên
+                      </option>
+                      <option value="archive" className="bg-white text-ink">
+                        Lưu trữ đơn vị
                       </option>
                     </select>
                   </td>

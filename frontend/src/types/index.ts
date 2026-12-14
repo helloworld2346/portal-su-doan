@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'editor' | 'contributor';
+export type UserRole = 'admin' | 'editor' | 'contributor' | 'archive';
 
 export interface User {
   id: number;
@@ -255,6 +255,8 @@ export interface ArchiveItem {
   download_count: number;
   uploaded_by_id: number;
   uploaded_by_name: string;
+  is_private?: boolean;
+  owner_id?: number | null;
   created_at: string;
   updated_at: string;
 }

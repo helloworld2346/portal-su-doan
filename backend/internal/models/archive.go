@@ -15,6 +15,8 @@ type ArchiveItem struct {
 	DownloadCount  int64     `gorm:"not null;default:0" json:"download_count"`
 	UploadedByID   uint      `gorm:"not null;default:0" json:"uploaded_by_id"`
 	UploadedByName string    `gorm:"size:140;default:''" json:"uploaded_by_name"`
+	IsPrivate      bool      `gorm:"not null;default:false;index" json:"is_private"`
+	OwnerID        *uint     `gorm:"index" json:"owner_id"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }

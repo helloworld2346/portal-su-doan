@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useEffect, useState } from 'react';
 import {
   LuChevronLeft,
@@ -104,7 +105,7 @@ export const CmsAuditLogsPage: React.FC = () => {
           />
         </div>
 
-        <select
+        <Select
           value={actionFilter}
           onChange={(e) => {
             setActionFilter(e.target.value);
@@ -120,7 +121,7 @@ export const CmsAuditLogsPage: React.FC = () => {
           <option value="publish">Xuất bản</option>
           <option value="reject">Trả lại</option>
           <option value="reset_password">Cấp lại mật khẩu</option>
-        </select>
+        </Select>
 
         <button
           type="submit"

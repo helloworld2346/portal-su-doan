@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useState } from 'react';
 import { LuCheck, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
@@ -399,7 +400,7 @@ export const CmsBannersPage: React.FC = () => {
               />
             </div>
             <div className="w-full sm:w-2/12 px-2">
-              <select
+              <Select
                 value={evTheme}
                 onChange={(e) =>
                   setEvTheme(e.target.value as 'crimson' | 'tech')
@@ -408,7 +409,7 @@ export const CmsBannersPage: React.FC = () => {
               >
                 <option value="crimson">Nền Đỏ</option>
                 <option value="tech">Nền Xanh</option>
-              </select>
+              </Select>
             </div>
           </div>
 

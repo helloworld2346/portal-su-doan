@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select';
 import React, { useEffect, useState } from 'react';
 import { Extension } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -249,7 +250,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     <div className="border border-border-subtle rounded-md bg-white overflow-hidden focus-within:border-primary transition-colors">
       {/* Row 1: Font Family, Font Size, Text Color, Highlight */}
       <div className="bg-page-bg border-b border-border-subtle px-2.5 py-1.5 flex flex-wrap items-center text-xs">
-        <select
+        <Select
           aria-label="Chọn font chữ"
           title="Font chữ"
           value={currentFont}
@@ -268,9 +269,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               {opt.label}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           aria-label="Chọn cỡ chữ"
           title="Cỡ chữ"
           value={currentFontSize}
@@ -289,7 +290,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               {opt.label}
             </option>
           ))}
-        </select>
+        </Select>
 
         <ToolbarDivider />
 

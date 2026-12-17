@@ -21,6 +21,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   editor: 'Biên tập viên',
   contributor: 'Cộng tác viên',
   archive: 'Lưu trữ đơn vị',
+  archive_uploader: 'Tài khoản tải lên kho dùng chung',
 };
 
 export const PortalLayout: React.FC<PortalLayoutProps> = ({
@@ -66,7 +67,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
           className="pointer-events-none select-none absolute -right-24 -bottom-32 w-[480px] max-w-none opacity-[0.11]"
         />
 
-        <div className="relative z-10 max-w-[1300px] mx-auto px-4 pt-12 pb-10">
+        <div className="relative z-10 portal-container mx-auto px-4 pt-12 pb-10">
           <div className="-mx-4 flex flex-wrap">
             {/* Left (5/12): Unit Emblem & Official Contact */}
             <div className="w-full lg:w-5/12 px-4 mb-8 lg:mb-0">
@@ -188,12 +189,20 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
                   )}
                   <div className="mt-3.5 flex items-center">
                     <Link
-                      to={currentUser.role === 'archive' ? '/kho-luu-tru' : '/cms'}
+                      to={
+                        currentUser.role === 'archive' ||
+                        currentUser.role === 'archive_uploader'
+                          ? '/kho-luu-tru'
+                          : '/cms'
+                      }
                       className="flex-1 inline-flex items-center justify-center h-8 px-3 rounded bg-accent hover:bg-accent-dark text-ink text-xs font-bold transition-colors shadow-sm mr-2"
                     >
                       <LuLayoutDashboard className="w-3.5 h-3.5 mr-1.5" />
                       <span>
-                        {currentUser.role === 'archive' ? 'Kho lưu trữ' : 'Vào CMS'}
+                        {currentUser.role === 'archive' ||
+                        currentUser.role === 'archive_uploader'
+                          ? 'Kho lưu trữ'
+                          : 'Vào CMS'}
                       </span>
                     </Link>
                     <button
@@ -229,7 +238,7 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
         {/* Bottom Copyright Strip */}
         <div className="relative z-10 bg-black/25 border-t border-white/10">
-          <div className="max-w-[1300px] mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/70">
+          <div className="portal-container mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-white/70">
             <span>
               &copy; {new Date().getFullYear()} {settings.site_title}. Lưu hành nội bộ trên mạng truyền số liệu quân sự.
             </span>

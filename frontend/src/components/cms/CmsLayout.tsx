@@ -64,6 +64,11 @@ const ROLE_LABELS: Record<
     short: "Lưu trữ",
     badgeClass: "bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]",
   },
+  archive_uploader: {
+    name: "Tải lên chờ duyệt",
+    short: "Tải lên",
+    badgeClass: "bg-[#E0F2FE] text-[#075985] border border-[#BAE6FD]",
+  },
 };
 
 const GROUP_TITLES: Record<"editorial" | "portal" | "system", string> = {
@@ -88,7 +93,10 @@ export const CmsLayout: React.FC = () => {
   if (!currentUser) {
     return <Navigate to="/cms/login" replace />;
   }
-  if (currentUser.role === "archive") {
+  if (
+    currentUser.role === "archive" ||
+    currentUser.role === "archive_uploader"
+  ) {
     return <Navigate to="/kho-luu-tru" replace />;
   }
 

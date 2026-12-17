@@ -1,3 +1,4 @@
+import { Select } from '../ui/Select';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -118,6 +119,8 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node;
+      // Bỏ qua click trong danh sách xổ của Select tuỳ biến (render qua portal)
+      if ((target as Element).closest && (target as Element).closest('[role="listbox"]')) return;
       if (navRef.current && !navRef.current.contains(target)) {
         setOpenMenuId(null);
         setMegaOpen(false);
@@ -192,7 +195,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
           : 'bg-primary text-white shadow-sm'
       }`}
     >
-      <div className="max-w-[1300px] mx-auto px-4">
+      <div className="portal-container mx-auto px-4">
         {isReadingSticky ? (
           /* READING-MODE STICKY BAR ON CONTENT PAGES (cand.vn white style + hamburger + page title + tools) */
           <div className="h-[52px] flex items-center justify-between">
@@ -313,7 +316,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                         <LuFolder className="w-3.5 h-3.5 text-primary mr-1.5" />
                         <span>Chuyên mục</span>
                       </label>
-                      <select
+                      <Select
                         id="reading-search-category"
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
@@ -325,7 +328,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="-mx-1.5 flex mb-4">
@@ -436,7 +439,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                 <li className="flex items-stretch flex-shrink-0">
                   <Link
                     to="/"
-                    className={`nav-tab-item h-[52px] px-3.5 flex items-center text-[13px] font-bold uppercase tracking-wide whitespace-nowrap ${
+                    className={`nav-tab-item h-[52px] px-2.5 xl:px-3.5 flex items-center text-[12px] xl:text-[13px] font-bold uppercase tracking-wide whitespace-nowrap ${
                       isHomePage ? 'is-active' : ''
                     }`}
                   >
@@ -444,7 +447,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                   </Link>
                 </li>
 
-                {activeMenus.map((menu) => {
+                {activeMenus.map((menu, menuIdx) => {
                   const children = (menu.children || [])
                     .filter((c) => c.is_active)
                     .slice()
@@ -474,8 +477,8 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                       >
                         <Link
                           to={menu.url}
-                          className={`h-[52px] pl-3.5 flex items-center text-[13px] font-bold uppercase tracking-wide whitespace-nowrap ${
-                            hasChildren ? 'pr-1' : 'pr-3.5'
+                          className={`h-[52px] pl-2.5 xl:pl-3.5 flex items-center text-[12px] xl:text-[13px] font-bold uppercase tracking-wide whitespace-nowrap ${
+                            hasChildren ? 'pr-1' : 'pr-2.5 xl:pr-3.5'
                           }`}
                         >
                           <span>{menu.title}</span>
@@ -502,7 +505,9 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                       </div>
 
                       {hasChildren && isOpen && (
-                        <div className="dropdown-panel absolute left-0 top-full pt-1.5 min-w-[280px] z-50">
+                        <div className="dropdown-panel absolute ${
+                          menuIdx >= activeMenus.length / 2 ? 'right-0' : 'left-0'
+                        } top-full pt-1.5 min-w-[280px] max-w-[calc(100vw-2rem)] z-50">
                           <div className="bg-white rounded-md dropdown-shadow border border-border-subtle/75 p-2">
                             <ul>
                               {children.map((child) => {
@@ -573,7 +578,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                       onChange={(e) => setKeyword(e.target.value)}
                       placeholder="Tìm kiếm bài viết..."
                       aria-label="Tìm kiếm bài viết"
-                      className="w-48 xl:w-56 h-8 pl-8 pr-3 text-xs text-ink placeholder-ink-muted/75 bg-white rounded-md border border-white/50 focus:border-accent focus:outline-none shadow-sm transition-colors"
+                      className="w-36 xl:w-56 h-8 pl-8 pr-3 text-xs text-ink placeholder-ink-muted/75 bg-white rounded-md border border-white/50 focus:border-accent focus:outline-none shadow-sm transition-colors"
                     />
                   </form>
                 )}
@@ -626,7 +631,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                         <LuFolder className="w-3.5 h-3.5 text-primary mr-1.5" />
                         <span>Chuyên mục</span>
                       </label>
-                      <select
+                      <Select
                         id="nav-search-category"
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
@@ -638,7 +643,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="-mx-1.5 flex mb-4">
@@ -720,7 +725,7 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
       {/* Modern Clean Hamburger Mega-Drawer */}
       {megaOpen && (
         <div className="dropdown-panel absolute left-0 right-0 top-full bg-white dropdown-shadow border-b border-border-subtle/80 z-50">
-          <div className="max-w-[1300px] mx-auto px-6 py-7">
+          <div className="portal-container mx-auto px-6 py-7">
             <div className="flex items-center justify-between pb-4 mb-6 border-b border-border-subtle/70">
               <div className="flex items-center">
                 <img
@@ -750,15 +755,16 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
             </div>
 
             <div className="-mx-4 flex flex-wrap">
-              {activeMenus.map((menu) => {
+              {activeMenus.map((menu, menuIdx) => {
                 const children = (menu.children || [])
                   .filter((c) => c.is_active)
                   .slice()
                   .sort((a, b) => a.sort_order - b.sort_order);
+                const isLast = menuIdx === activeMenus.length - 1;
 
                 return (
+                  <React.Fragment key={menu.id}>
                   <div
-                    key={menu.id}
                     className="w-full sm:w-1/2 lg:w-1/4 px-4 mb-6 lg:mb-0"
                   >
                     <Link
@@ -789,6 +795,23 @@ export const StickyNavbar: React.FC<StickyNavbarProps> = ({ settings, menus }) =
                       })}
                     </ul>
                   </div>
+                  {/* Đường kẻ ngăn cách khi menu xuống hàng (1 cột / 2 cột / 4 cột) */}
+                  {!isLast && (
+                    <div className="w-full px-4 sm:hidden mb-6">
+                      <div className="border-t border-border-subtle/80" />
+                    </div>
+                  )}
+                  {!isLast && (menuIdx + 1) % 2 === 0 && (
+                    <div className="hidden sm:block lg:hidden w-full px-4 mb-6">
+                      <div className="border-t border-border-subtle/80" />
+                    </div>
+                  )}
+                  {!isLast && (menuIdx + 1) % 4 === 0 && (
+                    <div className="hidden lg:block w-full px-4 my-6">
+                      <div className="border-t border-border-subtle/80" />
+                    </div>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </div>

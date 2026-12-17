@@ -10,10 +10,11 @@ import (
 type UserRole string
 
 const (
-	RoleAdmin       UserRole = "admin"
-	RoleEditor      UserRole = "editor"
-	RoleContributor UserRole = "contributor"
-	RoleArchive     UserRole = "archive"
+	RoleAdmin           UserRole = "admin"
+	RoleEditor          UserRole = "editor"
+	RoleContributor     UserRole = "contributor"
+	RoleArchive         UserRole = "archive"
+	RoleArchiveUploader UserRole = "archive_uploader"
 )
 
 type User struct {
@@ -95,18 +96,18 @@ type Article struct {
 }
 
 type MediaItem struct {
-	ID           uint      `gorm:"primaryKey" json:"id"`
-	Title        string    `gorm:"size:300;not null" json:"title"`
-	MediaType    string    `gorm:"size:20;index;not null;default:'video'" json:"media_type"` // video | photo | infographic | podcast
+	ID           uint           `gorm:"primaryKey" json:"id"`
+	Title        string         `gorm:"size:300;not null" json:"title"`
+	MediaType    string         `gorm:"size:20;index;not null;default:'video'" json:"media_type"` // video | photo | infographic | podcast
 	ThumbnailURL string         `gorm:"size:500;default:''" json:"thumbnail_url"`
 	GalleryURLs  datatypes.JSON `gorm:"type:jsonb;not null;default:'[]'" json:"gallery_urls"`
 	MediaURL     string         `gorm:"size:500;default:''" json:"media_url"`
-	Description  string    `gorm:"type:text;default:''" json:"description"`
-	Duration     string    `gorm:"size:40;default:''" json:"duration"`
-	SortOrder    int       `gorm:"not null;default:0" json:"sort_order"`
-	IsActive     bool      `gorm:"not null;default:true" json:"is_active"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	Description  string         `gorm:"type:text;default:''" json:"description"`
+	Duration     string         `gorm:"size:40;default:''" json:"duration"`
+	SortOrder    int            `gorm:"not null;default:0" json:"sort_order"`
+	IsActive     bool           `gorm:"not null;default:true" json:"is_active"`
+	CreatedAt    time.Time      `json:"created_at"`
+	UpdatedAt    time.Time      `json:"updated_at"`
 }
 
 type InternalLink struct {

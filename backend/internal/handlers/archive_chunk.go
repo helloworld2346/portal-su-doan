@@ -35,6 +35,7 @@ type chunkUploadSession struct {
 	UploadedByName string
 	IsPrivate      bool
 	OwnerID        *uint
+	ApprovalStatus string
 	CreatedAt      time.Time
 }
 
@@ -80,13 +81,13 @@ func (h *ArchiveHandler) InitChunkUpload(c *gin.Context) {
 	} else {
 		req.ParentID = nil
 	}
-	if !h.canWriteFolder(user, parentFolder) {
+	if !h.canUploadToFolder(user, parentFolder) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải tệp lên thư mục này"})
 		return
 	}
 
-	tmpDir := filepath.Join(h.Cfg.UploadDir, "archive", ".tmp")
-	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
+	tmpDir := filepath.Join(h.pendingArchiveDir(), ".tmp")
+	if err := os.MkdirAll(tmpDir, 0o700); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo thư mục tạm trên máy chủ"})
 		return
 	}
@@ -105,6 +106,10 @@ func (h *ArchiveHandler) InitChunkUpload(c *gin.Context) {
 	if user != nil {
 		uploaderID = user.ID
 		uploaderName = user.FullName
+	}
+	approvalStatus := models.ArchiveApprovalApproved
+	if user.Role == models.RoleArchiveUploader {
+		approvalStatus = models.ArchiveApprovalPending
 	}
 
 	isPrivate := parentFolder != nil && parentFolder.IsPrivate
@@ -132,6 +137,7 @@ func (h *ArchiveHandler) InitChunkUpload(c *gin.Context) {
 		UploadedByName: uploaderName,
 		IsPrivate:      isPrivate,
 		OwnerID:        ownerID,
+		ApprovalStatus: approvalStatus,
 		CreatedAt:      time.Now(),
 	}
 
@@ -154,6 +160,11 @@ func (h *ArchiveHandler) UploadChunk(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Phiên tải lên không tồn tại hoặc đã bị hủy"})
 		return
 	}
+	user := middleware.CurrentUser(c)
+	if user == nil || (user.Role != models.RoleAdmin && user.ID != sess.UploadedByID) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải lên phiên này"})
+		return
+	}
 
 	offset, err := strconv.ParseInt(offsetStr, 10, 64)
 	if err != nil || offset < 0 || offset > maxChunkedFileBytes {
@@ -165,6 +176,10 @@ func (h *ArchiveHandler) UploadChunk(c *gin.Context) {
 	data, err := io.ReadAll(c.Request.Body)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Lỗi đọc dữ liệu mảnh tải lên"})
+		return
+	}
+	if offset > sess.FileSize || int64(len(data)) > sess.FileSize-offset {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Mảnh dữ liệu nằm ngoài kích thước tệp đã khai báo"})
 		return
 	}
 
@@ -197,14 +212,19 @@ func (h *ArchiveHandler) CompleteChunkUpload(c *gin.Context) {
 
 	chunkSessionsMu.Lock()
 	sess, ok := chunkSessions[req.UploadID]
-	if ok {
-		delete(chunkSessions, req.UploadID)
-	}
-	chunkSessionsMu.Unlock()
 	if !ok {
+		chunkSessionsMu.Unlock()
 		c.JSON(http.StatusNotFound, gin.H{"error": "Phiên tải lên không tồn tại"})
 		return
 	}
+	user := middleware.CurrentUser(c)
+	if user == nil || (user.Role != models.RoleAdmin && user.ID != sess.UploadedByID) {
+		chunkSessionsMu.Unlock()
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền hoàn tất phiên này"})
+		return
+	}
+	delete(chunkSessions, req.UploadID)
+	chunkSessionsMu.Unlock()
 
 	info, err := os.Stat(sess.TempPath)
 	if err != nil {
@@ -215,7 +235,15 @@ func (h *ArchiveHandler) CompleteChunkUpload(c *gin.Context) {
 	now := time.Now()
 	relDir := filepath.Join("archive", now.Format("2006"), now.Format("01"))
 	absDir := filepath.Join(h.Cfg.UploadDir, relDir)
-	if err := os.MkdirAll(absDir, 0o755); err != nil {
+	publicURL := ""
+	if sess.ApprovalStatus == models.ArchiveApprovalPending {
+		absDir = h.pendingArchiveDir()
+	}
+	dirPerm := os.FileMode(0o755)
+	if sess.ApprovalStatus == models.ArchiveApprovalPending {
+		dirPerm = 0o700
+	}
+	if err := os.MkdirAll(absDir, dirPerm); err != nil {
 		_ = os.Remove(sess.TempPath)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo thư mục đích"})
 		return
@@ -224,7 +252,9 @@ func (h *ArchiveHandler) CompleteChunkUpload(c *gin.Context) {
 	ext := strings.ToLower(filepath.Ext(sess.Name))
 	diskName := fmt.Sprintf("%s%s", uuid.New().String(), ext)
 	finalPath := filepath.Join(absDir, diskName)
-	publicURL := "/uploads/" + filepath.ToSlash(filepath.Join(relDir, diskName))
+	if sess.ApprovalStatus != models.ArchiveApprovalPending {
+		publicURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, diskName))
+	}
 
 	if err := os.Rename(sess.TempPath, finalPath); err != nil {
 		_ = os.Remove(sess.TempPath)
@@ -248,6 +278,7 @@ func (h *ArchiveHandler) CompleteChunkUpload(c *gin.Context) {
 		DownloadCount:  0,
 		UploadedByID:   sess.UploadedByID,
 		UploadedByName: sess.UploadedByName,
+		ApprovalStatus: sess.ApprovalStatus,
 		IsPrivate:      sess.IsPrivate,
 		OwnerID:        sess.OwnerID,
 	}
@@ -266,8 +297,13 @@ func (h *ArchiveHandler) CancelChunkUpload(c *gin.Context) {
 	uploadID := strings.TrimSpace(c.Param("upload_id"))
 	chunkSessionsMu.Lock()
 	sess, ok := chunkSessions[uploadID]
-	if ok {
+	user := middleware.CurrentUser(c)
+	if ok && user != nil && (user.Role == models.RoleAdmin || user.ID == sess.UploadedByID) {
 		delete(chunkSessions, uploadID)
+	} else if ok {
+		chunkSessionsMu.Unlock()
+		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền hủy phiên này"})
+		return
 	}
 	chunkSessionsMu.Unlock()
 

@@ -77,7 +77,7 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
   return (
     <div>
       {/* 1. Khối trên cùng (1180px centered): Trang liên kết (20%) | Tin tiêu điểm (58%) | 2 thẻ Thủ trưởng (22%) */}
-      <div className="max-w-[1300px] mx-auto px-4 pt-6">
+      <div className="portal-container mx-auto px-4 pt-6">
         <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-stretch">
           <div className="w-full lg:w-[20%] px-2.5 mb-5 lg:mb-0 flex flex-col">
             <InternalDirectoryCard links={data.internal_links} />

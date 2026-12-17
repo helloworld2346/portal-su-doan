@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useMemo, useState } from "react";
 import { LuPlus, LuTrash2, LuUpload, LuX } from "react-icons/lu";
 import { useAppStore } from "../../context/AppStoreContext";
@@ -169,7 +170,7 @@ export const CmsMediaPage: React.FC = () => {
           </div>
           <div className="w-1/2 md:w-2/12 px-2 mb-3">
             <label className="block font-semibold mb-1">Loại</label>
-            <select
+            <Select
               value={mediaType}
               onChange={(e) => {
                 const nextType = e.target.value as MediaType;
@@ -192,7 +193,7 @@ export const CmsMediaPage: React.FC = () => {
               <option value="photo">Phóng sự ảnh</option>
               <option value="infographic">Infographic</option>
               <option value="podcast">Podcast</option>
-            </select>
+            </Select>
           </div>
           <div className="w-1/2 md:w-2/12 px-2 mb-3">
             <label className="block font-semibold mb-1">

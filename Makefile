@@ -45,7 +45,7 @@ be-test: ## Chạy unit tests Go Backend
 clean: ## Xóa thư mục build tạm của Frontend
 	rm -rf frontend/dist
 
-release-windows: check-chrome78
+release-windows:
 	cd frontend && npx tsc --noEmit && npx vite build
 	rm -rf backend/web/dist && mkdir -p backend/web/dist && cp -R frontend/dist/. backend/web/dist/
 	mkdir -p release

@@ -153,7 +153,12 @@ func main() {
 
 		// Online Archive Write Management (Admin, Editor, and Archive unit accounts — handler enforces private/public ownership)
 		archiveWrite := cms.Group("/archive")
-		archiveWrite.Use(middleware.RequireRoles(models.RoleAdmin, models.RoleEditor, models.RoleArchive))
+		archiveWrite.Use(middleware.RequireRoles(
+			models.RoleAdmin,
+			models.RoleEditor,
+			models.RoleArchive,
+			models.RoleArchiveUploader,
+		))
 		{
 			archiveWrite.POST("/folders", archiveHandler.CreateFolder)
 			archiveWrite.POST("/upload", archiveHandler.UploadFiles)
@@ -161,6 +166,8 @@ func main() {
 			archiveWrite.POST("/upload/chunk", archiveHandler.UploadChunk)
 			archiveWrite.POST("/upload/complete", archiveHandler.CompleteChunkUpload)
 			archiveWrite.DELETE("/upload/:upload_id", archiveHandler.CancelChunkUpload)
+			archiveWrite.GET("/pending", middleware.RequireRoles(models.RoleAdmin), archiveHandler.ListPendingUploads)
+			archiveWrite.POST("/items/:id/review", middleware.RequireRoles(models.RoleAdmin), archiveHandler.ReviewUpload)
 			archiveWrite.PUT("/items/:id", archiveHandler.RenameItem)
 			archiveWrite.POST("/items/:id/move", archiveHandler.MoveItem)
 			archiveWrite.POST("/items/:id/copy", archiveHandler.CopyItem)

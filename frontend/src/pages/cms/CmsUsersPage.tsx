@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useEffect, useState } from 'react';
 import {
   LuCheck,
@@ -20,6 +21,7 @@ const ROLE_META: Record<UserRole, { label: string; cls: string }> = {
   editor: { label: 'Biên tập viên', cls: 'bg-primary text-white' },
   contributor: { label: 'Cộng tác viên', cls: 'bg-[#1F5B37] text-white' },
   archive: { label: 'Lưu trữ đơn vị', cls: 'bg-[#B45309] text-white' },
+  archive_uploader: { label: 'Tải lên chờ duyệt', cls: 'bg-[#0369A1] text-white' },
 };
 
 function generateTempPassword(): string {
@@ -345,16 +347,17 @@ export const CmsUsersPage: React.FC = () => {
           </div>
           <div className="w-full sm:w-3/12 px-2 mb-2 sm:mb-0">
             <label className="block font-semibold mb-1">Vai trò</label>
-            <select
+            <Select
               value={role}
               onChange={(e) => setRole(e.target.value as UserRole)}
               className="w-full h-9 px-2 bg-page-bg border border-border-subtle rounded"
             >
               <option value="contributor">Cộng tác viên</option>
               <option value="archive">Lưu trữ đơn vị (Chỉ Kho lưu trữ)</option>
+              <option value="archive_uploader">Tài khoản tải lên (Chờ admin duyệt)</option>
               <option value="editor">Biên tập viên</option>
               <option value="admin">Admin</option>
-            </select>
+            </Select>
           </div>
           <div className="w-full sm:w-2/12 px-2 flex items-end">
             <button
@@ -426,7 +429,7 @@ export const CmsUsersPage: React.FC = () => {
                     {u.phone || '—'}
                   </td>
                   <td className="py-3 px-4">
-                    <select
+                    <Select
                       value={u.role}
                       disabled={isSelf}
                       onChange={(e) => changeRole(u.id, e.target.value as UserRole)}
@@ -446,7 +449,10 @@ export const CmsUsersPage: React.FC = () => {
                       <option value="archive" className="bg-white text-ink">
                         Lưu trữ đơn vị
                       </option>
-                    </select>
+                      <option value="archive_uploader" className="bg-white text-ink">
+                        Tải lên chờ duyệt
+                      </option>
+                    </Select>
                   </td>
                   <td className="py-3 px-4 text-center">
                     <span

@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   LuCheck,
@@ -511,7 +512,7 @@ export const CmsArticlesPage: React.FC = () => {
           <div className="w-full md:w-5/12 px-2 mb-2 md:mb-0">
             <div className="relative">
               <LuFilter className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5 pointer-events-none" />
-              <select
+              <Select
                 aria-label="Lọc theo loại tin / chuyên mục"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
@@ -525,7 +526,7 @@ export const CmsArticlesPage: React.FC = () => {
                     Chuyên mục: {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -820,7 +821,7 @@ export const CmsArticlesPage: React.FC = () => {
 
                     <div>
                       <label className="block font-bold text-ink mb-1">Chuyên mục</label>
-                      <select
+                      <Select
                         value={categorySlug}
                         onChange={(e) => setCategorySlug(e.target.value)}
                         className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded focus:bg-white focus:border-primary focus:outline-none"
@@ -830,7 +831,7 @@ export const CmsArticlesPage: React.FC = () => {
                             {c.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <ImageUploadField

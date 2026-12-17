@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useState } from 'react';
 import { LuPencil, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
@@ -265,7 +266,7 @@ export const CmsCategoriesPage: React.FC = () => {
               <label className="font-semibold text-ink mr-2">
                 Kiểu bố cục Trang chủ:
               </label>
-              <select
+              <Select
                 value={homeLayout}
                 onChange={(e) =>
                   setHomeLayout(e.target.value as 'column' | 'featured_split')
@@ -276,7 +277,7 @@ export const CmsCategoriesPage: React.FC = () => {
                 <option value="featured_split">
                   Dạng nổi bật (giống Tin tức Quân khu &amp; Sư đoàn)
                 </option>
-              </select>
+              </Select>
             </div>
           )}
         </div>

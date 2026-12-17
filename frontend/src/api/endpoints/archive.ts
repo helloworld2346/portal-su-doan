@@ -34,6 +34,8 @@ export const ARCHIVE_ENDPOINTS = {
     withAuthQuery(`${getApiBase()}/public/archive/items/${id}/download`),
   PREVIEW: (id: number) =>
     withAuthQuery(`${getApiBase()}/public/archive/items/${id}/preview`),
+  PENDING: '/cms/archive/pending',
+  REVIEW_ITEM: (id: number) => `/cms/archive/items/${id}/review`,
   CREATE_FOLDER: '/cms/archive/folders',
   UPLOAD: '/cms/archive/upload',
   UPLOAD_INIT: '/cms/archive/upload/init',
@@ -156,6 +158,19 @@ async function uploadSingleFileChunked(
 export const archiveApi = {
   getTree: async (): Promise<ArchiveTreeResponse> => {
     const res = await httpClient.get<ArchiveTreeResponse>(ARCHIVE_ENDPOINTS.TREE);
+    return res.data;
+  },
+
+  getPendingUploads: async (): Promise<ArchiveItem[]> => {
+    const res = await httpClient.get<ArchiveItem[]>(ARCHIVE_ENDPOINTS.PENDING);
+    return res.data;
+  },
+
+  reviewUpload: async (id: number, approved: boolean): Promise<ArchiveItem> => {
+    const res = await httpClient.post<ArchiveItem>(
+      ARCHIVE_ENDPOINTS.REVIEW_ITEM(id),
+      { approved },
+    );
     return res.data;
   },
 

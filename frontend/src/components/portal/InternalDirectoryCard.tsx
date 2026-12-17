@@ -68,8 +68,8 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({
       <ul className="flex flex-col">
         {activeLinks.length === 0
           ? Array.from({ length: 7 }).map((_, idx) => (
-              <li key={idx} className="mb-2 last:mb-0">
-                <div className="flex items-center px-3.5 py-3.5 min-h-[54px] rounded-md bg-primary/15 border border-primary/10 animate-pulse">
+              <li key={idx} className="mb-1.5 last:mb-0">
+                <div className="flex items-center px-3.5 py-2.5 min-h-[46px] rounded-md bg-primary/15 border border-primary/10 animate-pulse">
                   <div className="mr-3 w-8 h-8 rounded bg-primary/20 flex-shrink-0" />
                   <div className="flex-1">
                     <div className="h-3 bg-primary/20 rounded w-4/5" />
@@ -81,7 +81,7 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({
           const isInternalRoute = link.url.startsWith("/");
           const innerContent = (
             <>
-              <span className="mr-3 w-8 h-8 rounded bg-white/10 flex items-center justify-center text-white group-hover:text-accent flex-shrink-0 transition-colors">
+              <span className="mr-3 w-7 h-7 rounded bg-white/10 flex items-center justify-center text-white group-hover:text-accent flex-shrink-0 transition-colors">
                 {renderLinkIcon(link.title)}
               </span>
               <span className="text-[12.5px] font-bold uppercase tracking-wide text-white group-hover:text-accent leading-snug transition-colors">
@@ -90,10 +90,10 @@ export const InternalDirectoryCard: React.FC<InternalDirectoryCardProps> = ({
             </>
           );
           const tabClass =
-            "group internal-link-tab flex items-center px-3.5 py-3.5 min-h-[54px] rounded-md shadow-sm hover:shadow-md text-white";
+            "group internal-link-tab flex items-center px-3.5 py-2.5 min-h-[46px] rounded-md shadow-sm hover:shadow-md text-white";
 
           return (
-            <li key={link.id} className="mb-2 last:mb-0">
+            <li key={link.id} className="mb-1.5 last:mb-0">
               {isInternalRoute ? (
                 <Link to={link.url} className={tabClass}>
                   {innerContent}

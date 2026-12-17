@@ -41,7 +41,11 @@ type createUserRequest struct {
 }
 
 func isValidRole(r models.UserRole) bool {
-	return r == models.RoleAdmin || r == models.RoleEditor || r == models.RoleContributor || r == models.RoleArchive
+	return r == models.RoleAdmin ||
+		r == models.RoleEditor ||
+		r == models.RoleContributor ||
+		r == models.RoleArchive ||
+		r == models.RoleArchiveUploader
 }
 
 func (h *UserHandler) Create(c *gin.Context) {

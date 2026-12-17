@@ -1,3 +1,4 @@
+import { Select } from '../../components/ui/Select';
 import React, { useState } from 'react';
 import { LuExternalLink, LuPencil, LuPlus, LuTrash2, LuX } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
@@ -245,7 +246,7 @@ export const CmsLinksPage: React.FC = () => {
         <div className="-mx-2 flex flex-wrap mt-3">
           <div className="w-full sm:w-4/12 px-2 mb-2 sm:mb-0">
             <label className="block font-semibold mb-1">Nhóm hệ thống</label>
-            <select
+            <Select
               value={unitGroup}
               onChange={(e) => setUnitGroup(e.target.value)}
               className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded"
@@ -255,7 +256,7 @@ export const CmsLinksPage: React.FC = () => {
                   {g}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div className="w-full sm:w-2/12 px-2">
             <label className="block font-semibold mb-1">Thứ tự hiển thị</label>

@@ -98,6 +98,40 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
     return () => window.cancelAnimationFrame(rafId);
   }, [filteredItems.length, filter, previewItem]);
 
+  if (items.length === 0) {
+    return (
+      <section
+        aria-label="Đang tải đa phương tiện"
+        className="media-section-bg w-full py-12 my-7 text-white border-t border-b border-white/10"
+      >
+        <div className="portal-container mx-auto px-4 animate-pulse">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between pb-6 mb-8 border-b border-white/15">
+            <div className="mb-5 lg:mb-0">
+              <div className="h-3 w-44 rounded bg-white/15 mb-3" />
+              <div className="h-8 w-64 rounded bg-white/20" />
+            </div>
+            <div className="h-11 w-80 max-w-full rounded-md bg-black/35 border border-white/15" />
+          </div>
+          <div className="flex overflow-hidden -mx-3">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="w-[350px] sm:w-[410px] flex-shrink-0 px-3">
+                <div className="rounded-md overflow-hidden bg-black/25 border border-white/15 shadow-xl">
+                  <div className="ratio-3-2 bg-white/10" />
+                  <div className="p-5">
+                    <div className="h-4 w-11/12 rounded bg-white/15 mb-2" />
+                    <div className="h-4 w-3/4 rounded bg-white/15 mb-3" />
+                    <div className="h-3 w-full rounded bg-white/10 mb-1.5" />
+                    <div className="h-3 w-5/6 rounded bg-white/10" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   if (filteredItems.length === 0) return null;
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -146,7 +180,7 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
         aria-label="Đa phương tiện"
         className="media-section-bg w-full py-12 my-7 text-white border-t border-b border-white/10"
       >
-        <div className="max-w-[1300px] mx-auto px-4">
+        <div className="portal-container mx-auto px-4">
           {/* Top Header Bar: Bold Modern Sans Heading + Segmented Glass Filter Tray */}
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between pb-6 mb-8 border-b border-white/15">
             <div className="mb-5 lg:mb-0">

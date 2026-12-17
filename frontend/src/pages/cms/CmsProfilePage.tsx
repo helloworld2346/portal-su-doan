@@ -19,6 +19,7 @@ const ROLE_TEXT: Record<UserRole, string> = {
   editor: 'Biên tập viên',
   contributor: 'Cộng tác viên',
   archive: 'Lưu trữ đơn vị',
+  archive_uploader: 'Tài khoản tải lên chờ duyệt',
 };
 
 function getInitials(name: string): string {

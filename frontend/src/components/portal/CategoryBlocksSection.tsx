@@ -8,6 +8,26 @@ import { MostViewedBox } from './MostViewedBox';
 import { EventBannersStrip } from './EventBannersStrip';
 import { AnniversaryFullBanner } from './AnniversaryFullBanner';
 
+/** Biểu tượng công nghệ (chip mạch điện) dùng chung cho mọi tiêu đề danh mục. */
+const CategoryIcon: React.FC<{ name?: string; slug?: string }> = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="w-[1.05em] h-[1.05em] mr-2 flex-shrink-0 text-primary"
+  >
+    <rect x="7" y="7" width="10" height="10" rx="1.5" />
+    <rect x="10" y="10" width="4" height="4" rx="0.5" fill="currentColor" stroke="none" />
+    <path d="M9.5 7V3.5M14.5 7V3.5M9.5 20.5V17M14.5 20.5V17M7 9.5H3.5M7 14.5H3.5M20.5 9.5H17M20.5 14.5H17" />
+    <circle cx="3.5" cy="3.5" r="0.9" fill="currentColor" stroke="none" />
+    <circle cx="20.5" cy="20.5" r="0.9" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 interface CategoryBlocksSectionProps {
   secondaryFeatured: Article[];
   homeCategories: Array<{
@@ -45,9 +65,10 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
         <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
           <Link
             to={`/chuyen-muc/${group.category.slug}`}
-            className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+            className="inline-flex items-center font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
           >
-            {group.category.name}
+            <CategoryIcon name={group.category.name} slug={group.category.slug} />
+{group.category.name}
           </Link>
           <Link
             to={`/chuyen-muc/${group.category.slug}`}
@@ -107,9 +128,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                 {lead.sapo}
               </p>
               <div className="mt-3 pt-2.5 border-t border-border-subtle/50 flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-primary-dark">
-                  {lead.author_name || 'Ban Biên tập'}
-                </span>
+                <span />
                 <Link
                   to={`/bai-viet/${lead.slug}`}
                   className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
@@ -170,9 +189,10 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
           <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
             <Link
               to={`/chuyen-muc/${group.category.slug}`}
-              className="font-serif text-[16px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+              className="inline-flex items-center font-serif text-[16px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
             >
-              {group.category.name}
+              <CategoryIcon name={group.category.name} slug={group.category.slug} />
+{group.category.name}
             </Link>
             <Link
               to={`/chuyen-muc/${group.category.slug}`}
@@ -273,13 +293,14 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
   return (
     <div>
       {/* UPPER VARIED-RATIO BANDS (1180px centered) */}
-      <div className="max-w-[1300px] mx-auto px-4">
+      <div className="portal-container mx-auto px-4">
         {/* BAND 1 (70% : 30%): Tin nổi bật === Tin mới nhất (borderless) */}
         <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-stretch mb-7">
           <div className="w-full lg:w-[70%] px-3 mb-5 lg:mb-0 flex flex-col">
             <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
               <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
-                <h2 className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
+                <h2 className="inline-flex items-center font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
+                  <CategoryIcon name="Tin nổi bật" />
                   Tin nổi bật
                 </h2>
                 <Link
@@ -358,9 +379,10 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                   <>
                     <Link
                       to={`/chuyen-muc/${cat0.category.slug}`}
-                      className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+                      className="inline-flex items-center font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
                     >
-                      {cat0.category.name}
+                      <CategoryIcon name={cat0.category.name} slug={cat0.category.slug} />
+{cat0.category.name}
                     </Link>
                     <Link
                       to={`/chuyen-muc/${cat0.category.slug}`}
@@ -424,9 +446,7 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                       {cat0.articles[0].sapo}
                     </p>
                     <div className="mt-3 pt-2.5 border-t border-border-subtle/50 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-primary-dark">
-                        {cat0.articles[0].author_name || 'Ban Biên tập'}
-                      </span>
+                      <span />
                       <Link
                         to={`/bai-viet/${cat0.articles[0].slug}`}
                         className="inline-flex items-center text-xs font-semibold text-primary-dark hover:text-primary transition-colors"
@@ -484,16 +504,17 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
       <AnniversaryFullBanner banners={settings.banners} />
 
       {/* LOWER DYNAMIC MAGAZINE BANDS (1180px centered — breaking out of repetitive 7/3 split) */}
-      <div className="max-w-[1300px] mx-auto px-4 pb-6">
+      <div className="portal-container mx-auto px-4 pb-6">
         {/* BAND 3 (FULL-WIDTH 100% — 4-Column Horizontal Strip): Tin tức Quân đội */}
         {cat1 && (
           <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 mb-7">
             <div className="mb-5 border-b-2 border-border-subtle flex items-end justify-between">
               <Link
                 to={`/chuyen-muc/${cat1.category.slug}`}
-                className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+                className="inline-flex items-center font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
               >
-                {cat1.category.name}
+                <CategoryIcon name={cat1.category.name} slug={cat1.category.slug} />
+{cat1.category.name}
               </Link>
               <Link
                 to={`/chuyen-muc/${cat1.category.slug}`}
@@ -564,9 +585,10 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                 <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
                   <Link
                     to={`/chuyen-muc/${cat4.category.slug}`}
-                    className="font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
+                    className="inline-flex items-center font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark hover:text-primary pb-2.5 border-b-[3px] border-primary -mb-[2px] transition-colors"
                   >
-                    {cat4.category.name}
+                    <CategoryIcon name={cat4.category.name} slug={cat4.category.slug} />
+{cat4.category.name}
                   </Link>
                   <Link
                     to={`/chuyen-muc/${cat4.category.slug}`}

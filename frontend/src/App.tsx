@@ -28,7 +28,7 @@ import { CmsSettingsPage } from './pages/cms/CmsSettingsPage';
 import { CmsProfilePage } from './pages/cms/CmsProfilePage';
 
 const SubpageContainer: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="max-w-[1300px] mx-auto px-4 py-6">{children}</div>
+  <div className="portal-container mx-auto px-4 py-6">{children}</div>
 );
 
 const ScrollToTop: React.FC = () => {

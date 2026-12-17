@@ -29,7 +29,7 @@ export const VisitorStatsBar: React.FC<{ stats?: VisitorStats }> = ({
       aria-label="Thống kê truy cập"
       className="w-full bg-[#EAF1F6] border-t border-border-subtle mt-8"
     >
-      <div className="max-w-[1300px] mx-auto px-4 py-4">
+      <div className="portal-container mx-auto px-4 py-4">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
           {/* Left Title */}
           <div className="flex items-center mb-3 lg:mb-0">

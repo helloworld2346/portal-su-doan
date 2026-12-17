@@ -46,7 +46,7 @@ export const SloganMarquee: React.FC<SloganMarqueeProps> = ({ slogan }) => {
 
   return (
     <div className="bg-white border-b border-border-subtle">
-      <div className="max-w-[1300px] mx-auto px-4 h-9 flex items-center justify-between">
+      <div className="portal-container mx-auto px-4 h-9 flex items-center justify-between">
         {/* Left: Marquee (red text + gold star separators, soft fade on right edge) */}
         <div className="relative flex-1 min-w-0 pr-4">
           <div className="marquee-wrapper w-full">

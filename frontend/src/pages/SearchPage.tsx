@@ -1,3 +1,4 @@
+import { Select } from '../components/ui/Select';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { LuClock, LuEye, LuRotateCcw, LuSearch } from 'react-icons/lu';
@@ -154,7 +155,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
             >
               Chuyên mục
             </label>
-            <select
+            <Select
               id="search-page-cat"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -166,7 +167,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({ homeData }) => {
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="w-1/2 sm:w-4/12 md:w-2/12 px-2 mb-3 md:mb-0">

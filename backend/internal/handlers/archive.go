@@ -42,16 +42,24 @@ type archiveBreadcrumb struct {
 }
 
 func (h *ArchiveHandler) canReadItem(user *models.User, item *models.ArchiveItem) bool {
-	if item == nil || !item.IsPrivate {
-		return true
-	}
-	if user == nil {
+	if item == nil {
 		return false
 	}
-	if user.Role == models.RoleAdmin {
+	if user != nil && user.Role == models.RoleAdmin {
 		return true
 	}
-	return item.OwnerID != nil && *item.OwnerID == user.ID
+	if item.IsPrivate {
+		if user == nil || user.Role == models.RoleArchiveUploader {
+			return false
+		}
+		return item.OwnerID != nil && *item.OwnerID == user.ID
+	}
+	if item.ApprovalStatus == "" || item.ApprovalStatus == models.ArchiveApprovalApproved {
+		return true
+	}
+	return user != nil &&
+		user.Role == models.RoleArchiveUploader &&
+		item.UploadedByID == user.ID
 }
 
 func (h *ArchiveHandler) canWriteFolder(user *models.User, folder *models.ArchiveItem) bool {
@@ -69,6 +77,23 @@ func (h *ArchiveHandler) canWriteFolder(user *models.User, folder *models.Archiv
 	return folder.OwnerID != nil && *folder.OwnerID == user.ID
 }
 
+func (h *ArchiveHandler) canUploadToFolder(user *models.User, folder *models.ArchiveItem) bool {
+	if user == nil {
+		return false
+	}
+	if user.Role == models.RoleAdmin {
+		return true
+	}
+	if user.Role == models.RoleArchiveUploader {
+		return folder == nil || !folder.IsPrivate
+	}
+	return user.Role == models.RoleArchive &&
+		folder != nil &&
+		folder.IsPrivate &&
+		folder.OwnerID != nil &&
+		*folder.OwnerID == user.ID
+}
+
 func (h *ArchiveHandler) scopeReadable(q *gorm.DB, user *models.User) *gorm.DB {
 	if user == nil {
 		return q.Where("is_private = ?", false)
@@ -76,7 +101,36 @@ func (h *ArchiveHandler) scopeReadable(q *gorm.DB, user *models.User) *gorm.DB {
 	if user.Role == models.RoleAdmin {
 		return q
 	}
+	if user.Role == models.RoleArchiveUploader {
+		return q.Where("is_private = ?", false)
+	}
 	return q.Where("is_private = ? OR owner_id = ?", false, user.ID)
+}
+
+func (h *ArchiveHandler) scopeVisibleItems(q *gorm.DB, user *models.User) *gorm.DB {
+	if user != nil && user.Role == models.RoleAdmin {
+		return q
+	}
+	if user != nil && user.Role == models.RoleArchiveUploader {
+		return q.Where(
+			"is_folder = ? OR approval_status = ? OR approval_status = ? OR (uploaded_by_id = ? AND approval_status IN ?)",
+			true,
+			models.ArchiveApprovalApproved,
+			"",
+			user.ID,
+			[]string{models.ArchiveApprovalPending, models.ArchiveApprovalRejected},
+		)
+	}
+	return q.Where(
+		"is_folder = ? OR approval_status = ? OR approval_status = ?",
+		true,
+		models.ArchiveApprovalApproved,
+		"",
+	)
+}
+
+func (h *ArchiveHandler) pendingArchiveDir() string {
+	return filepath.Clean(filepath.Join(h.Cfg.UploadDir, "..", "archive-pending"))
 }
 
 var privateRootMu sync.Mutex
@@ -173,9 +227,20 @@ func (h *ArchiveHandler) GetTree(c *gin.Context) {
 	}
 
 	statsScope().Where("is_folder = ?", true).Count(&totalFolders)
-	statsScope().Where("is_folder = ?", false).Count(&totalFiles)
-	statsScope().Where("is_folder = ?", false).Select("COALESCE(SUM(file_size), 0)").Scan(&totalSize)
-	statsScope().Where("is_folder = ?", false).Select("COALESCE(SUM(download_count), 0)").Scan(&totalDownloads)
+	statsScope().
+		Where("is_folder = ?", false).
+		Where("approval_status = ? OR approval_status = ?", models.ArchiveApprovalApproved, "").
+		Count(&totalFiles)
+	statsScope().
+		Where("is_folder = ?", false).
+		Where("approval_status = ? OR approval_status = ?", models.ArchiveApprovalApproved, "").
+		Select("COALESCE(SUM(file_size), 0)").
+		Scan(&totalSize)
+	statsScope().
+		Where("is_folder = ?", false).
+		Where("approval_status = ? OR approval_status = ?", models.ArchiveApprovalApproved, "").
+		Select("COALESCE(SUM(download_count), 0)").
+		Scan(&totalDownloads)
 
 	c.JSON(http.StatusOK, gin.H{
 		"folders": folders,
@@ -239,7 +304,10 @@ func (h *ArchiveHandler) ListItems(c *gin.Context) {
 		breadcrumbs = h.buildBreadcrumbs(folder.ID)
 	}
 
-	query := h.scopeReadable(h.DB.Model(&models.ArchiveItem{}), user)
+	query := h.scopeVisibleItems(
+		h.scopeReadable(h.DB.Model(&models.ArchiveItem{}), user),
+		user,
+	)
 	if q != "" {
 		like := "%" + q + "%"
 		query = query.Where("name ILIKE ?", like)
@@ -277,7 +345,10 @@ func (h *ArchiveHandler) computeFolderSizes() map[uint]int64 {
 		FileSize int64
 	}
 	var all []liteRow
-	h.DB.Model(&models.ArchiveItem{}).Select("id, parent_id, is_folder, file_size").Find(&all)
+	h.DB.Model(&models.ArchiveItem{}).
+		Select("id, parent_id, is_folder, file_size").
+		Where("is_folder = ? OR approval_status = ? OR approval_status = ?", true, models.ArchiveApprovalApproved, "").
+		Find(&all)
 
 	parentOf := make(map[uint]*uint, len(all))
 	for _, r := range all {
@@ -333,12 +404,13 @@ func (h *ArchiveHandler) DownloadItem(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tệp tin"})
 		return
 	}
-	if !h.canReadItem(middleware.CurrentUser(c), &item) {
+	user := middleware.CurrentUser(c)
+	if !h.canReadItem(user, &item) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải tài liệu riêng tư này"})
 		return
 	}
 	if item.IsFolder {
-		h.streamFolderZip(c, item)
+		h.streamFolderZip(c, item, user)
 		return
 	}
 	if item.FilePath == "" {
@@ -364,7 +436,7 @@ func (h *ArchiveHandler) DownloadItem(c *gin.Context) {
 }
 
 // streamFolderZip streams a folder and all its descendants as an uncompressed .zip archive for maximum LAN speed.
-func (h *ArchiveHandler) streamFolderZip(c *gin.Context, folder models.ArchiveItem) {
+func (h *ArchiveHandler) streamFolderZip(c *gin.Context, folder models.ArchiveItem, user *models.User) {
 	zipName := folder.Name + ".zip"
 	encodedName := url.PathEscape(zipName)
 	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"; filename*=UTF-8''%s`, zipName, encodedName))
@@ -377,7 +449,10 @@ func (h *ArchiveHandler) streamFolderZip(c *gin.Context, folder models.ArchiveIt
 	var addFolderToZip func(parentID uint, relPrefix string)
 	addFolderToZip = func(parentID uint, relPrefix string) {
 		var children []models.ArchiveItem
-		h.DB.Where("parent_id = ?", parentID).Order("is_folder DESC, name ASC").Find(&children)
+		h.scopeVisibleItems(
+			h.scopeReadable(h.DB.Model(&models.ArchiveItem{}), user),
+			user,
+		).Where("parent_id = ?", parentID).Order("is_folder DESC, name ASC").Find(&children)
 		for _, child := range children {
 			entryPath := filepath.ToSlash(filepath.Join(relPrefix, child.Name))
 			if child.IsFolder {
@@ -512,6 +587,107 @@ func (h *ArchiveHandler) CreateFolder(c *gin.Context) {
 	c.JSON(http.StatusCreated, folder)
 }
 
+// ListPendingUploads returns archive submissions that still need an admin decision.
+func (h *ArchiveHandler) ListPendingUploads(c *gin.Context) {
+	var items []models.ArchiveItem
+	if err := h.DB.
+		Where("is_folder = ? AND approval_status IN ?", false, []string{
+			models.ArchiveApprovalPending,
+			models.ArchiveApprovalRejected,
+		}).
+		Order("created_at ASC").
+		Find(&items).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tải danh sách tài liệu chờ duyệt"})
+		return
+	}
+	c.JSON(http.StatusOK, items)
+}
+
+type reviewArchiveUploadRequest struct {
+	Approved *bool `json:"approved"`
+}
+
+// ReviewUpload approves a staged upload or keeps it hidden as rejected.
+func (h *ArchiveHandler) ReviewUpload(c *gin.Context) {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "ID không hợp lệ"})
+		return
+	}
+	var req reviewArchiveUploadRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.Approved == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Lựa chọn duyệt tài liệu không hợp lệ"})
+		return
+	}
+
+	var item models.ArchiveItem
+	if err := h.DB.First(&item, uint(id)).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tài liệu"})
+		return
+	}
+	if item.IsFolder ||
+		(item.ApprovalStatus != models.ArchiveApprovalPending &&
+			item.ApprovalStatus != models.ArchiveApprovalRejected) {
+		c.JSON(http.StatusConflict, gin.H{"error": "Tài liệu không còn ở trạng thái chờ duyệt"})
+		return
+	}
+
+	action := "reject"
+	if *req.Approved {
+		previousStatus := item.ApprovalStatus
+		if _, err := os.Stat(item.FilePath); err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Không tìm thấy tệp chờ duyệt trên máy chủ"})
+			return
+		}
+		now := time.Now()
+		relDir := filepath.Join("archive", now.Format("2006"), now.Format("01"))
+		publicDir := filepath.Join(h.Cfg.UploadDir, relDir)
+		if err := os.MkdirAll(publicDir, 0o755); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo thư mục lưu trữ công khai"})
+			return
+		}
+		publishedPath := filepath.Join(
+			publicDir,
+			fmt.Sprintf("%s%s", uuid.New().String(), strings.ToLower(filepath.Ext(item.Name))),
+		)
+		stagedPath := item.FilePath
+		if err := os.Rename(stagedPath, publishedPath); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể công bố tệp đã duyệt"})
+			return
+		}
+		item.FilePath = publishedPath
+		item.FileURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, filepath.Base(publishedPath)))
+		item.ApprovalStatus = models.ArchiveApprovalApproved
+		if err := h.DB.Save(&item).Error; err != nil {
+			item.FilePath = stagedPath
+			item.FileURL = ""
+			item.ApprovalStatus = previousStatus
+			_ = os.Rename(publishedPath, stagedPath)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể cập nhật trạng thái tài liệu đã duyệt"})
+			return
+		}
+		action = "approve"
+	} else {
+		item.ApprovalStatus = models.ArchiveApprovalRejected
+		item.FileURL = ""
+		if err := h.DB.Save(&item).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể cập nhật trạng thái từ chối"})
+			return
+		}
+	}
+
+	RecordAudit(
+		h.DB,
+		c,
+		nil,
+		action,
+		"archive",
+		fmt.Sprint(item.ID),
+		fmt.Sprintf("%s tài liệu lưu trữ: %s", action, item.Name),
+	)
+	c.JSON(http.StatusOK, item)
+}
+
 // UploadFiles streams one or more files (up to 2 GB each) directly to ./uploads/archive/YYYY/MM/.
 func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxArchiveUploadBytes+10<<20)
@@ -525,20 +701,23 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 	var parentID *uint
 	var parentFolder *models.ArchiveItem
 	if pidStr := strings.TrimSpace(c.Query("parent_id")); pidStr != "" && pidStr != "0" && pidStr != "root" {
-		if pid, err := strconv.ParseUint(pidStr, 10, 64); err == nil {
-			u := uint(pid)
-			var parent models.ArchiveItem
-			if err := h.DB.First(&parent, u).Error; err != nil || !parent.IsFolder {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích không tồn tại"})
-				return
-			}
-			parentID = &u
-			parentFolder = &parent
+		pid, err := strconv.ParseUint(pidStr, 10, 64)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "parent_id không hợp lệ"})
+			return
 		}
+		u := uint(pid)
+		var parent models.ArchiveItem
+		if err := h.DB.First(&parent, u).Error; err != nil || !parent.IsFolder {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích không tồn tại"})
+			return
+		}
+		parentID = &u
+		parentFolder = &parent
 	}
 
 	user := middleware.CurrentUser(c)
-	if !h.canWriteFolder(user, parentFolder) {
+	if !h.canUploadToFolder(user, parentFolder) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Bạn không có quyền tải tệp lên thư mục này"})
 		return
 	}
@@ -557,10 +736,18 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 		uploaderName = user.FullName
 	}
 
+	isPending := user.Role == models.RoleArchiveUploader
 	now := time.Now()
 	relDir := filepath.Join("archive", now.Format("2006"), now.Format("01"))
 	absDir := filepath.Join(h.Cfg.UploadDir, relDir)
-	if err := os.MkdirAll(absDir, 0o755); err != nil {
+	if isPending {
+		absDir = h.pendingArchiveDir()
+	}
+	dirPerm := os.FileMode(0o755)
+	if isPending {
+		dirPerm = 0o700
+	}
+	if err := os.MkdirAll(absDir, dirPerm); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Không thể tạo thư mục lưu trữ trên máy chủ"})
 		return
 	}
@@ -584,10 +771,14 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 			_ = part.Close()
 			pidStr := strings.TrimSpace(string(b))
 			if pidStr != "" && pidStr != "0" && pidStr != "root" {
-				if pid, err := strconv.ParseUint(pidStr, 10, 64); err == nil {
-					u := uint(pid)
-					parentID = &u
+				pid, err := strconv.ParseUint(pidStr, 10, 64)
+				if err != nil || parentID == nil || uint(pid) != *parentID {
+					c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích trong dữ liệu tải lên không khớp"})
+					return
 				}
+			} else if parentID != nil {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Thư mục đích trong dữ liệu tải lên không khớp"})
+				return
 			}
 			continue
 		}
@@ -612,7 +803,10 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 		ext := strings.ToLower(filepath.Ext(origName))
 		diskName := fmt.Sprintf("%s%s", uuid.New().String(), ext)
 		diskPath := filepath.Join(absDir, diskName)
-		publicURL := "/uploads/" + filepath.ToSlash(filepath.Join(relDir, diskName))
+		publicURL := ""
+		if !isPending {
+			publicURL = "/uploads/" + filepath.ToSlash(filepath.Join(relDir, diskName))
+		}
 
 		dst, err := os.Create(diskPath)
 		if err != nil {
@@ -651,8 +845,12 @@ func (h *ArchiveHandler) UploadFiles(c *gin.Context) {
 			DownloadCount:  0,
 			UploadedByID:   uploaderID,
 			UploadedByName: uploaderName,
+			ApprovalStatus: models.ArchiveApprovalApproved,
 			IsPrivate:      isPrivate,
 			OwnerID:        ownerID,
+		}
+		if isPending {
+			item.ApprovalStatus = models.ArchiveApprovalPending
 		}
 		if err := h.DB.Create(&item).Error; err != nil {
 			_ = os.Remove(diskPath)

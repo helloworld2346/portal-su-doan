@@ -1,3 +1,4 @@
+import { Select } from "../components/ui/Select";
 import React, {
   useCallback,
   useEffect,
@@ -5,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   LuArchive,
   LuArrowUp,
@@ -33,7 +34,7 @@ import { archiveApi } from "../api";
 import { useAppStore } from "../context/AppStoreContext";
 import { ConfirmModal } from "../components/cms/ConfirmModal";
 import { FileExplorerIcon } from "../components/archive/FileExplorerIcon";
-import { ArchiveBreadcrumb, ArchiveItem, ArchiveStats } from "../types";
+import { ArchiveBreadcrumb, ArchiveItem, ArchiveStats, MenuItem } from "../types";
 import { formatArticleDateTime } from "../utils/format";
 
 function normalizeDisplayName(name: string): string {
@@ -96,7 +97,7 @@ function buildFolderTree(folders: ArchiveItem[]): TreeNode[] {
 }
 
 export const ArchivePage: React.FC = () => {
-  const { currentUser } = useAppStore();
+  const { currentUser, menus } = useAppStore();
 
   const [folders, setFolders] = useState<ArchiveItem[]>([]);
   const [stats, setStats] = useState<ArchiveStats>({
@@ -105,9 +106,74 @@ export const ArchivePage: React.FC = () => {
     total_size: 0,
     total_downloads: 0,
   });
-  const [items, setItems] = useState<ArchiveItem[]>([]);
+  const [rawItems, setItems] = useState<ArchiveItem[]>([]);
   const [breadcrumbs, setBreadcrumbs] = useState<ArchiveBreadcrumb[]>([]);
   const [currentFolderId, setCurrentFolderId] = useState<number | null>(null);
+  // Chế độ "thu hẹp" khi vào từ tab menu: /kho-luu-tru?thu-muc=Huấn luyện/Ngành Tham mưu
+  const [searchParams] = useSearchParams();
+  const folderParam = searchParams.get("thu-muc");
+  const scoped = Boolean(folderParam);
+  const [scopeRootId, setScopeRootId] = useState<number | null>(null);
+  const [treeLoaded, setTreeLoaded] = useState(false);
+  const appliedFolderParamRef = useRef<string | null>(null);
+
+  // Thư mục tạo từ tab "Kho lưu trữ" trong CMS chỉ hiển thị khi vào từ tab đó,
+  // ẩn khỏi giao diện /kho-luu-tru thông thường (cây thư mục và danh sách nội dung).
+  const hiddenFolderIds = useMemo(() => {
+    const hidden = new Set<number>();
+    if (scoped) return hidden;
+    const paths: string[] = [];
+    const walk = (list: MenuItem[]) => {
+      list.forEach((m) => {
+        const url = m.url || "";
+        const idx = url.indexOf("thu-muc=");
+        if (url.indexOf("/kho-luu-tru") === 0 && idx >= 0) {
+          try {
+            paths.push(decodeURIComponent(url.slice(idx + 8)));
+          } catch {
+            // ignore malformed url
+          }
+        }
+        if (m.children) walk(m.children);
+      });
+    };
+    walk(menus);
+    const rootNames = new Set<string>();
+    paths.forEach((p) => {
+      const first = normalizeDisplayName(p.split("/")[0].trim());
+      if (first) rootNames.add(first);
+    });
+    folders.forEach((f) => {
+      if (f.parent_id === null && rootNames.has(normalizeDisplayName(f.name))) {
+        hidden.add(f.id);
+      }
+    });
+    let changed = hidden.size > 0;
+    while (changed) {
+      changed = false;
+      folders.forEach((f) => {
+        if (f.parent_id !== null && hidden.has(f.parent_id) && !hidden.has(f.id)) {
+          hidden.add(f.id);
+          changed = true;
+        }
+      });
+    }
+    return hidden;
+  }, [menus, folders, scoped]);
+  const visibleFolders = useMemo(
+    () =>
+      hiddenFolderIds.size > 0
+        ? folders.filter((f) => !hiddenFolderIds.has(f.id))
+        : folders,
+    [folders, hiddenFolderIds],
+  );
+  const items = useMemo(
+    () =>
+      hiddenFolderIds.size > 0
+        ? rawItems.filter((i) => !(i.is_folder && hiddenFolderIds.has(i.id)))
+        : rawItems,
+    [rawItems, hiddenFolderIds],
+  );
 
   const currentFolder = useMemo(
     () =>
@@ -125,6 +191,37 @@ export const ArchivePage: React.FC = () => {
     }
     return currentUser.role === "editor";
   }, [currentUser, currentFolder]);
+  const canUpload = useMemo(() => {
+    if (!currentUser) return false;
+    if (currentUser.role === "admin") return true;
+    if (currentFolder?.is_private) {
+      return (
+        currentUser.role === "archive" &&
+        currentFolder.owner_id === currentUser.id
+      );
+    }
+    return currentUser.role === "archive_uploader";
+  }, [currentUser, currentFolder]);
+  const renderApprovalBadge = (item: ArchiveItem) => {
+    if (
+      item.is_folder ||
+      !item.approval_status ||
+      item.approval_status === "approved"
+    ) {
+      return null;
+    }
+    return (
+      <span
+        className={`ml-2 inline-flex flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+          item.approval_status === "rejected"
+            ? "bg-[#FEF2F2] text-[#991B1B]"
+            : "bg-[#FFFBEB] text-[#92400E]"
+        }`}
+      >
+        {item.approval_status === "rejected" ? "Bị từ chối" : "Chờ duyệt"}
+      </span>
+    );
+  };
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
   const [publicExpanded, setPublicExpanded] = useState(true);
   const [selectedItem, setSelectedItem] = useState<ArchiveItem | null>(null);
@@ -146,6 +243,11 @@ export const ArchivePage: React.FC = () => {
   const [dragOver, setDragOver] = useState(false);
   const [toast, setToast] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [pendingUploads, setPendingUploads] = useState<ArchiveItem[]>([]);
+  const [pendingError, setPendingError] = useState("");
+  const [reviewingUploadId, setReviewingUploadId] = useState<number | null>(
+    null,
+  );
 
   // Modals & Explorer States
   const [newFolderModalOpen, setNewFolderModalOpen] = useState(false);
@@ -296,7 +398,7 @@ export const ArchivePage: React.FC = () => {
 
   // Upload a folder selected via <input webkitdirectory> preserving its folder structure
   const handleUploadFolderInput = async (fileList: FileList) => {
-    if (!canManage || fileList.length === 0) return;
+    if (!canManage || !canUpload || fileList.length === 0) return;
     const files = Array.from(fileList);
     setUploading(true);
     setUploadProgress(0);
@@ -395,10 +497,18 @@ export const ArchivePage: React.FC = () => {
       setStats(data.stats);
     } catch {
       // ignore
+    } finally {
+      setTreeLoaded(true);
     }
   }, []);
 
   const loadItems = useCallback(async () => {
+    // Đang ở chế độ thu hẹp nhưng chưa xác định được thư mục gốc: không hiển thị thư mục khác
+    if (scoped && scopeRootId === null) {
+      setItems([]);
+      setBreadcrumbs([]);
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
     try {
@@ -418,7 +528,28 @@ export const ArchivePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentFolderId, debouncedSearch, sortField, sortOrder]);
+  }, [
+    currentFolderId,
+    debouncedSearch,
+    sortField,
+    sortOrder,
+    scoped,
+    scopeRootId,
+  ]);
+
+  const loadPendingUploads = useCallback(async () => {
+    if (currentUser?.role !== "admin") {
+      setPendingUploads([]);
+      setPendingError("");
+      return;
+    }
+    try {
+      setPendingError("");
+      setPendingUploads(await archiveApi.getPendingUploads());
+    } catch {
+      setPendingError("Không thể tải danh sách tài liệu cần duyệt.");
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     loadTree();
@@ -428,16 +559,161 @@ export const ArchivePage: React.FC = () => {
     loadItems();
   }, [loadItems]);
 
-  const publicFolderTree = useMemo(
-    () => buildFolderTree(folders.filter((f) => !f.is_private)),
-    [folders],
+  useEffect(() => {
+    loadPendingUploads();
+  }, [loadPendingUploads]);
+
+  const reviewPendingUpload = async (
+    item: ArchiveItem,
+    approved: boolean,
+  ) => {
+    setReviewingUploadId(item.id);
+    setPendingError("");
+    try {
+      await archiveApi.reviewUpload(item.id, approved);
+      showToast(
+        approved
+          ? `Đã duyệt tệp "${item.name}".`
+          : `Đã từ chối tệp "${item.name}".`,
+      );
+      await Promise.all([loadPendingUploads(), loadTree(), loadItems()]);
+    } catch (err: unknown) {
+      const apiError = (err as { response?: { data?: { error?: string } } })
+        ?.response?.data?.error;
+      setPendingError(
+        apiError || "Không thể cập nhật trạng thái duyệt tài liệu.",
+      );
+    } finally {
+      setReviewingUploadId(null);
+    }
+  };
+
+  const getFolderPath = (folderId: number | null): string => {
+    const segments: string[] = [];
+    const visited = new Set<number>();
+    let currentId = folderId;
+    while (currentId !== null && !visited.has(currentId)) {
+      visited.add(currentId);
+      const folder = folders.find((item) => item.id === currentId);
+      if (!folder) break;
+      segments.unshift(folder.name);
+      currentId = folder.parent_id;
+    }
+    return segments.length > 0 ? segments.join(" / ") : "Dữ liệu dùng chung";
+  };
+
+  // Mở sẵn thư mục theo menu và khoá phạm vi hiển thị vào thư mục đó
+  useEffect(() => {
+    if (!folderParam) {
+      if (appliedFolderParamRef.current !== null) {
+        appliedFolderParamRef.current = null;
+        setScopeRootId(null);
+        setCurrentFolderId(null);
+      }
+      return;
+    }
+    if (!treeLoaded) return;
+    if (appliedFolderParamRef.current === folderParam) return;
+    appliedFolderParamRef.current = folderParam;
+    let parentId: number | null = null;
+    let found: ArchiveItem | null = null;
+    let first: ArchiveItem | null = null;
+    const pathIds: number[] = [];
+    for (const segment of folderParam.split("/")) {
+      const name = normalizeDisplayName(segment.trim());
+      if (!name) continue;
+      const match: ArchiveItem | undefined = folders.find(
+        (f) =>
+          !f.is_private &&
+          f.parent_id === parentId && normalizeDisplayName(f.name) === name,
+      );
+      if (!match) {
+        found = null;
+        break;
+      }
+      found = match;
+      if (!first) first = match;
+      pathIds.push(match.id);
+      parentId = match.id;
+    }
+    setSearch("");
+    setDebouncedSearch("");
+    if (found && first) {
+      // Thư mục cha cấp cao nhất làm gốc cây; mở thẳng thư mục của tab
+      setScopeRootId(first.id);
+      setCurrentFolderId(found.id);
+      setExpandedIds((prev) => {
+        const next = { ...prev };
+        pathIds.forEach((id) => {
+          next[id] = true;
+        });
+        return next;
+      });
+    } else {
+      setScopeRootId(null);
+      setItems([]);
+      setBreadcrumbs([]);
+      setLoading(false);
+    }
+  }, [folderParam, folders, treeLoaded]);
+
+  const scopeFolder = useMemo(
+    () =>
+      scopeRootId !== null
+        ? folders.find((f) => f.id === scopeRootId) || null
+        : null,
+    [folders, scopeRootId],
   );
+  const visibleBreadcrumbs = useMemo(() => {
+    if (scopeRootId === null) return breadcrumbs;
+    const idx = breadcrumbs.findIndex((b) => b.id === scopeRootId);
+    return idx >= 0 ? breadcrumbs.slice(idx + 1) : breadcrumbs;
+  }, [breadcrumbs, scopeRootId]);
+
+  const publicFolderTree = useMemo(
+    () => buildFolderTree(visibleFolders.filter((f) => !f.is_private)),
+    [visibleFolders],
+  );
+  // Chỉ giữ nhánh đúng theo đường dẫn tab, không đưa các tab ngang hàng vào cây.
+  const scopedFolderTree = useMemo(() => {
+    if (scopeRootId === null || !folderParam) return [] as TreeNode[];
+    const segments = folderParam
+      .split('/')
+      .map((segment) => normalizeDisplayName(segment.trim()))
+      .filter(Boolean);
+    let candidates = buildFolderTree(
+      folders.filter((folder) => !folder.is_private),
+    );
+    const pathNodes: TreeNode[] = [];
+    for (const segment of segments) {
+      const node = candidates.find(
+        (candidate) => normalizeDisplayName(candidate.name) === segment,
+      );
+      if (!node) return [];
+      pathNodes.push(node);
+      candidates = node.children;
+    }
+    if (pathNodes.length === 0 || pathNodes[0].id !== scopeRootId) return [];
+
+    let branch: TreeNode = {
+      ...pathNodes[pathNodes.length - 1],
+      children: [],
+    };
+    for (let index = pathNodes.length - 2; index >= 0; index -= 1) {
+      branch = { ...pathNodes[index], children: [branch] };
+    }
+    return [branch];
+  }, [folderParam, folders, scopeRootId]);
   const privateFolderTree = useMemo(
-    () => buildFolderTree(folders.filter((f) => Boolean(f.is_private))),
-    [folders],
+    () => buildFolderTree(visibleFolders.filter((f) => Boolean(f.is_private))),
+    [visibleFolders],
   );
 
-  const openFolder = (folderId: number | null) => {
+  const openFolder = (folderIdInput: number | null) => {
+    const folderId =
+      folderIdInput === null && scopeRootId !== null
+        ? scopeRootId
+        : folderIdInput;
     setSearch("");
     setDebouncedSearch("");
     setCurrentFolderId(folderId);
@@ -505,7 +781,7 @@ export const ArchivePage: React.FC = () => {
   };
 
   const handleUploadFiles = async (fileList: FileList | File[]) => {
-    if (!canManage) return;
+    if (!canUpload) return;
     const files = Array.from(fileList);
     if (files.length === 0) return;
 
@@ -533,7 +809,11 @@ export const ArchivePage: React.FC = () => {
         ctrl.signal,
         waitWhilePaused,
       );
-      showToast(`Đã tải lên thành công ${files.length} tệp tin.`);
+      showToast(
+        currentUser?.role === "archive_uploader"
+          ? `Đã gửi ${files.length} tệp lên admin xét duyệt.`
+          : `Đã tải lên thành công ${files.length} tệp tin.`,
+      );
       await Promise.all([loadTree(), loadItems()]);
     } catch (err: unknown) {
       const errName = (err as { name?: string })?.name;
@@ -715,7 +995,9 @@ export const ArchivePage: React.FC = () => {
             </div>
           </div>
 
-          <div className="-mx-1.5 flex flex-wrap items-center">
+          <div
+            className={`${scoped ? "hidden " : ""}-mx-1.5 flex flex-wrap items-center`}
+          >
             <div className="px-1.5 mb-2 sm:mb-0">
               <div className="px-3.5 py-2 rounded bg-white/10 border border-white/15 text-center min-w-[84px]">
                 <div className="text-base font-extrabold text-accent tabular-nums">
@@ -780,6 +1062,97 @@ export const ArchivePage: React.FC = () => {
         </div>
       )}
 
+      {currentUser?.role === "admin" &&
+        (pendingUploads.length > 0 || pendingError) && (
+          <section className="bg-white border border-border-subtle rounded-md shadow-sm p-4">
+            <div className="flex items-start justify-between mb-2">
+              <div>
+                <h2 className="text-sm font-bold text-ink">
+                  Tài liệu gửi lên chờ duyệt
+                  <span className="ml-2 text-xs font-semibold text-ink-muted tabular-nums">
+                    ({pendingUploads.length})
+                  </span>
+                </h2>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Tệp chưa được duyệt không hiển thị công khai.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={loadPendingUploads}
+                className="inline-flex items-center px-2.5 py-1.5 rounded border border-border-subtle bg-white hover:bg-page-bg text-xs font-semibold text-ink"
+              >
+                <LuRefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                Làm mới
+              </button>
+            </div>
+            {pendingError && (
+              <p role="alert" className="py-2 text-xs font-semibold text-[#B91C1C]">
+                {pendingError}
+              </p>
+            )}
+            {pendingUploads.length > 0 && (
+              <div className="divide-y divide-border-subtle/70">
+                {pendingUploads.map((item) => (
+                  <div
+                    key={item.id}
+                    className="py-2.5 flex flex-wrap items-center justify-between"
+                  >
+                    <div className="min-w-0 mr-4">
+                      <div className="flex flex-wrap items-center">
+                        <span className="font-semibold text-sm text-ink break-all">
+                          {item.name}
+                        </span>
+                        <span
+                          className={`ml-2 px-2 py-0.5 rounded text-[10px] font-bold ${
+                            item.approval_status === "rejected"
+                              ? "bg-[#FEF2F2] text-[#991B1B]"
+                              : "bg-[#FFFBEB] text-[#92400E]"
+                          }`}
+                        >
+                          {item.approval_status === "rejected"
+                            ? "Bị từ chối"
+                            : "Chờ duyệt"}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-ink-muted">
+                        {item.uploaded_by_name || "Tài khoản upload"}
+                        {" · "}
+                        {getFolderPath(item.parent_id)}
+                        {" · "}
+                        {formatFileSize(item.file_size)}
+                      </div>
+                    </div>
+                    <div className="flex items-center mt-2 sm:mt-0">
+                      <button
+                        type="button"
+                        disabled={reviewingUploadId === item.id}
+                        onClick={() => reviewPendingUpload(item, true)}
+                        className="inline-flex items-center px-3 py-1.5 mr-2 rounded bg-[#1F5B37] hover:bg-[#174429] text-white text-xs font-bold disabled:opacity-60"
+                      >
+                        <LuCheck className="w-3.5 h-3.5 mr-1" />
+                        Duyệt
+                      </button>
+                      <button
+                        type="button"
+                        disabled={
+                          reviewingUploadId === item.id ||
+                          item.approval_status === "rejected"
+                        }
+                        onClick={() => reviewPendingUpload(item, false)}
+                        className="inline-flex items-center px-3 py-1.5 rounded border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#B91C1C] hover:text-white text-[#B91C1C] text-xs font-bold disabled:opacity-50"
+                      >
+                        <LuX className="w-3.5 h-3.5 mr-1" />
+                        Từ chối
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
       {/* Main Explorer Shell */}
       <div className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm overflow-hidden">
         {/* Top Action Toolbar */}
@@ -787,37 +1160,34 @@ export const ArchivePage: React.FC = () => {
           {/* Left Action Buttons */}
           <div className="flex flex-wrap items-center mb-2 lg:mb-0">
             {canManage && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewFolderParentId(currentFolderId);
-                    setNewFolderName("");
-                    setNewFolderModalOpen(true);
-                  }}
-                  className="inline-flex items-center px-3 py-1.5 mr-2 mb-1 sm:mb-0 rounded bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-colors"
-                >
-                  <LuFolderPlus className="w-3.5 h-3.5 mr-1.5" />
-                  Thư mục mới
-                </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNewFolderParentId(currentFolderId);
+                  setNewFolderName("");
+                  setNewFolderModalOpen(true);
+                }}
+                className="inline-flex items-center px-3 py-1.5 mr-2 mb-2 rounded bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-colors"
+              >
+                <LuFolderPlus className="w-3.5 h-3.5 mr-1.5" />
+                Thư mục mới
+              </button>
+            )}
 
+            {canUpload && (
+              <>
                 <button
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center px-3 py-1.5 mr-2 mb-1 sm:mb-0 rounded bg-[#1F5B37] hover:bg-[#174429] text-white text-xs font-bold transition-colors disabled:opacity-60"
+                  className="inline-flex items-center px-3 py-1.5 mr-2 mb-2 rounded bg-[#1F5B37] hover:bg-[#174429] text-white text-xs font-bold transition-colors disabled:opacity-60"
                 >
                   <LuUpload className="w-3.5 h-3.5 mr-1.5" />
-                  {uploading ? `Đang tải (${uploadProgress}%)` : "Tải tệp lên"}
-                </button>
-                <button
-                  type="button"
-                  disabled={uploading}
-                  onClick={() => folderInputRef.current?.click()}
-                  className="inline-flex items-center px-3 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-[#1F5B37]/40 bg-[#ECFDF5] hover:bg-[#1F5B37] hover:text-white text-[#1F5B37] text-xs font-bold transition-colors disabled:opacity-60"
-                >
-                  <LuFolderPlus className="w-3.5 h-3.5 mr-1.5" />
-                  Tải thư mục
+                  {uploading
+                    ? `Đang tải (${uploadProgress}%)`
+                    : currentUser?.role === "archive_uploader"
+                      ? "Gửi tệp chờ duyệt"
+                      : "Tải tệp lên"}
                 </button>
                 <input
                   ref={fileInputRef}
@@ -828,17 +1198,30 @@ export const ArchivePage: React.FC = () => {
                     if (e.target.files) handleUploadFiles(e.target.files);
                   }}
                 />
-                <input
-                  ref={folderInputRef}
-                  type="file"
-                  multiple
-                  // @ts-expect-error webkitdirectory is supported in Chromium/Chrome 78+
-                  webkitdirectory=""
-                  className="hidden"
-                  onChange={(e) => {
-                    if (e.target.files) handleUploadFolderInput(e.target.files);
-                  }}
-                />
+                {canManage && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => folderInputRef.current?.click()}
+                      className="inline-flex items-center px-3 py-1.5 mr-2 mb-2 rounded border border-[#1F5B37]/40 bg-[#ECFDF5] hover:bg-[#1F5B37] hover:text-white text-[#1F5B37] text-xs font-bold transition-colors disabled:opacity-60"
+                    >
+                      <LuFolderPlus className="w-3.5 h-3.5 mr-1.5" />
+                      Tải thư mục
+                    </button>
+                    <input
+                      ref={folderInputRef}
+                      type="file"
+                      multiple
+                      // @ts-expect-error webkitdirectory is supported in Chromium/Chrome 78+
+                      webkitdirectory=""
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files) handleUploadFolderInput(e.target.files);
+                      }}
+                    />
+                  </>
+                )}
               </>
             )}
 
@@ -848,7 +1231,7 @@ export const ArchivePage: React.FC = () => {
                 loadTree();
                 loadItems();
               }}
-              className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
+              className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
               title="Làm mới"
             >
               <LuRefreshCw className="w-3.5 h-3.5 mr-1" />
@@ -860,7 +1243,7 @@ export const ArchivePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleDownload(selectedItem)}
-                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-primary/40 bg-[#E6F4F9] hover:bg-primary hover:text-white text-primary-dark text-xs font-bold transition-colors"
+                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-primary/40 bg-[#E6F4F9] hover:bg-primary hover:text-white text-primary-dark text-xs font-bold transition-colors"
                 >
                   <LuDownload className="w-3.5 h-3.5 mr-1" />
                   {selectedItem.is_folder ? "Tải thư mục (.zip)" : "Tải xuống"}
@@ -869,7 +1252,7 @@ export const ArchivePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCopyLink(selectedItem)}
-                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
+                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                 >
                   <LuCopy className="w-3.5 h-3.5 mr-1" />
                   Lấy đường dẫn
@@ -885,7 +1268,7 @@ export const ArchivePage: React.FC = () => {
                           `Đã cắt "${selectedItem.name}". Mở thư mục đích và chọn Dán.`,
                         );
                       }}
-                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
+                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                       title="Cắt (Di chuyển)"
                     >
                       <LuScissors className="w-3.5 h-3.5 mr-1" />
@@ -900,7 +1283,7 @@ export const ArchivePage: React.FC = () => {
                           `Đã sao chép "${selectedItem.name}". Mở thư mục đích và chọn Dán.`,
                         );
                       }}
-                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
+                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                       title="Sao chép"
                     >
                       <LuClipboard className="w-3.5 h-3.5 mr-1" />
@@ -913,7 +1296,7 @@ export const ArchivePage: React.FC = () => {
                         setRenameTarget(selectedItem);
                         setRenameValue(selectedItem.name);
                       }}
-                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
+                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                     >
                       <LuPencil className="w-3.5 h-3.5 mr-1" />
                       Đổi tên
@@ -924,7 +1307,7 @@ export const ArchivePage: React.FC = () => {
                       onClick={() =>
                         setConfirmAction({ type: "delete", item: selectedItem })
                       }
-                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#B91C1C] hover:text-white text-[#B91C1C] text-xs font-bold transition-colors"
+                      className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-[#FECACA] bg-[#FEF2F2] hover:bg-[#B91C1C] hover:text-white text-[#B91C1C] text-xs font-bold transition-colors"
                     >
                       <LuTrash2 className="w-3.5 h-3.5 mr-1" />
                       Xóa
@@ -935,7 +1318,7 @@ export const ArchivePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPropertiesItem(selectedItem)}
-                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-1 sm:mb-0 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
+                  className="inline-flex items-center px-2.5 py-1.5 mr-2 mb-2 rounded border border-border-subtle bg-white hover:bg-page-bg text-ink text-xs font-semibold transition-colors"
                   title="Xem thuộc tính"
                 >
                   <LuInfo className="w-3.5 h-3.5 mr-1" />
@@ -945,7 +1328,7 @@ export const ArchivePage: React.FC = () => {
             )}
 
             {canManage && clipboard && (
-              <div className="inline-flex items-center px-2.5 py-1 mr-2 mb-1 sm:mb-0 rounded bg-[#FEF3C7] border border-[#F59E0B]/40 text-[#92400E] text-xs">
+              <div className="inline-flex items-center px-2.5 py-1 mr-2 mb-2 rounded bg-[#FEF3C7] border border-[#F59E0B]/40 text-[#92400E] text-xs">
                 <button
                   type="button"
                   onClick={() =>
@@ -978,7 +1361,9 @@ export const ArchivePage: React.FC = () => {
 
           {/* Right Search + Sort Dropdown + 6 View Modes */}
           <div className="flex flex-wrap items-center w-full lg:w-auto">
-            <div className="relative flex-1 lg:w-56 mr-2 mb-1 sm:mb-0">
+            <div
+              className={`${scoped ? "hidden " : ""}relative flex-1 lg:w-56 mr-2 mb-2`}
+            >
               <LuSearch className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -998,7 +1383,7 @@ export const ArchivePage: React.FC = () => {
               )}
             </div>
 
-            <select
+            <Select
               aria-label="Sắp xếp"
               value={`${sortField}:${sortOrder}`}
               onChange={(e) => {
@@ -1009,7 +1394,7 @@ export const ArchivePage: React.FC = () => {
                 setSortField(f);
                 setSortOrder(o);
               }}
-              className="h-8 px-2.5 mr-2 mb-1 sm:mb-0 bg-white border border-border-subtle rounded text-xs font-semibold text-ink focus:border-primary focus:outline-none"
+              className="h-8 px-2.5 mr-2 mb-2 bg-white border border-border-subtle rounded text-xs font-semibold text-ink focus:border-primary focus:outline-none"
             >
               <option value="name:ASC">Sắp xếp: Tên (A → Z)</option>
               <option value="name:DESC">Sắp xếp: Tên (Z → A)</option>
@@ -1018,9 +1403,9 @@ export const ArchivePage: React.FC = () => {
               <option value="file_size:DESC">Dung lượng: Lớn → Nhỏ</option>
               <option value="file_size:ASC">Dung lượng: Nhỏ → Lớn</option>
               <option value="download_count:DESC">Lượt tải: Nhiều nhất</option>
-            </select>
+            </Select>
 
-            <select
+            <Select
               aria-label="Chế độ hiển thị"
               value={viewMode}
               onChange={(e) =>
@@ -1034,7 +1419,7 @@ export const ArchivePage: React.FC = () => {
                     | "large",
                 )
               }
-              className="h-8 px-2.5 mb-1 sm:mb-0 bg-white border border-border-subtle rounded text-xs font-semibold text-ink focus:border-primary focus:outline-none"
+              className="h-8 px-2.5 mb-2 bg-white border border-border-subtle rounded text-xs font-semibold text-ink focus:border-primary focus:outline-none"
             >
               <option value="details">Hiển thị: Chi tiết (Details)</option>
               <option value="list">Hiển thị: Danh sách gọn (List)</option>
@@ -1042,7 +1427,7 @@ export const ArchivePage: React.FC = () => {
               <option value="small">Hiển thị: Biểu tượng nhỏ (Small)</option>
               <option value="medium">Hiển thị: Biểu tượng vừa (Medium)</option>
               <option value="large">Hiển thị: Biểu tượng lớn (Large)</option>
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -1088,7 +1473,9 @@ export const ArchivePage: React.FC = () => {
         {/* Split-Pane Explorer */}
         <div className="flex flex-wrap lg:flex-nowrap min-h-[540px]">
           {/* LEFT SIDEBAR: Collapsible Folder Tree */}
-          <aside className="w-full lg:w-[270px] flex-shrink-0 border-b lg:border-b-0 lg:border-r border-border-subtle bg-[#FAFBFD] p-3 flex flex-col">
+          <aside
+            className={`w-full lg:w-[270px] flex-shrink-0 border-b lg:border-b-0 lg:border-r border-border-subtle bg-[#FAFBFD] p-3 flex flex-col`}
+          >
             <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted px-2 mb-2 flex items-center">
               <LuHardDrive className="w-3.5 h-3.5 mr-1.5 text-primary" />
               Kho lưu trữ trực tuyến
@@ -1102,7 +1489,7 @@ export const ArchivePage: React.FC = () => {
                 if (dropTargetFolderId === "root") setDropTargetFolderId(null);
               }}
               onDrop={(e) => handleFolderDrop(e, "root")}
-              className={`flex items-center px-2.5 py-2 rounded cursor-pointer text-[13px] mb-1 transition-colors ${
+              className={`${scoped ? "hidden " : ""}flex items-center px-2.5 py-2 rounded cursor-pointer text-[13px] mb-1 transition-colors ${
                 dropTargetFolderId === "root"
                   ? "bg-[#E6F4F9] ring-2 ring-primary text-primary-dark font-bold"
                   : currentFolderId === null && !debouncedSearch
@@ -1140,9 +1527,11 @@ export const ArchivePage: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto pr-1">
-              {publicExpanded && renderTreeNodes(publicFolderTree, 0)}
+              {scoped
+                ? renderTreeNodes(scopedFolderTree, 0)
+                : publicExpanded && renderTreeNodes(publicFolderTree, 0)}
 
-              {privateFolderTree.length > 0 && (
+              {!scoped && privateFolderTree.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-border-subtle/80">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800 px-2 mb-1.5 flex items-center">
                     <LuLock className="w-3.5 h-3.5 mr-1.5 text-amber-700 flex-shrink-0" />
@@ -1167,6 +1556,11 @@ export const ArchivePage: React.FC = () => {
                   Đăng nhập
                 </Link>
               </div>
+            ) : currentUser.role === "archive_uploader" ? (
+              <div className="mt-4 pt-3 border-t border-border-subtle/80 text-[11px] text-amber-800 bg-amber-50/80 rounded p-2">
+                Chỉ hiển thị thư mục dùng chung. Tệp gửi lên sẽ được admin duyệt
+                trước khi công khai.
+              </div>
             ) : currentUser.role === "archive" && !currentFolder?.is_private ? (
               <div className="mt-4 pt-3 border-t border-border-subtle/80 text-[11px] text-amber-800 bg-amber-50/80 rounded p-2">
                 Chọn thư mục dưới mục <strong>Tài liệu nội bộ đơn vị</strong> để
@@ -1182,13 +1576,13 @@ export const ArchivePage: React.FC = () => {
             }`}
             onContextMenu={(e) => openContextMenu(e, null)}
             onDragOver={(e) => {
-              if (!canManage || draggingItem) return;
+              if (!canUpload || draggingItem) return;
               e.preventDefault();
               setDragOver(true);
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={async (e) => {
-              if (!canManage || draggingItem) return;
+              if (!canUpload || draggingItem) return;
               e.preventDefault();
               setDragOver(false);
 
@@ -1206,6 +1600,12 @@ export const ArchivePage: React.FC = () => {
                 }
                 const hasDirectory = entries.some((en) => en.isDirectory);
                 if (hasDirectory) {
+                  if (!canManage) {
+                    setErrorMsg(
+                      "Tài khoản này chỉ được gửi tệp vào thư mục dùng chung đã có; không thể tạo thư mục mới.",
+                    );
+                    return;
+                  }
                   setUploading(true);
                   setUploadProgress(0);
                   setErrorMsg("");
@@ -1292,7 +1692,12 @@ export const ArchivePage: React.FC = () => {
             <div className="px-4 py-2.5 border-b border-border-subtle/80 bg-white flex items-center text-xs">
               <button
                 type="button"
-                disabled={currentFolderId === null && !debouncedSearch}
+                disabled={
+                  (currentFolderId === null && !debouncedSearch) ||
+                  (scoped &&
+                    currentFolderId === scopeRootId &&
+                    !debouncedSearch)
+                }
                 onClick={goUp}
                 className="p-1 mr-2 rounded border border-border-subtle hover:bg-page-bg text-ink disabled:opacity-40"
                 title="Quay lại thư mục cha"
@@ -1312,14 +1717,18 @@ export const ArchivePage: React.FC = () => {
                       : "text-primary-dark"
                   }`}
                 >
-                  DỮ LIỆU DÙNG CHUNG
+                  {scoped
+                    ? normalizeDisplayName(
+                        scopeFolder?.name || folderParam || "",
+                      )
+                    : "DỮ LIỆU DÙNG CHUNG"}
                 </button>
                 {debouncedSearch ? (
                   <span className="ml-2 text-ink font-semibold">
                     / Kết quả tìm kiếm: &ldquo;{debouncedSearch}&rdquo;
                   </span>
                 ) : (
-                  breadcrumbs.map((bc) => (
+                  visibleBreadcrumbs.map((bc) => (
                     <React.Fragment key={bc.id}>
                       <LuChevronRight className="w-3.5 h-3.5 mx-1.5 text-ink-muted/60" />
                       <button
@@ -1342,7 +1751,7 @@ export const ArchivePage: React.FC = () => {
             </div>
 
             {/* Drag-and-Drop Indicator */}
-            {dragOver && canManage && (
+            {dragOver && canUpload && (
               <div className="absolute top-0 right-0 bottom-0 left-0 z-20 bg-primary/15 border-2 border-dashed border-primary flex items-center justify-center pointer-events-none">
                 <div className="bg-white px-6 py-4 rounded-md shadow-lg text-center">
                   <LuUpload className="w-8 h-8 text-primary mx-auto mb-2" />
@@ -1370,10 +1779,21 @@ export const ArchivePage: React.FC = () => {
                     ? "Không tìm thấy tệp tin hoặc thư mục phù hợp"
                     : "Thư mục này hiện chưa có tài liệu nào"}
                 </div>
-                {canManage && !debouncedSearch && (
+                {canUpload && !debouncedSearch && (
                   <p className="text-xs text-ink-muted mt-1.5">
-                    Nhấn <strong>Tải tệp lên</strong> hoặc kéo thả tệp trực tiếp
-                    vào khu vực này để lưu trữ.
+                    {currentUser?.role === "archive_uploader" ? (
+                      <>
+                        Tệp tải lên sẽ được admin duyệt trước khi công khai.
+                        <br />
+                        Nhấn <strong>Gửi tệp chờ duyệt</strong> hoặc kéo thả tệp
+                        vào khu vực này.
+                      </>
+                    ) : (
+                      <>
+                        Nhấn <strong>Tải tệp lên</strong> hoặc kéo thả tệp trực tiếp
+                        vào khu vực này để lưu trữ.
+                      </>
+                    )}
                   </p>
                 )}
               </div>
@@ -1511,6 +1931,7 @@ export const ArchivePage: React.FC = () => {
                               >
                                 {displayName}
                               </button>
+                              {renderApprovalBadge(item)}
                             </div>
                           </td>
                           <td className="py-2.5 px-3 text-ink-muted tabular-nums whitespace-nowrap">
@@ -1667,6 +2088,7 @@ export const ArchivePage: React.FC = () => {
                           <span className="text-xs font-semibold text-ink truncate flex-1 min-w-0">
                             {displayName}
                           </span>
+                          {renderApprovalBadge(item)}
                           {!item.is_folder && (
                             <button
                               type="button"
@@ -1741,8 +2163,11 @@ export const ArchivePage: React.FC = () => {
                             {renderItemIcon(item, "w-8 h-8")}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-bold text-ink truncate">
-                              {displayName}
+                            <div className="flex items-center min-w-0">
+                              <div className="min-w-0 flex-1 text-[13px] font-bold text-ink truncate">
+                                {displayName}
+                              </div>
+                              {renderApprovalBadge(item)}
                             </div>
                             <div className="mt-0.5 text-[11px] text-ink-muted tabular-nums truncate">
                               {item.is_folder
@@ -1858,6 +2283,7 @@ export const ArchivePage: React.FC = () => {
                           <div className="w-full text-[12.5px] font-bold text-ink clamp-2 leading-snug mb-1.5 break-words">
                             {displayName}
                           </div>
+                          {renderApprovalBadge(item)}
 
                           <div className="mt-auto w-full pt-1.5 border-t border-border-subtle/50 flex items-center justify-between text-[11px] text-ink-muted tabular-nums">
                             <span className="truncate">
@@ -2264,6 +2690,10 @@ export const ArchivePage: React.FC = () => {
                     <LuFolderPlus className="w-4 h-4 mr-2.5 text-primary" />
                     Tạo thư mục mới
                   </button>
+                </>
+              )}
+              {canUpload && (
+                <>
                   <button
                     type="button"
                     onClick={() => {
@@ -2273,26 +2703,30 @@ export const ArchivePage: React.FC = () => {
                     className="w-full px-3.5 py-2 text-left hover:bg-page-bg flex items-center font-semibold"
                   >
                     <LuUpload className="w-4 h-4 mr-2.5 text-[#1F5B37]" />
-                    Tải tệp lên đây
+                    {currentUser?.role === "archive_uploader"
+                      ? "Gửi tệp chờ duyệt"
+                      : "Tải tệp lên đây"}
                   </button>
-                  {clipboard && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConfirmAction({
-                          type: "paste",
-                          mode: clipboard.mode,
-                          item: clipboard.item,
-                          targetFolderId: currentFolderId,
-                        });
-                        setContextMenu(null);
-                      }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-page-bg flex items-center font-bold text-primary-dark"
-                    >
-                      <LuClipboard className="w-4 h-4 mr-2.5" />
-                      Dán vào đây
-                    </button>
-                  )}
+                </>
+              )}
+              {canManage && clipboard && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmAction({
+                        type: "paste",
+                        mode: clipboard.mode,
+                        item: clipboard.item,
+                        targetFolderId: currentFolderId,
+                      });
+                      setContextMenu(null);
+                    }}
+                    className="w-full px-3.5 py-2 text-left hover:bg-page-bg flex items-center font-bold text-primary-dark"
+                  >
+                    <LuClipboard className="w-4 h-4 mr-2.5" />
+                    Dán vào đây
+                  </button>
                   <div className="my-1 border-t border-border-subtle/70" />
                 </>
               )}

@@ -9,6 +9,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Khung n\u1ed9i dung c\u1ed5ng: m\u1edf r\u1ed9ng d\u1ea7n tr\u00ean m\u00e0n h\u00ecnh l\u1edbn \u0111\u1ec3 kh\u00f4ng th\u1eeba l\u1ec1 2 b\u00ean */
+.portal-container {
+  width: 100%;
+  max-width: 1300px;
+}
+
+@media (min-width: 1700px) {
+  .portal-container {
+    max-width: 1500px;
+  }
+}
+
+@media (min-width: 1900px) {
+  .portal-container {
+    max-width: 1680px;
+  }
+}
+
 :root {
   --color-primary: #2596be;
   --color-primary-dark: #186885;
@@ -19,6 +37,11 @@
   --color-ink: #1A242F;
   --color-ink-muted: #4A5B6C;
   --color-border: #DCE4EC;
+}
+
+/* Ch\u1ed1ng cu\u1ed9n ngang to\u00e0n trang (kh\u00f4ng \u0111\u1eb7t tr\u00ean body \u0111\u1ec3 gi\u1eef position: sticky) */
+html {
+  overflow-x: hidden;
 }
 
 html,

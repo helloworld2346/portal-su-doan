@@ -29,7 +29,7 @@ export const AnniversaryFullBanner: React.FC<AnniversaryFullBannerProps> = ({
     banners?.anniversary_link?.trim() || '/gioi-thieu/lich-su-su-doan-5';
 
   return (
-    <div className="max-w-[1300px] mx-auto px-4 my-7">
+    <div className="portal-container mx-auto px-4 my-7">
       <section
         aria-label={title}
         className="relative w-full min-h-[200px] sm:min-h-[220px] rounded-md flex items-center overflow-hidden text-white shadow-sm"

@@ -31,8 +31,8 @@ export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
       {items.map((item, idx) => {
         const isCrimson = item.theme === 'crimson';
         const isExternal = /^https?:\/\//i.test(item.link || '');
-        const hasStandaloneGraphic =
-          Boolean(item.image_url) && !isCrimson && item.title.toLowerCase().includes('bình dân học vụ số');
+        // Có ảnh upload → hiển thị ảnh nguyên bản, không nền đỏ, không chữ đè lên.
+        const hasStandaloneGraphic = Boolean(item.image_url);
 
         const inner = hasStandaloneGraphic ? (
           <img

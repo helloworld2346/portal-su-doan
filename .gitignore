@@ -19,3 +19,7 @@ uploads/
 # Runtime automatic backups
 backend/backups/
 backups/
+
+# Offline TTS voice models & engine
+backend/tts/
+tts/

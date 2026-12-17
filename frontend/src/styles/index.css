@@ -464,3 +464,70 @@ body {
   pointer-events: none;
   height: 0;
 }
+
+/* Audio Player equalizer & Chrome 78 safe range slider */
+@keyframes audio-eq-bounce {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.audio-eq-bar {
+  display: inline-block;
+  width: 2.5px;
+  height: 12px;
+  border-radius: 9999px;
+  transform-origin: bottom center;
+  animation: audio-eq-bounce 0.9s ease-in-out infinite;
+}
+
+.audio-eq-bar-2 {
+  animation-delay: 0.22s;
+}
+
+.audio-eq-bar-3 {
+  animation-delay: 0.44s;
+}
+
+.audio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+.audio-range-light {
+  background: #DCE4EC;
+}
+
+.audio-range-light::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #2596be;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+.audio-range-dark {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.audio-range-dark::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #F6E05E;
+  border: 2px solid #0C3142;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}

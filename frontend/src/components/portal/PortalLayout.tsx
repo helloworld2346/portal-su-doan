@@ -8,6 +8,7 @@ import { Banner } from './Banner';
 import { StickyNavbar } from './StickyNavbar';
 import { SloganMarquee } from './SloganMarquee';
 import { VisitorStatsBar } from './VisitorStatsBar';
+import { FloatingAudioPlayer } from './FloatingAudioPlayer';
 import { BackToTopButton } from './BackToTopButton';
 
 interface PortalLayoutProps {
@@ -50,6 +51,9 @@ export const PortalLayout: React.FC<PortalLayoutProps> = ({
 
       {/* 4. Editorial Visitor Statistics */}
       <VisitorStatsBar />
+
+      {/* Persistent Background Article Audio Player */}
+      <FloatingAudioPlayer />
 
       {/* 5. Official Executive Footer (deep gradient + subtle Dong Son watermark, no top color strip) */}
       <footer

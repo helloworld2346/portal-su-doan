@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppStoreProvider, useAppStore } from './context/AppStoreContext';
+import { ArticleAudioProvider } from './context/ArticleAudioContext';
 import { UserRole } from './types';
 import { PortalLayout } from './components/portal/PortalLayout';
 import { HomePage } from './pages/HomePage';
@@ -158,7 +159,8 @@ const PortalShell: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <AppStoreProvider>
-      <BrowserRouter>
+      <ArticleAudioProvider>
+        <BrowserRouter>
         <ScrollToTop />
         <Routes>
           {/* CMS Auth & Protected Workspace (3 Roles RBAC) */}
@@ -262,6 +264,7 @@ export const App: React.FC = () => {
           <Route path="/*" element={<PortalShell />} />
         </Routes>
       </BrowserRouter>
+      </ArticleAudioProvider>
     </AppStoreProvider>
   );
 };

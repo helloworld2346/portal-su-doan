@@ -89,6 +89,7 @@ func main() {
 	// Public Portal API (BE Phase 2)
 	publicHandler := handlers.NewPublicHandler(db)
 	archiveHandler := handlers.NewArchiveHandler(db, cfg)
+	ttsHandler := handlers.NewTTSHandler(db, cfg)
 	pub := api.Group("/public")
 	{
 		pub.GET("/home", publicHandler.GetHome)
@@ -98,6 +99,8 @@ func main() {
 		pub.GET("/categories", publicHandler.GetCategories)
 		pub.GET("/categories/:slug", publicHandler.GetCategoryArticles)
 		pub.GET("/articles/:slug", publicHandler.GetArticleBySlug)
+		pub.GET("/articles/:slug/audio", ttsHandler.GetArticleAudio)
+		pub.GET("/tts/status", ttsHandler.GetStatus)
 		pub.GET("/search", publicHandler.SearchArticles)
 		pub.GET("/unit-histories", publicHandler.GetUnitHistories)
 		pub.GET("/unit-histories/:slug", publicHandler.GetUnitHistoryBySlug)

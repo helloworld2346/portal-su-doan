@@ -7,6 +7,7 @@ import { USE_MOCK_API, portalApi } from '../api';
 import { formatArticleDateTime } from '../utils/format';
 import { NoticesBox } from '../components/portal/NoticesBox';
 import { MostViewedBox } from '../components/portal/MostViewedBox';
+import { ArticleAudioPlayer } from '../components/portal/ArticleAudioPlayer';
 
 interface ArticleDetailPageProps {
   homeData: HomeData;
@@ -105,6 +106,18 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
                 {article.view_count.toLocaleString('vi-VN')} lượt xem
               </span>
             </div>
+
+            {/* Voice Reader Player (Dân Trí-style) */}
+            <ArticleAudioPlayer
+              article={{
+                id: article.id,
+                title: article.title,
+                slug: article.slug,
+                content: article.content,
+                thumbnail_url: article.thumbnail_url,
+                category_name: article.category_name,
+              }}
+            />
 
             {/* Lead Image */}
             <div className="mt-6 mb-6 rounded overflow-hidden border border-border-subtle/60">

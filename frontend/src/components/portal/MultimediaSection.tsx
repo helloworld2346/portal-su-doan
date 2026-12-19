@@ -67,16 +67,16 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
     return byType.length > 0 ? byType : active;
   }, [items, filter]);
 
-  // Duplicate list to create seamless infinite loop (auto-scroll + click-and-drag)
+  // Only duplicate list for seamless infinite loop when there are enough items (>= 4)
   const loopedItems = useMemo(
-    () => [...filteredItems, ...filteredItems],
+    () => (filteredItems.length >= 4 ? [...filteredItems, ...filteredItems] : filteredItems),
     [filteredItems]
   );
 
   // Smooth right-to-left auto-scroll via requestAnimationFrame (pauses on hover, drag, or modal)
   useEffect(() => {
     const container = railRef.current;
-    if (!container || filteredItems.length === 0) return;
+    if (!container || filteredItems.length < 4) return;
 
     container.scrollLeft = 0;
     let rafId = 0;
@@ -273,11 +273,13 @@ export const MultimediaSection: React.FC<MultimediaSectionProps> = ({ items }) =
                       draggable={false}
                       className="ratio-inner transition-transform duration-500 group-hover:scale-105"
                     />
-                    <div className="absolute top-0 right-0 bottom-0 left-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 transition-colors">
-                      <span className="w-14 h-14 rounded-full bg-accent/95 text-[#1A3A22] flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110">
-                        <LuPlay className="w-6 h-6 ml-0.5" />
-                      </span>
-                    </div>
+                    {(item.media_type === 'video' || item.media_type === 'podcast') && (
+                      <div className="absolute top-0 right-0 bottom-0 left-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 transition-colors">
+                        <span className="w-14 h-14 rounded-full bg-accent/95 text-[#1A3A22] flex items-center justify-center shadow-lg transition-transform duration-300 group-hover:scale-110">
+                          <LuPlay className="w-6 h-6 ml-0.5" />
+                        </span>
+                      </div>
+                    )}
 
                     <span className="absolute top-3.5 left-3.5 px-2.5 py-1 rounded bg-[#1A3A22]/90 text-[11px] font-bold uppercase tracking-wider text-accent">
                       {getTypeLabel(item.media_type)}

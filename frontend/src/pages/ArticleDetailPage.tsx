@@ -135,7 +135,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({ homeData }
 
             {/* Body Prose */}
             <div
-              className="article-prose"
+              className="article-prose [&_video]:max-w-full [&_video]:w-full [&_video]:h-auto [&_video]:max-h-[480px] [&_video]:rounded-lg [&_video]:my-4 [&_video]:bg-black [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-md"
               dangerouslySetInnerHTML={{ __html: article.content }}
             />
 

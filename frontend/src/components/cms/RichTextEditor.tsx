@@ -1,6 +1,6 @@
 import { Select } from '../ui/Select';
 import React, { useEffect, useState } from 'react';
-import { Extension } from '@tiptap/core';
+import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -33,12 +33,41 @@ import {
   LuUnderline,
   LuUndo2,
   LuUpload,
+  LuVideo,
 } from 'react-icons/lu';
 import { uploadImageFile } from '../../utils/upload';
 
 /**
  * Custom Tiptap FontSize extension built on top of TextStyle.
  */
+const VideoExtension = Node.create({
+  name: 'video',
+  group: 'block',
+  atom: true,
+  addAttributes() {
+    return {
+      src: { default: null },
+      controls: { default: true },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'video' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return [
+      'video',
+      mergeAttributes(
+        {
+          controls: 'true',
+          playsinline: 'true',
+          style: 'width:100%;max-height:480px;border-radius:8px;margin:12px 0;background:#000;',
+        },
+        HTMLAttributes
+      ),
+    ];
+  },
+});
+
 const FontSize = Extension.create({
   name: 'fontSize',
   addGlobalAttributes() {
@@ -135,7 +164,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   onChange,
   placeholder = 'Nhập nội dung bài viết tại đây... Hỗ trợ tiêu đề mục, font chữ, cỡ chữ, màu chữ, trích dẫn, danh sách và chèn ảnh.',
 }) => {
-  const [popoverMode, setPopoverMode] = useState<'none' | 'image' | 'link'>('none');
+  const [popoverMode, setPopoverMode] = useState<'none' | 'image' | 'video' | 'link'>('none');
   const [urlInput, setUrlInput] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -163,6 +192,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       ImageExtension.configure({
         inline: false,
       }),
+      VideoExtension,
       Placeholder.configure({
         placeholder,
       }),
@@ -197,7 +227,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const currentFontSize = activeTextStyle.fontSize || '';
   const currentColor = activeTextStyle.color || '#1A242F';
 
-  const openPopover = (mode: 'image' | 'link') => {
+  const openPopover = (mode: 'image' | 'video' | 'link') => {
     if (popoverMode === mode) {
       setPopoverMode('none');
       setUrlInput('');
@@ -217,6 +247,14 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     if (popoverMode === 'image') {
       if (clean) {
         editor.chain().focus().setImage({ src: clean }).run();
+      }
+    } else if (popoverMode === 'video') {
+      if (clean) {
+        editor
+          .chain()
+          .focus()
+          .insertContent({ type: 'video', attrs: { src: clean } })
+          .run();
       }
     } else if (popoverMode === 'link') {
       if (!clean) {
@@ -238,6 +276,27 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     try {
       const uploadedUrl = await uploadImageFile(file, 'articles');
       editor.chain().focus().setImage({ src: uploadedUrl }).run();
+      setPopoverMode('none');
+      setUrlInput('');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadInlineVideo = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const uploadedUrl = await uploadImageFile(file, 'articles');
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: 'video', attrs: { src: uploadedUrl } })
+        .run();
       setPopoverMode('none');
       setUrlInput('');
     } finally {
@@ -472,6 +531,13 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           <LuImage className="w-3.5 h-3.5" />
         </ToolbarBtn>
         <ToolbarBtn
+          onClick={() => openPopover('video')}
+          active={popoverMode === 'video'}
+          title="Chèn video (Upload MP4 / URL)"
+        >
+          <LuVideo className="w-3.5 h-3.5" />
+        </ToolbarBtn>
+        <ToolbarBtn
           onClick={() => openPopover('link')}
           active={popoverMode === 'link' || editor.isActive('link')}
           title="Chèn / Sửa liên kết"
@@ -509,8 +575,28 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               />
             </>
           )}
+          {popoverMode === 'video' && (
+            <>
+              <label
+                htmlFor="tiptap-inline-video-upload"
+                className="h-8 px-3 rounded bg-[#1F5B37] hover:bg-[#174429] text-white font-bold inline-flex items-center cursor-pointer mr-2 flex-shrink-0"
+              >
+                <LuUpload className="w-3.5 h-3.5 mr-1.5" />
+                <span>{uploadingImage ? 'Đang tải...' : 'Tải video từ máy'}</span>
+              </label>
+              <input
+                id="tiptap-inline-video-upload"
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,video/*"
+                onChange={handleUploadInlineVideo}
+                className="hidden"
+              />
+            </>
+          )}
           <span className="font-bold text-primary-dark mr-2 flex-shrink-0">
-            {popoverMode === 'image' ? 'hoặc URL:' : 'URL liên kết:'}
+            {popoverMode === 'image' || popoverMode === 'video'
+              ? 'hoặc URL:'
+              : 'URL liên kết:'}
           </span>
           <input
             type="text"
@@ -525,7 +611,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             placeholder={
               popoverMode === 'image'
                 ? '/uploads/articles/... hoặc https://...'
-                : 'https://... (để trống để gỡ liên kết)'
+                : popoverMode === 'video'
+                  ? '/uploads/articles/video.mp4 hoặc https://...'
+                  : 'https://... (để trống để gỡ liên kết)'
             }
             className="flex-1 min-w-[180px] h-8 px-2.5 bg-white border border-border-subtle rounded mr-2"
           />

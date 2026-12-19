@@ -23,3 +23,7 @@ backups/
 # Offline TTS voice models & engine
 backend/tts/
 tts/
+
+scripts/news_sync/news_bundle.zip
+scripts/news_sync/news_bundle/
+scripts/news_sync/output/

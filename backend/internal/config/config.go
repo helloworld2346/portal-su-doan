@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -33,8 +34,13 @@ type Config struct {
 }
 
 func Load() *Config {
-	// Load .env if present (silently ignore if missing in production where OS env is used)
+	// Load .env from current working directory and/or next to the executable
+	// (essential when running as a Windows Service where CWD defaults to System32).
 	_ = godotenv.Load()
+	if exePath, err := os.Executable(); err == nil {
+		exeEnv := filepath.Join(filepath.Dir(exePath), ".env")
+		_ = godotenv.Load(exeEnv)
+	}
 
 	expireHours, err := strconv.Atoi(getEnv("JWT_EXPIRE_HOURS", "24"))
 	if err != nil || expireHours <= 0 {

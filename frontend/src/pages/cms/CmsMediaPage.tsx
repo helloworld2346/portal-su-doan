@@ -54,10 +54,13 @@ export const CmsMediaPage: React.FC = () => {
     setConfirmAction({ type: "delete", item: target });
   };
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const executeConfirmAction = async () => {
-    if (!confirmAction) return;
+    if (!confirmAction || isSubmitting) return;
     const action = confirmAction;
     setConfirmAction(null);
+    setIsSubmitting(true);
 
     if (action.type === "add") {
       const mainThumb = thumbnailUrl.trim() || galleryUrls[0] || "";
@@ -75,14 +78,20 @@ export const CmsMediaPage: React.FC = () => {
             duration: duration.trim(),
             is_active: true,
           });
-          setMediaItems((prev) => [created, ...prev]);
+          setMediaItems((prev) =>
+            prev.some((m) => m.id === created.id) ? prev : [created, ...prev]
+          );
           setTitle("");
           setDescription("");
           setMediaUrl("");
           setGalleryUrls([]);
         } catch {}
+        finally {
+          setIsSubmitting(false);
+        }
         return;
       }
+      setIsSubmitting(false);
       const nextId = mediaItems.reduce((m, i) => Math.max(m, i.id), 0) + 1;
       const item: MediaItem = {
         id: nextId,

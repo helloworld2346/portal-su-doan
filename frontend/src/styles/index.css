@@ -12,18 +12,12 @@
 /* Khung n\u1ed9i dung c\u1ed5ng: m\u1edf r\u1ed9ng d\u1ea7n tr\u00ean m\u00e0n h\u00ecnh l\u1edbn \u0111\u1ec3 kh\u00f4ng th\u1eeba l\u1ec1 2 b\u00ean */
 .portal-container {
   width: 100%;
-  max-width: 1300px;
 }
 
-@media (min-width: 1700px) {
+@media (min-width: 1024px) {
   .portal-container {
-    max-width: 1500px;
-  }
-}
-
-@media (min-width: 1900px) {
-  .portal-container {
-    max-width: 1680px;
+    width: 94%;
+    max-width: 1840px;
   }
 }
 

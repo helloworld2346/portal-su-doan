@@ -143,6 +143,25 @@ const PortalShell: React.FC = () => {
           }
         />
         <Route
+          path="/tuyen-truyen"
+          element={
+            <SubpageContainer>
+              <CategoryPage
+                homeData={homeData}
+                forcedTitle="Tuyên truyền"
+              />
+            </SubpageContainer>
+          }
+        />
+        <Route
+          path="/tuyen-truyen/:slug"
+          element={
+            <SubpageContainer>
+              <CategoryPage homeData={homeData} />
+            </SubpageContainer>
+          }
+        />
+        <Route
           path="/tim-kiem"
           element={
             <SubpageContainer>

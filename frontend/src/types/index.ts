@@ -154,6 +154,24 @@ export interface DivisionOrgStructure {
   companies: OrgUnitItem[];
 }
 
+export type HorizontalBannerPosition =
+  | 'before_multimedia'
+  | 'after_multimedia'
+  | 'after_band_1'
+  | 'after_band_2'
+  | 'after_band_3'
+  | 'after_band_4'
+  | 'after_band_5'
+  | 'after_extra'
+  | 'hidden';
+
+export type EventBannerPosition =
+  | 'band_1_right'
+  | 'before_notices'
+  | 'after_notices'
+  | 'before_most_viewed'
+  | 'after_most_viewed';
+
 export interface EventBannerItem {
   id: number;
   tag: string;
@@ -162,6 +180,22 @@ export interface EventBannerItem {
   link: string;
   image_url: string;
   theme: 'crimson' | 'tech';
+  position?: EventBannerPosition;
+}
+
+export interface HorizontalBannerItem {
+  id: number;
+  dates: string;
+  title: string;
+  quote: string;
+  link: string;
+  image_url: string;
+  bg_url?: string;
+  logo_url?: string;
+  badge_title?: string;
+  badge_subtitle?: string;
+  cta_label?: string;
+  position?: HorizontalBannerPosition;
 }
 
 export interface BannerSettings {
@@ -172,7 +206,15 @@ export interface BannerSettings {
   anniversary_title: string;
   anniversary_quote: string;
   anniversary_link: string;
+  anniversary_position?: HorizontalBannerPosition;
+  horizontal_banners?: HorizontalBannerItem[];
   event_banners: EventBannerItem[];
+}
+
+export interface BacTeachingItem {
+  date_label: string;
+  quote: string;
+  source: string;
 }
 
 export interface SiteSettings {
@@ -186,6 +228,7 @@ export interface SiteSettings {
   commanders: CommanderProfile[];
   org_structure: DivisionOrgStructure;
   banners: BannerSettings;
+  bac_teachings?: BacTeachingItem[];
   footer_address: string;
   footer_phone: string;
   footer_editor: string;

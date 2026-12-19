@@ -5,15 +5,16 @@ import { EventBannerItem } from '../../types';
 
 interface EventBannersStripProps {
   banners?: EventBannerItem[];
+  className?: string;
 }
 
 export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
   banners,
+  className = 'mt-5',
 }) => {
-  const items = banners && banners.length > 0 ? banners : [];
-  if (items.length === 0) {
+  if (banners === undefined) {
     return (
-      <section aria-label="Sự kiện và chuyên đề nổi bật" className="mt-5 animate-pulse">
+      <section aria-label="Sự kiện và chuyên đề nổi bật" className={`${className} animate-pulse`}>
         {Array.from({ length: 2 }).map((_, idx) => (
           <div
             key={idx}
@@ -26,8 +27,14 @@ export const EventBannersStrip: React.FC<EventBannersStripProps> = ({
     );
   }
 
+  if (banners.length === 0) {
+    return null;
+  }
+
+  const items = banners;
+
   return (
-    <section aria-label="Sự kiện và chuyên đề nổi bật" className="mt-5">
+    <section aria-label="Sự kiện và chuyên đề nổi bật" className={className}>
       {items.map((item, idx) => {
         const isCrimson = item.theme === 'crimson';
         const isExternal = /^https?:\/\//i.test(item.link || '');

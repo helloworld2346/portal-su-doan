@@ -57,14 +57,18 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
   const categoryTitle = useMemo(() => {
     if (forcedTitle) return forcedTitle;
     for (const parent of homeData.menus) {
-      if (parent.target_slug === slug) return parent.title;
+      if (parent.target_slug === effectiveSlug || parent.url === `/${effectiveSlug}`) return parent.title;
       if (parent.children) {
-        const child = parent.children.find((c) => c.target_slug === slug);
+        const child = parent.children.find(
+          (c) =>
+            c.target_slug === effectiveSlug ||
+            c.url?.endsWith(`/${effectiveSlug}`)
+        );
         if (child) return child.title;
       }
     }
     const foundHome = homeData.home_categories.find(
-      (g) => g.category.slug === slug
+      (g) => g.category.slug === effectiveSlug
     );
     if (foundHome) return foundHome.category.name;
     return 'Tin tức - Sự kiện';
@@ -104,7 +108,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({
                 {categoryTitle}
               </h1>
               <span className="text-xs font-medium text-ink-muted tabular-nums">
-                {articles.length} bài viết
+                {totalCount} bài viết
               </span>
             </div>
 

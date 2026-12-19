@@ -31,6 +31,8 @@ var allowedExtensions = map[string]bool{
 	".gif":  true,
 	".svg":  true,
 	".mp4":  true,
+	".webm": true,
+	".mov":  true,
 	".mp3":  true,
 	".pdf":  true,
 }

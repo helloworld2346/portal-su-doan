@@ -120,7 +120,7 @@ export const CmsLayout: React.FC = () => {
     },
     {
       to: "/cms/notices",
-      label: "Thông báo nội bộ",
+      label: "Lời Bác dạy",
       icon: <LuBell className="w-4 h-4" />,
       roles: ["admin", "editor"],
       group: "editorial",

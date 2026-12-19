@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { LuArrowRight, LuClock } from 'react-icons/lu';
-import { Article, Category, SiteSettings } from '../../types';
+import { Article, Category, EventBannerPosition, SiteSettings } from '../../types';
 import { formatArticleDateTime } from '../../utils/format';
 import { NoticesBox } from './NoticesBox';
 import { MostViewedBox } from './MostViewedBox';
@@ -53,6 +53,24 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
   const cat3 = homeCategories[3]; // Tin tức trong nước (3-column equal band: 1/3)
   const cat4 = homeCategories[4]; // Chuyển đổi số (Full width)
   const extraCategories = homeCategories.slice(5); // Chuyên mục mở rộng tự động hiển thị
+
+  const allEventBanners = settings.banners?.event_banners;
+  const getBannersAt = (pos: EventBannerPosition) => {
+    if (allEventBanners === undefined) {
+      return pos === 'band_1_right' ? undefined : [];
+    }
+    return allEventBanners.filter((b) => (b.position || 'band_1_right') === pos);
+  };
+  const band1Banners = getBannersAt('band_1_right');
+  const hasBand1Right = band1Banners === undefined || band1Banners.length > 0;
+  const beforeNoticesBanners = getBannersAt('before_notices') ?? [];
+  const afterNoticesBanners = getBannersAt('after_notices') ?? [];
+  const hasNoticesBanners =
+    beforeNoticesBanners.length > 0 || afterNoticesBanners.length > 0;
+  const beforeMostViewedBanners = getBannersAt('before_most_viewed') ?? [];
+  const afterMostViewedBanners = getBannersAt('after_most_viewed') ?? [];
+  const hasMostViewedBanners =
+    beforeMostViewedBanners.length > 0 || afterMostViewedBanners.length > 0;
 
   const renderFeaturedSplitCard = (group: {
     category: Category;
@@ -294,10 +312,10 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
     <div>
       {/* UPPER VARIED-RATIO BANDS (1180px centered) */}
       <div className="portal-container mx-auto px-4">
-        {/* BAND 1 (70% : 30%): Tin nổi bật === Tin mới nhất (borderless) */}
-        <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-stretch mb-7">
+        {/* UNIFIED UPPER BAND (70% : 30%): [Tin nổi bật + Tin tức Quân khu & Sư đoàn] === [Banner cột phải + Thông báo] */}
+        <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-start">
           <div className="w-full lg:w-[70%] px-3 mb-5 lg:mb-0 flex flex-col">
-            <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
+            <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 flex flex-col mb-7">
               <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
                 <h2 className="inline-flex items-center font-serif text-[17px] sm:text-[18px] font-black uppercase tracking-wide text-primary-dark pb-2.5 border-b-[3px] border-primary -mb-[2px]">
                   <CategoryIcon name="Tin nổi bật" />
@@ -361,19 +379,14 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                 ))}
               </div>
             </section>
-          </div>
 
-          <div className="w-full lg:w-[30%] px-3 flex flex-col justify-between">
-            <div className="-mt-5 flex-1 flex flex-col justify-between">
-              <EventBannersStrip banners={settings.banners?.event_banners} />
-            </div>
-          </div>
-        </div>
+            <AnniversaryFullBanner
+              banners={settings.banners}
+              position="after_band_1"
+              noContainer
+            />
 
-        {/* BAND 2 (70% : 30%): Tin tức Quân khu & Sư đoàn === Thông báo nội bộ */}
-        <div className="-mx-3 flex flex-wrap lg:flex-nowrap items-stretch">
-          <div className="w-full lg:w-[70%] px-3 mb-5 lg:mb-0 flex flex-col">
-            <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 h-full flex flex-col">
+            <section className="bg-card-bg border border-border-subtle/90 rounded-md shadow-sm p-5 flex flex-col">
               <div className="mb-4 border-b-2 border-border-subtle flex items-end justify-between">
                 {cat0 ? (
                   <>
@@ -495,13 +508,22 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
             </div>
 
             <div className="w-full lg:w-[30%] px-3 flex flex-col">
-              <NoticesBox notices={notices} />
+              {hasBand1Right && (
+                <div className="-mt-5 mb-4 flex flex-col">
+                  <EventBannersStrip banners={band1Banners} />
+                </div>
+              )}
+              <EventBannersStrip banners={beforeNoticesBanners} className="mb-4" />
+              <div className="flex-1 flex flex-col">
+                <NoticesBox notices={notices} />
+              </div>
+              <EventBannersStrip banners={afterNoticesBanners} className="mt-4" />
             </div>
           </div>
       </div>
 
-      {/* FULL-WIDTH TALL 61ST ANNIVERSARY SHOWCASE BANNER */}
-      <AnniversaryFullBanner banners={settings.banners} />
+      {/* FULL-WIDTH TALL HORIZONTAL BANNER */}
+      <AnniversaryFullBanner banners={settings.banners} position="after_band_2" />
 
       {/* LOWER DYNAMIC MAGAZINE BANDS (1180px centered — breaking out of repetitive 7/3 split) */}
       <div className="portal-container mx-auto px-4 pb-6">
@@ -554,6 +576,11 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
                     <h3 className="mt-2.5 font-serif text-[14.5px] font-bold text-black group-hover:text-primary-dark leading-snug clamp-3 transition-colors">
                       {item.title}
                     </h3>
+                    {item.sapo && (
+                      <p className="mt-1.5 text-[12.5px] text-ink-muted leading-relaxed clamp-2">
+                        {item.sapo}
+                      </p>
+                    )}
                   </Link>
                   <div className="mt-1.5 flex items-center text-[11px] text-ink-muted tabular-nums">
                     <LuClock className="w-3 h-3 text-ink-muted/75 mr-1" />
@@ -565,17 +592,37 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
           </section>
         )}
 
+        <AnniversaryFullBanner
+          banners={settings.banners}
+          position="after_band_3"
+          noContainer
+        />
+
         {/* BAND 4 (3 EQUAL COLUMNS 33.3% : 33.3% : 33.3%): Tin thế giới | Tin tức trong nước | Tin đọc nhiều */}
-        <div className="-mx-2.5 flex flex-wrap lg:flex-nowrap items-stretch mb-7">
+        <div
+          className={`-mx-2.5 flex flex-wrap lg:flex-nowrap ${
+            hasMostViewedBanners ? 'items-start' : 'items-stretch'
+          } mb-7`}
+        >
           {[cat2, cat3].map(
             (group) => group && renderColumnCategoryCard(group, 'w-full lg:w-1/3 lg:mb-0')
           )}
 
           {/* Column 3: Tin đọc nhiều */}
           <div className="w-full lg:w-1/3 px-2.5 flex flex-col">
-            <MostViewedBox articles={mostViewed} />
+            <EventBannersStrip banners={beforeMostViewedBanners} className="mb-4" />
+            <div className="flex-1 flex flex-col">
+              <MostViewedBox articles={mostViewed} />
+            </div>
+            <EventBannersStrip banners={afterMostViewedBanners} className="mt-4" />
           </div>
         </div>
+
+        <AnniversaryFullBanner
+          banners={settings.banners}
+          position="after_band_4"
+          noContainer
+        />
 
         {/* BAND 5 (Full Width): Chuyển đổi số */}
         {cat4 && (
@@ -682,6 +729,12 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
           </div>
         )}
 
+        <AnniversaryFullBanner
+          banners={settings.banners}
+          position="after_band_5"
+          noContainer
+        />
+
         {/* BAND 6 (Dynamic Extra Categories): Hỗ trợ cả 2 kiểu layout (Dạng cột & Dạng nổi bật 2 cột) */}
         {extraCategories.length > 0 &&
           (() => {
@@ -729,6 +782,12 @@ export const CategoryBlocksSection: React.FC<CategoryBlocksSectionProps> = ({
               );
             });
           })()}
+
+        <AnniversaryFullBanner
+          banners={settings.banners}
+          position="after_extra"
+          noContainer
+        />
       </div>
     </div>
   );

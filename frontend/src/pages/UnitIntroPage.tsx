@@ -1,30 +1,33 @@
-import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { LuArrowRight } from 'react-icons/lu';
-import { SiteSettings } from '../types';
-import { COMMANDER_PORTRAIT_URI, QUAN_HIEU_DATA_URI } from '../assets/placeholders';
-import { useAppStore } from '../context/AppStoreContext';
+import React, { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { LuArrowRight, LuShield } from "react-icons/lu";
+import { SiteSettings } from "../types";
+import {
+  COMMANDER_PORTRAIT_URI,
+  QUAN_HIEU_DATA_URI,
+} from "../assets/placeholders";
+import { useAppStore } from "../context/AppStoreContext";
 
 interface UnitIntroPageProps {
   settings: SiteSettings;
 }
 
 const INTRO_TABS = [
-  { slug: 'lich-su-su-doan-5', label: 'Lịch sử Sư đoàn 5' },
-  { slug: 'co-cau-to-chuc', label: 'Cơ cấu - Tổ chức' },
-  { slug: 'trung-doan-4', label: 'Trung đoàn 4' },
-  { slug: 'trung-doan-5', label: 'Trung đoàn 5' },
-  { slug: 'trung-doan-271', label: 'Trung đoàn 271' },
+  { slug: "lich-su-su-doan-5", label: "Lịch sử Sư đoàn 5" },
+  { slug: "co-cau-to-chuc", label: "Cơ cấu - Tổ chức" },
+  { slug: "trung-doan-4", label: "Trung đoàn 4" },
+  { slug: "trung-doan-5", label: "Trung đoàn 5" },
+  { slug: "trung-doan-271", label: "Trung đoàn 271" },
 ];
 
 export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
   const { slug } = useParams();
   const { unitHistories } = useAppStore();
-  const activeSlug = slug || 'lich-su-su-doan-5';
-  const [logoSrc, setLogoSrc] = useState('/logo-su-doan-5.png');
+  const activeSlug = slug || "lich-su-su-doan-5";
+  const [logoSrc, setLogoSrc] = useState("/logo-su-doan-5.png");
   const [fallbackIds, setFallbackIds] = useState<Record<number, boolean>>({});
 
-  const isOrgChart = activeSlug === 'co-cau-to-chuc';
+  const isOrgChart = activeSlug === "co-cau-to-chuc";
   const org = settings.org_structure;
   const unit =
     unitHistories.find((u) => u.slug === activeSlug) || unitHistories[0];
@@ -56,8 +59,8 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                 to={`/gioi-thieu/${tab.slug}`}
                 className={`px-4 py-2.5 rounded text-[13px] font-bold transition-colors mr-1 last:mr-0 ${
                   selected
-                    ? 'bg-primary text-white shadow-sm'
-                    : 'text-ink-muted hover:bg-page-bg hover:text-primary-dark'
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-ink-muted hover:bg-page-bg hover:text-primary-dark"
                 }`}
               >
                 {tab.label}
@@ -67,64 +70,55 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
         </div>
       </div>
 
-      {/* VIEW 1: CƠ CẤU - TỔ CHỨC */}
+      {/* VIEW 1: CƠ CẤU - TỔ CHỨC (Không khung ngoài, ảnh lớn, 2-5-5-... + trực thuộc theo wiki) */}
       {isOrgChart ? (
-        <div className="space-y-6">
-          {/* Org Chart Hero */}
-          <section
-            className="relative rounded-md overflow-hidden shadow-md px-6 sm:px-10 py-8 text-white"
-            style={{
-              background:
-                'linear-gradient(150deg, #0D3546 0%, #16556E 55%, #1E7596 100%)',
-            }}
-          >
+        <div className="relative overflow-hidden py-2 sm:py-4">
+          {/* Hoa văn trống đồng chìm phía sau khối Đảng ủy & Chỉ huy */}
+          <img
+            src="/login-bg-dongson.png"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute top-4 w-[520px] max-w-none opacity-[0.06]"
+            style={{ left: "50%", transform: "translateX(-50%)" }}
+          />
+          {/* Open Editorial Header */}
+          <div className="relative z-10 flex flex-col items-center text-center max-w-2xl mx-auto mb-8">
             <img
-              src="/login-bg-dongson.png"
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none select-none absolute -right-20 -bottom-28 w-80 max-w-none opacity-[0.14]"
+              src={logoSrc}
+              onError={() => setLogoSrc(QUAN_HIEU_DATA_URI)}
+              alt={settings.unit_name}
+              className="w-16 h-16 object-contain mb-3"
             />
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center">
-              <img
-                src={logoSrc}
-                onError={() => setLogoSrc(QUAN_HIEU_DATA_URI)}
-                alt={settings.unit_name}
-                className="w-16 h-16 object-contain mr-5 mb-4 sm:mb-0 flex-shrink-0"
-              />
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
-                  {settings.unit_subname}
-                </div>
-                <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-black text-white">
-                  Cơ cấu tổ chức {settings.unit_name}
-                </h1>
-                <p className="mt-1.5 text-sm text-white/85 max-w-2xl">
-                  Hệ thống lãnh đạo, chỉ huy, các cơ quan tham mưu và đơn vị trực thuộc bảo đảm sức mạnh chiến đấu tổng hợp của Sư đoàn.
-                </p>
-              </div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-primary">
+              {settings.unit_subname}
             </div>
-          </section>
-
-          {/* Visual Hierarchical Org Chart */}
-          <section className="bg-white rounded-md border border-border-subtle/85 shadow-sm p-6 sm:p-8">
-            {/* Level 1: Đảng ủy & Chỉ huy Sư đoàn 5 (dynamic from settings.org_structure) */}
-            <div className="text-center mb-2">
-              <span className="inline-block px-5 py-1.5 rounded bg-[#8B1A1A] text-[#FFF9EE] text-xs font-bold uppercase tracking-widest shadow-sm">
-                {org.command_label}
-              </span>
+            <h1 className="mt-1 font-serif text-2xl sm:text-3xl font-black text-primary-dark tracking-tight">
+              Cơ cấu - Tổ chức {settings.unit_name}
+            </h1>
+            <div
+              className="mt-4 inline-flex items-center px-5 py-2 rounded-full text-white shadow-sm text-[11px] font-bold uppercase tracking-[0.14em]"
+              style={{
+                background: "linear-gradient(135deg, #0D3546 0%, #16556E 100%)",
+              }}
+            >
+              <span>{org.command_label}</span>
             </div>
+          </div>
 
-            <div className="w-[2px] h-6 bg-border-subtle mx-auto" />
-
-            {/* 2 Top Commanders — Uniform Vertical Portrait Cards */}
-            <div className="max-w-2xl mx-auto">
-              <div className="-mx-2.5 flex flex-wrap justify-center">
-                {(settings.commanders || []).map((cmd) => (
-                  <div key={cmd.id} className="w-full sm:w-1/2 px-2.5 mb-4 sm:mb-0">
-                    <Link
-                      to={`/thu-truong/${cmd.slug}`}
-                      className="group h-full flex flex-col items-center p-5 rounded-md bg-[#FDF8F0] border border-[#E5CFAF] hover:border-[#8B1A1A] text-center shadow-sm transition-all"
-                    >
+          {/* Tier 1: 2 Top Commanders (Distinct Warm Gold-Cream Background) */}
+          <div className="max-w-3xl mx-auto">
+            <div className="-mx-3 flex flex-wrap justify-center">
+              {(settings.commanders || []).map((cmd) => (
+                <div key={cmd.id} className="w-full sm:w-1/2 px-3 mb-4 sm:mb-0">
+                  <Link
+                    to={`/thu-truong/${cmd.slug}`}
+                    className="group h-full flex flex-col items-center text-center p-6 rounded-xl border border-[#E5D39E] hover:border-primary shadow-sm hover:shadow-md transition-all"
+                    style={{
+                      background:
+                        "linear-gradient(180deg, #FFFDF7 0%, #F9F2DC 100%)",
+                    }}
+                  >
+                    <div className="p-1.5 rounded-xl bg-page-bg/60 border border-slate-200/80 shadow-sm mb-4">
                       <img
                         src={
                           fallbackIds[cmd.id]
@@ -132,206 +126,212 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                             : cmd.avatar_url
                         }
                         onError={() =>
-                          setFallbackIds((prev) => ({ ...prev, [cmd.id]: true }))
+                          setFallbackIds((prev) => ({
+                            ...prev,
+                            [cmd.id]: true,
+                          }))
                         }
                         alt={cmd.full_name}
-                        className="w-24 h-28 rounded object-cover object-top border-2 border-[#D49B54]/70 bg-[#4E0B0B] mb-3 shadow-sm"
+                        className="w-32 h-40 sm:w-36 sm:h-44 rounded-lg object-cover object-top bg-white"
                       />
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-[#8B1A1A]">
-                        {cmd.title}
-                      </div>
-                      <div className="mt-1 font-serif text-[16px] font-bold text-black group-hover:text-primary-dark leading-snug">
-                        {cmd.rank} {cmd.full_name}
-                      </div>
-                      <div className="mt-1.5 text-[11px] font-semibold text-primary-dark">
-                        Xem hồ sơ &rarr;
-                      </div>
-                    </Link>
-                  </div>
-                ))}
+                    </div>
+                    <span className="inline-block px-3 py-1 rounded-full bg-primary/10 text-primary-dark text-[10.5px] font-bold uppercase tracking-wider">
+                      {cmd.title}
+                    </span>
+                    <div className="mt-2.5 font-serif text-[17px] font-bold text-primary-dark group-hover:text-primary leading-snug">
+                      {cmd.rank} {cmd.full_name}
+                    </div>
+                    <div className="mt-4 pt-3 w-full border-t border-slate-100 inline-flex items-center justify-center text-[11.5px] font-semibold text-ink-muted group-hover:text-primary transition-colors">
+                      <span>Xem hồ sơ</span>
+                      <LuArrowRight className="w-3.5 h-3.5 ml-1.5 transition-transform group-hover:translate-x-0.5" />
+                    </div>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Top-down Tree Connector */}
+          {org.deputies && org.deputies.length > 0 && (
+            <>
+              <div className="hidden sm:flex flex-col items-center my-4">
+                <div className="w-px h-6 bg-slate-300" />
+                <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-primary/50" />
+                <div className="w-4/5 max-w-4xl h-px bg-slate-300/80" />
+                <div className="w-px h-5 bg-slate-300" />
               </div>
-            </div>
 
-            <div className="w-[2px] h-6 bg-border-subtle mx-auto mt-2" />
-
-            {/* Deputy Commanders Tier (Uniform Vertical Portrait Cards, no unit_note clutter) */}
-            <div className="text-center mb-3.5">
-              <span className="inline-block px-3.5 py-1 rounded bg-[#FDF3E3] border border-[#E2C69B] text-[#7A4414] text-[11px] font-bold uppercase tracking-wider">
-                Các Phó Thủ trưởng {settings.unit_name}
-              </span>
-            </div>
-
-            <div className="max-w-4xl mx-auto">
-              <div className="-mx-2.5 flex flex-wrap justify-center">
+              {/* Tier 2+: Deputy Commanders in 5-per-row (2 - 5 - 5 - ...) with Larger Portraits */}
+              <div className="-mx-2 flex flex-wrap justify-center mt-5 sm:mt-0">
                 {org.deputies.map((dep) => (
                   <div
                     key={dep.id}
-                    className="w-full md:w-1/3 px-2.5 mb-3 md:mb-0"
+                    className="w-full sm:w-1/2 md:w-1/3 lg:w-1/5 px-2 mb-4"
                   >
-                    <div className="h-full rounded-md bg-white border border-[#E5D3B8] hover:border-[#C98A3A] p-5 text-center shadow-sm transition-colors flex flex-col items-center">
-                      {dep.avatar_url ? (
-                        <img
-                          src={dep.avatar_url}
-                          alt={dep.full_name}
-                          className="w-24 h-28 object-cover object-top rounded border border-[#E5D3B8] mb-3 shadow-sm"
-                        />
-                      ) : (
-                        <div className="w-24 h-28 rounded bg-[#FDF6EC] border border-[#E5D3B8] mb-3 flex items-center justify-center font-serif text-xl font-black text-[#8B1A1A]">
-                          {dep.full_name.split(/\s+/).slice(-1)[0]?.[0] || 'T'}
-                        </div>
-                      )}
-                      <div className="text-[11px] font-bold uppercase tracking-wide text-[#8B1A1A]">
-                        {dep.title}
+                    <div
+                      className="h-full rounded-xl border border-[#C8DDE6] hover:border-primary/60 hover:shadow-md p-4 shadow-sm transition-all flex flex-col items-center text-center"
+                      style={{
+                        background:
+                          "linear-gradient(180deg, #FFFFFF 0%, #EDF5F8 100%)",
+                      }}
+                    >
+                      <div className="p-1 rounded-lg bg-page-bg/60 border border-slate-200/80 shadow-sm mb-3 flex-shrink-0">
+                        {dep.avatar_url ? (
+                          <img
+                            src={dep.avatar_url}
+                            alt={dep.full_name}
+                            className="w-24 h-32 object-cover object-top rounded-md bg-white"
+                          />
+                        ) : (
+                          <div className="w-24 h-32 rounded-md bg-page-bg flex items-center justify-center font-serif text-2xl font-bold text-primary-dark">
+                            {dep.full_name.split(/\s+/).slice(-1)[0]?.[0] ||
+                              "T"}
+                          </div>
+                        )}
                       </div>
-                      <div className="mt-1 font-serif text-[15.5px] font-bold text-black leading-snug">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-primary/10 text-primary-dark text-[10px] font-bold uppercase tracking-wide leading-snug">
+                        {dep.title}
+                      </span>
+                      <div className="mt-2 font-serif text-[14.5px] font-bold text-primary-dark leading-snug">
                         {dep.rank} {dep.full_name}
                       </div>
                     </div>
                   </div>
                 ))}
               </div>
+            </>
+          )}
+
+          {/* Tier 3: Cây phân cấp các đơn vị trực thuộc (Distinct Slate-Blue Canvas Background + Trống đồng) */}
+          <div
+            className="relative overflow-hidden mt-6 rounded-2xl border border-[#D4E2EA] px-5 sm:px-8 py-7 sm:py-8 shadow-sm"
+            style={{
+              background: "linear-gradient(180deg, #F2F7FA 0%, #E7EFF4 100%)",
+            }}
+          >
+            <img
+              src="/login-bg-dongson.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none select-none absolute -right-20 -bottom-24 w-96 max-w-none opacity-[0.08]"
+            />
+            {/* Trục nối từ tầng Chỉ huy xuống khối trực thuộc */}
+            <div className="hidden sm:flex flex-col items-center">
+              <div className="w-px h-7 bg-slate-300" />
+              <div className="w-2.5 h-2.5 rounded-full bg-white border-2 border-primary/60" />
+              <div className="w-px h-4 bg-slate-300" />
             </div>
 
-            <div className="w-[2px] h-8 bg-border-subtle mx-auto mt-2" />
-
-            {/* Level 2: Khối 3 Cơ quan Sư đoàn */}
-            <div className="text-center mb-4">
-              <span className="inline-block px-4 py-1.5 rounded bg-primary-dark text-white text-xs font-bold uppercase tracking-wider">
-                Khối Cơ quan Sư đoàn
-              </span>
+            {/* Nút gốc: Các đơn vị trực thuộc Sư đoàn 5 */}
+            <div className="flex justify-center mt-4 sm:mt-0">
+              <div className="inline-flex items-center px-5 py-2 rounded-xl bg-primary text-white shadow-sm text-xs font-bold uppercase tracking-[0.14em]">
+                <span>Các đơn vị trực thuộc Sư đoàn 5</span>
+              </div>
             </div>
 
-            <div className="-mx-2.5 flex flex-wrap">
-              {org.agencies.map((agency) => (
-                <div
-                  key={agency.id}
-                  className="w-full md:w-1/3 px-2.5 mb-4 md:mb-0"
-                >
-                  <div className="h-full rounded-md bg-page-bg border border-border-subtle/80 p-5">
-                    <h3 className="font-serif text-[16px] font-bold text-primary-dark mb-2">
-                      {agency.name}
-                    </h3>
-                    <p className="text-[13px] text-ink-muted leading-relaxed">
-                      {agency.role}
-                    </p>
-                  </div>
+            {/* Thanh phân nhánh 3 cột trên desktop */}
+            <div className="hidden lg:flex flex-col items-center">
+              <div className="w-px h-6 bg-slate-300" />
+              <div className="w-2/3 h-px bg-slate-300" />
+              <div className="w-full -mx-3 flex">
+                <div className="w-1/3 px-3 flex justify-center">
+                  <div className="w-px h-6 bg-slate-300" />
                 </div>
-              ))}
-            </div>
-
-            <div className="w-[2px] h-8 bg-border-subtle mx-auto mt-2" />
-
-            {/* Level 3: Các Trung đoàn chủ lực */}
-            <div className="text-center mb-4">
-              <span className="inline-block px-4 py-1.5 rounded bg-primary text-white text-xs font-bold uppercase tracking-wider">
-                Các Trung đoàn Bộ binh trực thuộc
-              </span>
-            </div>
-
-            <div className="-mx-2.5 flex flex-wrap mb-8">
-              {org.regiments.map((reg) => (
-                <div
-                  key={reg.id}
-                  className="w-full md:w-1/3 px-2.5 mb-4 md:mb-0"
-                >
-                  <Link
-                    to={`/gioi-thieu/${reg.slug}`}
-                    className="group block h-full rounded-md bg-white border border-border-subtle hover:border-primary shadow-sm p-5 transition-all"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-serif text-[16px] font-bold text-black group-hover:text-primary-dark transition-colors">
-                        {reg.name}
-                      </div>
-                      <p className="mt-1.5 text-xs text-ink-muted">{reg.note}</p>
-                    </div>
-                    <div className="mt-3 inline-flex items-center text-xs font-semibold text-primary-dark group-hover:text-primary">
-                      <span>Xem truyền thống đơn vị</span>
-                      <LuArrowRight className="w-3.5 h-3.5 ml-1" />
-                    </div>
-                  </Link>
+                <div className="w-1/3 px-3 flex justify-center">
+                  <div className="w-px h-6 bg-slate-300" />
                 </div>
-              ))}
-            </div>
-
-            {/* Level 4: Upgraded Battalions & Companies Showcase (Dynamic — editable by CMS roles) */}
-            <div className="-mx-3 flex flex-wrap items-stretch">
-              {/* Tiểu đoàn binh chủng & bảo đảm trực thuộc (7/12) */}
-              <div className="w-full lg:w-7/12 px-3 mb-6 lg:mb-0 flex flex-col">
-                <div className="h-full rounded-md border border-border-subtle overflow-hidden bg-white shadow-sm flex flex-col">
-                  <div className="px-5 py-3.5 bg-primary-dark text-white flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                      Các Tiểu đoàn binh chủng &amp; bảo đảm trực thuộc
-                    </h3>
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-[11px] font-bold text-accent tabular-nums">
-                      0{org.battalions.length} đơn vị
-                    </span>
-                  </div>
-
-                  <div className="p-4 flex-1 bg-page-bg/40">
-                    <div className="-mx-2 flex flex-wrap">
-                      {org.battalions.map((bn) => (
-                        <div key={bn.id} className="w-full sm:w-1/2 px-2 mb-3">
-                          <div className="h-full flex items-center p-3 rounded bg-white border border-border-subtle/90 hover:border-primary shadow-sm transition-colors">
-                            <span className="w-10 h-10 rounded bg-primary text-white font-mono text-xs font-extrabold uppercase flex items-center justify-center mr-3 flex-shrink-0">
-                              {bn.code}
-                            </span>
-                            <div className="min-w-0">
-                              <div className="text-[13px] font-bold text-black leading-snug">
-                                {bn.name}
-                              </div>
-                              <div className="text-[11px] text-ink-muted mt-0.5 truncate">
-                                {bn.specialty}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                <div className="w-1/3 px-3 flex justify-center">
+                  <div className="w-px h-6 bg-slate-300" />
                 </div>
               </div>
+            </div>
 
-              {/* Đại đội trực thuộc (5/12) */}
-              <div className="w-full lg:w-5/12 px-3 flex flex-col">
-                <div className="h-full rounded-md border border-border-subtle overflow-hidden bg-white shadow-sm flex flex-col">
-                  <div
-                    className="px-5 py-3.5 text-white flex items-center justify-between"
-                    style={{
-                      background: 'linear-gradient(135deg, #174429 0%, #1F5B37 100%)',
-                    }}
-                  >
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                      Các Đại đội trực thuộc
-                    </h3>
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-[11px] font-bold text-accent tabular-nums">
-                      0{org.companies.length} đơn vị
-                    </span>
+            {/* 3 Nhánh cây: Trung đoàn - Tiểu đoàn - Đại đội */}
+            <div className="-mx-3 flex flex-wrap mt-6 lg:mt-0">
+              {/* Nhánh 1: Các Trung đoàn Bộ binh */}
+              <div className="w-full lg:w-1/3 px-3 mb-7 lg:mb-0">
+                <div className="flex justify-center lg:justify-start">
+                  <div className="inline-flex items-center px-4 py-2 rounded-lg bg-white border border-slate-200/90 shadow-sm text-xs font-bold uppercase tracking-wider text-primary-dark">
+                    <span>Trung đoàn Bộ binh ({org.regiments.length})</span>
                   </div>
-
-                  <div className="p-4 flex-1 bg-page-bg/40 space-y-2.5">
-                    {org.companies.map((co) => (
-                      <div
-                        key={co.id}
-                        className="flex items-center p-3 rounded bg-white border border-border-subtle/90 hover:border-[#1F5B37] shadow-sm transition-colors"
+                </div>
+                <div className="mt-3 ml-5 pl-5 border-l border-slate-300">
+                  {org.regiments.map((reg, idx) => (
+                    <div
+                      key={reg.id}
+                      className={`relative flex items-center ${
+                        idx === org.regiments.length - 1 ? "" : "mb-2.5"
+                      }`}
+                    >
+                      <span className="w-5 h-px bg-slate-300 -ml-5 mr-2.5 flex-shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-primary/70 mr-2.5 flex-shrink-0" />
+                      <Link
+                        to={`/gioi-thieu/${reg.slug}`}
+                        className="group flex-1 flex items-center justify-between px-4 py-3 rounded-xl bg-white border border-slate-200/90 hover:border-primary/60 hover:shadow-md shadow-sm transition-all"
                       >
-                        <span className="w-10 h-10 rounded bg-[#1F5B37] text-accent font-mono text-xs font-extrabold uppercase flex items-center justify-center mr-3 flex-shrink-0">
-                          {co.code}
+                        <span className="font-serif text-[14.5px] font-bold text-primary-dark group-hover:text-primary">
+                          {reg.name}
                         </span>
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-bold text-black leading-snug">
-                            {co.name}
-                          </div>
-                          <div className="text-[11px] text-ink-muted mt-0.5 truncate">
-                            {co.specialty}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
+                        <LuArrowRight className="w-4 h-4 text-ink-muted group-hover:text-primary ml-2 flex-shrink-0 transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Nhánh 2: Các Tiểu đoàn trực thuộc */}
+              <div className="w-full lg:w-1/3 px-3 mb-7 lg:mb-0">
+                <div className="flex justify-center lg:justify-start">
+                  <div className="inline-flex items-center px-4 py-2 rounded-lg bg-white border border-slate-200/90 shadow-sm text-xs font-bold uppercase tracking-wider text-primary-dark">
+                    <span>
+                      Các Tiểu đoàn trực thuộc ({org.battalions.length})
+                    </span>
                   </div>
+                </div>
+                <div className="mt-3 ml-5 pl-5 border-l border-slate-300">
+                  {org.battalions.map((bn, idx) => (
+                    <div
+                      key={bn.id}
+                      className={`relative flex items-center ${
+                        idx === org.battalions.length - 1 ? "" : "mb-2.5"
+                      }`}
+                    >
+                      <span className="w-5 h-px bg-slate-300 -ml-5 mr-2.5 flex-shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-primary/60 mr-2.5 flex-shrink-0" />
+                      <div className="flex-1 px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-sm text-[13.5px] font-semibold text-primary-dark">
+                        {bn.name}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Nhánh 3: Các Đại đội trực thuộc */}
+              <div className="w-full lg:w-1/3 px-3">
+                <div className="flex justify-center lg:justify-start">
+                  <div className="inline-flex items-center px-4 py-2 rounded-lg bg-white border border-slate-200/90 shadow-sm text-xs font-bold uppercase tracking-wider text-primary-dark">
+                    <span>Các Đại đội trực thuộc ({org.companies.length})</span>
+                  </div>
+                </div>
+                <div className="mt-3 ml-5 pl-5 border-l border-slate-300">
+                  {org.companies.map((co, idx) => (
+                    <div
+                      key={co.id}
+                      className={`relative flex items-center ${
+                        idx === org.companies.length - 1 ? "" : "mb-2.5"
+                      }`}
+                    >
+                      <span className="w-5 h-px bg-slate-300 -ml-5 mr-2.5 flex-shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-primary/60 mr-2.5 flex-shrink-0" />
+                      <div className="flex-1 px-4 py-2.5 rounded-xl bg-white border border-slate-200/90 shadow-sm text-[13.5px] font-semibold text-primary-dark">
+                        {co.name}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
-          </section>
+          </div>
         </div>
       ) : (
         /* VIEW 2: LỊCH SỬ TRUYỀN THỐNG (SƯ ĐOÀN 5 & CÁC TRUNG ĐOÀN) */
@@ -341,7 +341,7 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
             className="relative rounded-md overflow-hidden shadow-md text-white"
             style={{
               background:
-                'linear-gradient(145deg, #8F1D1D 0%, #6B1212 56%, #490A0A 100%)',
+                "linear-gradient(145deg, #8F1D1D 0%, #6B1212 56%, #490A0A 100%)",
             }}
           >
             <img
@@ -384,12 +384,17 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
               {/* 3 Key Stats Row */}
               <div className="-mx-2.5 flex flex-wrap mt-7 pt-6 border-t border-white/15">
                 {unit.stats.map((st) => (
-                  <div key={st.label} className="w-full sm:w-1/3 px-2.5 mb-3 sm:mb-0">
+                  <div
+                    key={st.label}
+                    className="w-full sm:w-1/3 px-2.5 mb-3 sm:mb-0"
+                  >
                     <div className="rounded-md bg-black/20 border border-white/10 px-4 py-3.5">
                       <div className="font-serif text-xl sm:text-2xl font-black text-accent tabular-nums">
                         {st.value}
                       </div>
-                      <div className="mt-0.5 text-xs text-white/85">{st.label}</div>
+                      <div className="mt-0.5 text-xs text-white/85">
+                        {st.label}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -415,7 +420,7 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
                   <div
                     key={milestone.period}
                     className={`-mx-4 flex flex-wrap md:flex-nowrap items-center pb-8 border-b border-border-subtle/70 last:border-b-0 last:pb-0 ${
-                      isReversed ? 'md:flex-row-reverse' : ''
+                      isReversed ? "md:flex-row-reverse" : ""
                     }`}
                   >
                     {/* Milestone Image (5/12) */}
@@ -462,7 +467,10 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
 
             <div className="-mx-2.5 flex flex-wrap">
               {unit.gallery.map((photo, idx) => (
-                <figure key={idx} className="w-full sm:w-1/3 px-2.5 mb-4 sm:mb-0">
+                <figure
+                  key={idx}
+                  className="w-full sm:w-1/3 px-2.5 mb-4 sm:mb-0"
+                >
                   <div className="rounded overflow-hidden border border-border-subtle/70 shadow-sm">
                     <div className="ratio-16-9">
                       <img
@@ -485,7 +493,7 @@ export const UnitIntroPage: React.FC<UnitIntroPageProps> = ({ settings }) => {
             className="relative rounded-md overflow-hidden border border-[#DFC191] shadow-sm p-6 sm:p-9"
             style={{
               background:
-                'linear-gradient(145deg, #FFFDF8 0%, #FDF4E3 55%, #F8E8CB 100%)',
+                "linear-gradient(145deg, #FFFDF8 0%, #FDF4E3 55%, #F8E8CB 100%)",
             }}
           >
             <img

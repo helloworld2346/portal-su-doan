@@ -5,6 +5,7 @@ import { FeaturedNewsBlock } from '../components/portal/FeaturedNewsBlock';
 import { LatestNewsBox } from '../components/portal/LatestNewsBox';
 import { MultimediaSection } from '../components/portal/MultimediaSection';
 import { CategoryBlocksSection } from '../components/portal/CategoryBlocksSection';
+import { AnniversaryFullBanner } from '../components/portal/AnniversaryFullBanner';
 
 interface HomePageProps {
   data: HomeData;
@@ -93,8 +94,18 @@ export const HomePage: React.FC<HomePageProps> = ({ data }) => {
         </div>
       </div>
 
+      <AnniversaryFullBanner
+        banners={data.settings.banners}
+        position="before_multimedia"
+      />
+
       {/* 2. Khối Đa phương tiện */}
       <MultimediaSection items={data.media_items} />
+
+      <AnniversaryFullBanner
+        banners={data.settings.banners}
+        position="after_multimedia"
+      />
 
       {/* 3. Các khối chuyên mục & thông báo */}
       <CategoryBlocksSection

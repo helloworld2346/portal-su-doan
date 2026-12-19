@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { LuCheck, LuPlus, LuSave, LuTrash2 } from 'react-icons/lu';
+import { LuCheck, LuPencil, LuPlus, LuSave, LuTrash2, LuX } from 'react-icons/lu';
 import { useAppStore } from '../../context/AppStoreContext';
 import { ImageUploadField } from '../../components/cms/ImageUploadField';
 import { USE_MOCK_API, cmsApi } from '../../api';
 import { ConfirmModal } from '../../components/cms/ConfirmModal';
-import { CommanderProfile, DeputyCommander, OrgUnitItem } from '../../types';
+import { CommanderProfile, DeputyCommander } from '../../types';
 
-type TabKey = 'commanders' | 'deputies' | 'battalions' | 'companies';
+type TabKey = 'commanders' | 'deputies';
 
 export const CmsLeadershipPage: React.FC = () => {
   const { settings, setSettings } = useAppStore();
@@ -21,18 +21,13 @@ export const CmsLeadershipPage: React.FC = () => {
     settings.commanders
   );
 
-  // Add Deputy form
+  // Add / Edit Deputy form
+  const [editingDepId, setEditingDepId] = useState<number | null>(null);
   const [depTitle, setDepTitle] = useState('Phó Sư đoàn trưởng');
   const [depRank, setDepRank] = useState('Đại tá');
   const [depName, setDepName] = useState('');
   const [depNote, setDepNote] = useState('');
   const [depAvatar, setDepAvatar] = useState('');
-
-  // Add Battalion / Company form
-  const [unitCode, setUnitCode] = useState('');
-  const [unitName, setUnitName] = useState('');
-  const [unitSpec, setUnitSpec] = useState('');
-  const [unitLogo, setUnitLogo] = useState('/logo-su-doan-5.png');
 
   const showSaved = (msg: string) => {
     setSavedToast(msg);
@@ -76,11 +71,29 @@ export const CmsLeadershipPage: React.FC = () => {
   const [confirmAction, setConfirmAction] = useState<
     | { type: 'saveCommanders' }
     | { type: 'addDeputy' }
+    | { type: 'updateDeputy'; id: number }
     | { type: 'deleteDeputy'; id: number; name: string }
-    | { type: 'addOrgUnit'; kind: 'battalions' | 'companies' }
-    | { type: 'deleteOrgUnit'; kind: 'battalions' | 'companies'; id: number; name: string }
     | null
   >(null);
+
+  const resetDeputyForm = () => {
+    setEditingDepId(null);
+    setDepTitle('Phó Sư đoàn trưởng');
+    setDepRank('Đại tá');
+    setDepName('');
+    setDepNote('');
+    setDepAvatar('');
+  };
+
+  const handleStartEditDeputy = (d: DeputyCommander) => {
+    setEditingDepId(d.id);
+    setDepTitle(d.title || '');
+    setDepRank(d.rank || '');
+    setDepName(d.full_name || '');
+    setDepNote('');
+    setDepAvatar(d.avatar_url || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleSaveCommanders = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +103,10 @@ export const CmsLeadershipPage: React.FC = () => {
   const handleAddDeputy = (e: React.FormEvent) => {
     e.preventDefault();
     if (!depName.trim()) return;
+    if (editingDepId !== null) {
+      setConfirmAction({ type: 'updateDeputy', id: editingDepId });
+      return;
+    }
     setConfirmAction({ type: 'addDeputy' });
   };
 
@@ -99,22 +116,6 @@ export const CmsLeadershipPage: React.FC = () => {
       type: 'deleteDeputy',
       id,
       name: target?.full_name || `#${id}`,
-    });
-  };
-
-  const handleAddOrgUnit = (kind: 'battalions' | 'companies', e: React.FormEvent) => {
-    e.preventDefault();
-    if (!unitCode.trim() || !unitName.trim()) return;
-    setConfirmAction({ type: 'addOrgUnit', kind });
-  };
-
-  const handleDeleteOrgUnit = (kind: 'battalions' | 'companies', id: number) => {
-    const target = settings.org_structure[kind].find((u) => u.id === id);
-    setConfirmAction({
-      type: 'deleteOrgUnit',
-      kind,
-      id,
-      name: target?.name || `#${id}`,
     });
   };
 
@@ -154,9 +155,31 @@ export const CmsLeadershipPage: React.FC = () => {
         nextOrg,
         'Đã thêm Phó Thủ trưởng Sư đoàn 5.'
       );
-      setDepName('');
-      setDepNote('');
-      setDepAvatar('');
+      resetDeputyForm();
+      return;
+    }
+
+    if (action.type === 'updateDeputy') {
+      const nextOrg = {
+        ...settings.org_structure,
+        deputies: settings.org_structure.deputies.map((d) =>
+          d.id === action.id
+            ? {
+                ...d,
+                title: depTitle.trim() || 'Phó Sư đoàn trưởng',
+                rank: depRank.trim(),
+                full_name: depName.trim(),
+                avatar_url: depAvatar.trim(),
+              }
+            : d
+        ),
+      };
+      await syncLeadershipToBackend(
+        settings.commanders,
+        nextOrg,
+        'Đã cập nhật thông tin Phó Thủ trưởng.'
+      );
+      resetDeputyForm();
       return;
     }
 
@@ -165,42 +188,8 @@ export const CmsLeadershipPage: React.FC = () => {
         ...settings.org_structure,
         deputies: settings.org_structure.deputies.filter((d) => d.id !== action.id),
       };
+      if (editingDepId === action.id) resetDeputyForm();
       await syncLeadershipToBackend(settings.commanders, nextOrg, 'Đã xóa Phó Thủ trưởng.');
-      return;
-    }
-
-    if (action.type === 'addOrgUnit') {
-      const item: OrgUnitItem = {
-        id: Date.now(),
-        code: unitCode.trim(),
-        name: unitName.trim(),
-        specialty: unitSpec.trim(),
-        logo_url: unitLogo.trim(),
-      };
-      const nextOrg = {
-        ...settings.org_structure,
-        [action.kind]: [...settings.org_structure[action.kind], item],
-      };
-      await syncLeadershipToBackend(
-        settings.commanders,
-        nextOrg,
-        action.kind === 'battalions'
-          ? 'Đã thêm Tiểu đoàn trực thuộc.'
-          : 'Đã thêm Đại đội trực thuộc.'
-      );
-      setUnitCode('');
-      setUnitName('');
-      setUnitSpec('');
-      setUnitLogo('/logo-su-doan-5.png');
-      return;
-    }
-
-    if (action.type === 'deleteOrgUnit') {
-      const nextOrg = {
-        ...settings.org_structure,
-        [action.kind]: settings.org_structure[action.kind].filter((u) => u.id !== action.id),
-      };
-      await syncLeadershipToBackend(settings.commanders, nextOrg, 'Đã xóa đơn vị.');
     }
   };
 
@@ -218,43 +207,9 @@ export const CmsLeadershipPage: React.FC = () => {
     );
   };
 
-  const updateRegimentLogo = async (id: number, logoUrl: string) => {
-    const nextOrg = {
-      ...settings.org_structure,
-      regiments: settings.org_structure.regiments.map((r) =>
-        r.id === id ? { ...r, logo_url: logoUrl } : r
-      ),
-    };
-    await syncLeadershipToBackend(
-      settings.commanders,
-      nextOrg,
-      'Đã cập nhật logo Trung đoàn.'
-    );
-  };
-
-  const updateOrgUnitLogo = async (
-    kind: 'battalions' | 'companies',
-    id: number,
-    logoUrl: string
-  ) => {
-    const nextOrg = {
-      ...settings.org_structure,
-      [kind]: settings.org_structure[kind].map((u) =>
-        u.id === id ? { ...u, logo_url: logoUrl } : u
-      ),
-    };
-    await syncLeadershipToBackend(
-      settings.commanders,
-      nextOrg,
-      'Đã cập nhật logo đơn vị.'
-    );
-  };
-
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: 'commanders', label: 'Đảng ủy & Thủ trưởng Sư đoàn' },
     { key: 'deputies', label: 'Các Phó Thủ trưởng (có ảnh)' },
-    { key: 'battalions', label: 'Các Tiểu đoàn trực thuộc' },
-    { key: 'companies', label: 'Các Đại đội trực thuộc' },
   ];
 
   return (
@@ -265,7 +220,7 @@ export const CmsLeadershipPage: React.FC = () => {
             Quản lý Thủ trưởng &amp; Cơ cấu tổ chức Sư đoàn 5
           </h1>
           <p className="mt-1 text-xs text-ink-muted">
-            Cập nhật ảnh chân dung Thủ trưởng &amp; Phó Thủ trưởng, logo các Trung đoàn, Tiểu đoàn và Đại đội trực thuộc.
+            Cập nhật thông tin và ảnh chân dung Thủ trưởng &amp; Phó Thủ trưởng Sư đoàn 5.
           </p>
         </div>
         {savedToast && (
@@ -282,13 +237,7 @@ export const CmsLeadershipPage: React.FC = () => {
           <button
             key={t.key}
             type="button"
-            onClick={() => {
-              setActiveTab(t.key);
-              setUnitCode('');
-              setUnitName('');
-              setUnitSpec('');
-              setUnitLogo('/logo-su-doan-5.png');
-            }}
+            onClick={() => setActiveTab(t.key)}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors mr-1 ${
               activeTab === t.key
                 ? 'border-primary text-primary-dark bg-white'
@@ -471,10 +420,26 @@ export const CmsLeadershipPage: React.FC = () => {
         <div className="space-y-5 text-xs">
           <form
             onSubmit={handleAddDeputy}
-            className="bg-white rounded-md border border-border-subtle p-5 shadow-sm space-y-3"
+            className={`bg-white rounded-md border p-5 shadow-sm space-y-3 ${
+              editingDepId !== null ? 'border-primary ring-1 ring-primary/20' : 'border-border-subtle'
+            }`}
           >
-            <div className="font-bold uppercase tracking-wider text-primary-dark">
-              Thêm Phó Thủ trưởng Sư đoàn 5
+            <div className="flex items-center justify-between">
+              <div className="font-bold uppercase tracking-wider text-primary-dark">
+                {editingDepId !== null
+                  ? 'Chỉnh sửa Phó Thủ trưởng Sư đoàn 5'
+                  : 'Thêm Phó Thủ trưởng Sư đoàn 5'}
+              </div>
+              {editingDepId !== null && (
+                <button
+                  type="button"
+                  onClick={resetDeputyForm}
+                  className="inline-flex items-center px-2.5 py-1 rounded bg-page-bg hover:bg-slate-200 text-ink-muted font-semibold"
+                >
+                  <LuX className="w-3.5 h-3.5 mr-1" />
+                  Hủy chỉnh sửa
+                </button>
+              )}
             </div>
             <div className="-mx-2 flex flex-wrap items-end">
               <div className="w-full sm:w-3/12 px-2 mb-2">
@@ -524,8 +489,17 @@ export const CmsLeadershipPage: React.FC = () => {
                   type="submit"
                   className="w-full h-8 inline-flex items-center justify-center rounded bg-primary hover:bg-primary-dark text-white font-bold"
                 >
-                  <LuPlus className="w-4 h-4 mr-1" />
-                  Thêm mới
+                  {editingDepId !== null ? (
+                    <>
+                      <LuSave className="w-3.5 h-3.5 mr-1" />
+                      Lưu thay đổi
+                    </>
+                  ) : (
+                    <>
+                      <LuPlus className="w-4 h-4 mr-1" />
+                      Thêm mới
+                    </>
+                  )}
                 </button>
               </div>
             </div>
@@ -538,7 +512,7 @@ export const CmsLeadershipPage: React.FC = () => {
                   <th className="py-3 px-4 w-20">Ảnh</th>
                   <th className="py-3 px-4">Chức vụ &amp; Họ tên</th>
                   <th className="py-3 px-4 w-64">Thay ảnh chân dung</th>
-                  <th className="py-3 px-4 text-right">Xóa</th>
+                  <th className="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
@@ -574,107 +548,19 @@ export const CmsLeadershipPage: React.FC = () => {
                         compact
                       />
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditDeputy(d)}
+                        title="Sửa thông tin"
+                        className="inline-flex items-center px-2 py-1 rounded bg-page-bg hover:bg-primary hover:text-white text-primary-dark mr-1.5"
+                      >
+                        <LuPencil className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteDeputy(d.id)}
-                        className="inline-flex items-center px-2 py-1 rounded bg-page-bg hover:bg-[#8B1A1A] hover:text-white text-[#8B1A1A]"
-                      >
-                        <LuTrash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3 & TAB 4: Battalions & Companies */}
-      {(activeTab === 'battalions' || activeTab === 'companies') && (
-        <div className="space-y-5 text-xs">
-          <form
-            onSubmit={(e) => handleAddOrgUnit(activeTab, e)}
-            className="bg-white rounded-md border border-border-subtle p-5 shadow-sm space-y-3"
-          >
-            <div className="font-bold uppercase tracking-wider text-primary-dark">
-              {activeTab === 'battalions'
-                ? 'Thêm Tiểu đoàn trực thuộc'
-                : 'Thêm Đại đội trực thuộc'}
-            </div>
-            <div className="-mx-2 flex flex-wrap items-end">
-              <div className="w-full sm:w-2/12 px-2 mb-2">
-                <label className="block font-semibold mb-1">Phiên hiệu *</label>
-                <input
-                  type="text"
-                  required
-                  value={unitCode}
-                  onChange={(e) => setUnitCode(e.target.value)}
-                  placeholder={activeTab === 'battalions' ? 'd14' : 'c20'}
-                  className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded font-mono"
-                />
-              </div>
-              <div className="w-full sm:w-5/12 px-2 mb-2">
-                <label className="block font-semibold mb-1">Tên đơn vị *</label>
-                <input
-                  type="text"
-                  required
-                  value={unitName}
-                  onChange={(e) => setUnitName(e.target.value)}
-                  placeholder={
-                    activeTab === 'battalions'
-                      ? 'Tiểu đoàn 14 Phòng không'
-                      : 'Đại đội 20 Trinh sát'
-                  }
-                  className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded"
-                />
-              </div>
-              <div className="w-full sm:w-5/12 px-2 mb-2">
-                <label className="block font-semibold mb-1">Binh chủng / Nhiệm vụ</label>
-                <input
-                  type="text"
-                  value={unitSpec}
-                  onChange={(e) => setUnitSpec(e.target.value)}
-                  placeholder="Phòng không, Công binh, Thông tin..."
-                  className="w-full h-9 px-2.5 bg-page-bg border border-border-subtle rounded"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                className="h-8 px-5 inline-flex items-center justify-center rounded bg-primary hover:bg-primary-dark text-white font-bold"
-              >
-                <LuPlus className="w-4 h-4 mr-1" />
-                Thêm đơn vị
-              </button>
-            </div>
-          </form>
-
-          <div className="bg-white rounded-md border border-border-subtle shadow-sm overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-page-bg border-b border-border-subtle text-ink-muted uppercase text-[11px] font-bold">
-                  <th className="py-3 px-4 w-28">Phiên hiệu</th>
-                  <th className="py-3 px-4">Tên đơn vị</th>
-                  <th className="py-3 px-4">Chuyên ngành</th>
-                  <th className="py-3 px-4 text-right">Xóa</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-subtle">
-                {settings.org_structure[activeTab].map((u) => (
-                  <tr key={u.id} className="hover:bg-page-bg/60">
-                    <td className="py-3 px-4 font-mono font-bold text-primary-dark">
-                      {u.code}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-ink">{u.name}</td>
-                    <td className="py-3 px-4 text-ink-muted">{u.specialty}</td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteOrgUnit(activeTab, u.id)}
+                        title="Xóa"
                         className="inline-flex items-center px-2 py-1 rounded bg-page-bg hover:bg-[#8B1A1A] hover:text-white text-[#8B1A1A]"
                       >
                         <LuTrash2 className="w-3.5 h-3.5" />
@@ -691,32 +577,30 @@ export const CmsLeadershipPage: React.FC = () => {
       <ConfirmModal
         open={confirmAction !== null}
         title={
-          confirmAction?.type === 'deleteDeputy' || confirmAction?.type === 'deleteOrgUnit'
+          confirmAction?.type === 'deleteDeputy'
             ? 'Xác nhận xóa'
+            : confirmAction?.type === 'updateDeputy'
+            ? 'Xác nhận cập nhật Phó Thủ trưởng'
             : confirmAction?.type === 'addDeputy'
             ? 'Xác nhận thêm Phó Thủ trưởng'
-            : confirmAction?.type === 'addOrgUnit'
-            ? 'Xác nhận thêm đơn vị trực thuộc'
             : 'Xác nhận lưu thông tin Chỉ huy'
         }
         message={
           confirmAction?.type === 'deleteDeputy'
             ? `Bạn có chắc chắn muốn xóa Phó Thủ trưởng "${confirmAction.name}"?`
-            : confirmAction?.type === 'deleteOrgUnit'
-            ? `Bạn có chắc chắn muốn xóa đơn vị "${confirmAction.name}"?`
+            : confirmAction?.type === 'updateDeputy'
+            ? `Lưu thay đổi thông tin Phó Thủ trưởng "${depName.trim()}"?`
             : confirmAction?.type === 'addDeputy'
             ? `Thêm Phó Thủ trưởng "${depName.trim()}" vào cơ cấu tổ chức Sư đoàn 5?`
-            : confirmAction?.type === 'addOrgUnit'
-            ? `Thêm đơn vị "${unitName.trim()}" vào danh sách trực thuộc?`
             : 'Lưu toàn bộ thay đổi thông tin Đảng ủy & Thủ trưởng Sư đoàn 5?'
         }
         confirmLabel={
-          confirmAction?.type === 'deleteDeputy' || confirmAction?.type === 'deleteOrgUnit'
+          confirmAction?.type === 'deleteDeputy'
             ? 'Xóa'
             : 'Xác nhận'
         }
         variant={
-          confirmAction?.type === 'deleteDeputy' || confirmAction?.type === 'deleteOrgUnit'
+          confirmAction?.type === 'deleteDeputy'
             ? 'danger'
             : 'primary'
         }
